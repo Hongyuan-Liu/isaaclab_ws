@@ -18,6 +18,7 @@
 | 专题09速度跟踪 | [09_locomotion/VALIDATION.md](09_locomotion/VALIDATION.md) |
 | 专题10目标高度任务 | [10_task_development/VALIDATION.md](10_task_development/VALIDATION.md) |
 | 官方训练入口迁移验收 | [official_training_cli/VALIDATION.md](official_training_cli/VALIDATION.md) |
+| 工作区Git同步准备 | [repository_sync/VALIDATION.md](repository_sync/VALIDATION.md) |
 | 独立G1工程当前状态 | [g1_locomotion/STATE.md](g1_locomotion/STATE.md) |
 | 远程桌面部署与维护 | [novnc_remote_desktop/README.md](novnc_remote_desktop/README.md)、[管理脚本说明](novnc_remote_desktop/tools/README.md) |
 

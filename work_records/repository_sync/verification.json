@@ -15,5 +15,13 @@
   "old_project_git_backups": 11,
   "G1_core_tests": 5,
   "remote_push": false,
-  "clone_test": "pending"
+  "clone_test": "passed: local main clone plus recursive framework initialization",
+  "clone_model_hashes_checked": 36,
+  "clone_framework_commit": "e3f7d9ff1f5d7f8280de3ece9000b7117f66bcf4",
+  "clone_worktree": "clean",
+  "relative_framework_sources": "valid",
+  "temporary_clone_removed": true,
+  "global_git_identity": "liuhongyuan <1097235313@qq.com>",
+  "origin": "https://gitee.com/liu_hongyuan/isaaclab_ws.git",
+  "branch": "main"
 }
