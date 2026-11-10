@@ -11,3 +11,9 @@
 从本地main实际克隆到临时目录，使用本地官方源初始化子模块，检出同一v3.0.0提交；36个USD的SHA-256一致、克隆工作树干净、各pyproject的框架相对路径有效。临时克隆已删除，无额外GPU服务。本次不验证Gitee认证与服务端配额；没有推送，也没有覆盖远程历史。
 
 README补齐学习入口、目录、版本、递归克隆、固定子模块同步、已有Conda接入、忽略范围及手动推送命令。教程引用的本机实验输出不随Git分发，根README明确新机器需要按章节生成。详细计数见verification.json。
+
+## 根README的环境安装补充
+
+补齐新机器Conda Python 3.12、pip版Isaac Sim 6.2.0.0、官方v3.0.0可编辑安装器与RSL-RL/Viser选择项、本机兼容组合、包与CLI检查，再接入独立工程。区分首次安装和已有环境日常使用；未修改用户链接的官方ECR Action README。
+
+对照本地installation.rst、文档命令生成器、安装器、pyproject、install_profile.yaml及已安装元数据，10个Bash块语法、5个本地链接、官方帮助入口和pip show通过。系统/安装说明链接锚点与本地Sphinx标签一致。本次未新建Conda环境、执行安装、重解析依赖或启动GPU仿真；因此不宣称在新机器完整重装验收。
