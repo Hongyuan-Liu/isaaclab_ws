@@ -1,0 +1,23 @@
+{
+  "runtime_py_before": 25,
+  "runtime_py_after": 13,
+  "entry_scripts": [
+    "train.py",
+    "play.py"
+  ],
+  "unit_tests": 5,
+  "syntax": "passed",
+  "configuration_only_changes": [
+    "tracking_function_reference",
+    "curriculum_function_reference"
+  ],
+  "ppo_changes": [],
+  "tracking_formula_samples": 1000,
+  "tracking_error": 0.0,
+  "markdown_links": 18,
+  "broken_links": [],
+  "model_hashes": "matched",
+  "framework": "v3.0.0 clean",
+  "runtime_preserved": true,
+  "setup_absent": true
+}

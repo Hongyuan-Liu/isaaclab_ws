@@ -1,0 +1,17 @@
+{
+  "unit_tests": 23,
+  "pytest": "not_installed; used full unittest discovery without adding dependencies",
+  "ruff": "passed",
+  "python_compile": "passed",
+  "local_links": 37,
+  "broken_links": [],
+  "usd_layers_identical": 4,
+  "export_code_network_hashes": "matched",
+  "training_order_and_sdk_mappings": "verified",
+  "existing_packages_unchanged": 301,
+  "framework": "v3.0.0 clean",
+  "runtime_preserved": true,
+  "setup_absent": true,
+  "gpu_checks": "all test processes exited; nvidia-smi all 1MiB/0%",
+  "policy_ability": "not_passed"
+}

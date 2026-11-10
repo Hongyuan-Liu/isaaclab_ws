@@ -1,0 +1,11 @@
+{
+  "train": {
+    "all_fields_identical": true
+  },
+  "play": {
+    "all_fields_identical": true
+  },
+  "agent": {
+    "all_fields_identical": true
+  }
+}

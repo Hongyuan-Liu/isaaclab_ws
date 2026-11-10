@@ -1,0 +1,24 @@
+{
+  "fresh": {
+    "status": "complete",
+    "log_dir": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_10-53-36_914114_smoke",
+    "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_10-53-36_914114_smoke/model_2.pt",
+    "start_iteration": 0,
+    "last_iteration": 2,
+    "completed_iterations": 3,
+    "optimizer_restored": false,
+    "actor_changed": true,
+    "learning_rate": 1.5000000000000005e-05
+  },
+  "resume": {
+    "status": "complete",
+    "log_dir": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_10-53-52_886724_resume",
+    "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_10-53-52_886724_resume/model_4.pt",
+    "start_iteration": 3,
+    "last_iteration": 4,
+    "completed_iterations": 2,
+    "optimizer_restored": true,
+    "actor_changed": true,
+    "learning_rate": 1.5000000000000005e-05
+  }
+}

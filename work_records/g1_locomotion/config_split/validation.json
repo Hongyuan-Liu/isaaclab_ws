@@ -1,0 +1,11 @@
+{
+  "train_play_ppo_snapshot_differences": 0,
+  "unit_tests": 5,
+  "native_cli_help": "both passed",
+  "syntax": "passed",
+  "local_links": 28,
+  "broken_links": [],
+  "env_cfg_lines": 47,
+  "simulation_started": false,
+  "framework_unchanged": true
+}

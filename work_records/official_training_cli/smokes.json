@@ -1,0 +1,20 @@
+[
+  {
+    "project": "g1_standing_training",
+    "topic": "07_ppo_training",
+    "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_05-56-11_official_smoke/model_1.pt",
+    "resumed": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_05-56-25_official_resume/model_2.pt"
+  },
+  {
+    "project": "g1_velocity_tracking",
+    "topic": "09_locomotion",
+    "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/09_locomotion/g1_velocity_tracking/logs/rsl_rl/g1_velocity/2026-11-09_05-56-40_official_smoke/model_1.pt",
+    "resumed": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/09_locomotion/g1_velocity_tracking/logs/rsl_rl/g1_velocity/2026-11-09_05-56-55_official_resume/model_2.pt"
+  },
+  {
+    "project": "g1_height_tracking",
+    "topic": "10_task_development",
+    "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/10_task_development/g1_height_tracking/logs/rsl_rl/g1_height/2026-11-09_05-57-10_official_smoke/model_1.pt",
+    "resumed": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/10_task_development/g1_height_tracking/logs/rsl_rl/g1_height/2026-11-09_05-57-25_official_resume/model_2.pt"
+  }
+]

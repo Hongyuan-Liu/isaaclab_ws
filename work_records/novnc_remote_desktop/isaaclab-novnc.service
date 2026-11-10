@@ -1,0 +1,20 @@
+# Managed by isaaclab_ws noVNC deployment
+[Unit]
+Description=Isaac Lab noVNC browser desktop
+Requires=isaaclab-vnc.service
+After=isaaclab-vnc.service
+PartOf=isaaclab-vnc.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+UMask=0077
+ExecStart=/usr/bin/websockify --web=/usr/share/novnc 127.0.0.1:6080 127.0.0.1:5901
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,1 @@
+检查点配置不匹配: ['actions', 'observations', 'rewards', 'events', 'commands', 'curriculum', 'scene', 'robot']

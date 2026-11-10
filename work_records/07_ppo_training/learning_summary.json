@@ -1,0 +1,24 @@
+{
+  "result": {
+    "status": "complete",
+    "log_dir": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_10-54-39_586545_standing_validation",
+    "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/07_ppo_training/g1_standing_training/logs/rsl_rl/g1_standing/2026-11-09_10-54-39_586545_standing_validation/model_299.pt",
+    "start_iteration": 0,
+    "last_iteration": 299,
+    "completed_iterations": 300,
+    "optimizer_restored": false,
+    "actor_changed": true,
+    "learning_rate": 2.2500000000000008e-05
+  },
+  "transitions": 921600,
+  "metrics": {
+    "Train/mean_reward": {
+      "first_20_mean": 0.15034299939870835,
+      "last_20_mean": 4.131646275520325
+    },
+    "Train/mean_episode_length": {
+      "first_20_mean": 1.1257499961853026,
+      "last_20_mean": 5.50725
+    }
+  }
+}

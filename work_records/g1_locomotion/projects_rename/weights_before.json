@@ -1,0 +1,9 @@
+{
+  "logs/rsl_rl/g1_velocity/2026-11-10_07-25-54_lean_structure/model_2.pt": "22e704b321eee7f1e305f48de152a445a6ed24cfa85ffd555252eb04928b3b1d",
+  "logs/rsl_rl/g1_velocity/2026-11-10_07-25-54_lean_structure/model_0.pt": "a5bb0e97810f61c077c97480f4bd5bb16d1ca4854c9a8db681924101031fd274",
+  "logs/rsl_rl/g1_velocity/2026-11-09_10-27-55_upstream_baseline/model_0.pt": "daedaea0185d167782faaa521ed8cd4419e0d3632d000e6a34bce53dca5248c8",
+  "logs/rsl_rl/g1_velocity/2026-11-09_10-27-55_upstream_baseline/model_9.pt": "032fb05aaf77352ff217a29f688590419115efff2071bb5164f696c8a1ceef4e",
+  "logs/rsl_rl/g1_velocity/2026-11-10_07-29-44_lean_resume/model_3.pt": "26cfed818e7b0c40bd5252d7f939f4e49d63634fa54806fe34776ec2d27afbe9",
+  "logs/rsl_rl/g1_velocity/2026-11-09_10-29-25_aligned_resume/model_10.pt": "950d4a9969e7b6a173f70ed4ca1fabb5f623cf8baaae69eb227ff238e8d46b6f",
+  "logs/rsl_rl/g1_velocity/2026-11-09_10-27-55_upstream_baseline/exported/policy.pt": "ec9b0d962af9144615fbb897dc9ef3c4863420224aa361407a98b73242c1ae5a"
+}

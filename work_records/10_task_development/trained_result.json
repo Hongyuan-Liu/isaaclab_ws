@@ -1,0 +1,11 @@
+{
+  "status": "complete",
+  "log_dir": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/10_task_development/g1_height_tracking/logs/rsl_rl/g1_height/2026-11-09_12-02-53_376522_height_validation",
+  "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/10_task_development/g1_height_tracking/logs/rsl_rl/g1_height/2026-11-09_12-02-53_376522_height_validation/model_499.pt",
+  "start_iteration": 0,
+  "last_iteration": 499,
+  "completed_iterations": 500,
+  "optimizer_restored": false,
+  "actor_changed": true,
+  "learning_rate": 1.5000000000000005e-05
+}

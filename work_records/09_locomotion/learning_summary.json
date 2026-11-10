@@ -1,0 +1,14 @@
+{
+  "Train/mean_reward": {
+    "first20": 0.748199351131916,
+    "last20": 35.62557830810547
+  },
+  "Train/mean_episode_length": {
+    "first20": 1.0839655494689941,
+    "last20": 9.960679992675782
+  },
+  "Metrics/base_velocity/error_vel_xy": {
+    "first20": 0.27671310380101205,
+    "last20": 0.03954370468854904
+  }
+}

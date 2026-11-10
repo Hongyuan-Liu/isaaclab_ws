@@ -1,0 +1,11 @@
+{
+  "status": "complete",
+  "log_dir": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/09_locomotion/g1_velocity_tracking/logs/rsl_rl/g1_velocity/2026-11-09_11-28-03_190723_forward_validation",
+  "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/09_locomotion/g1_velocity_tracking/logs/rsl_rl/g1_velocity/2026-11-09_11-28-03_190723_forward_validation/model_499.pt",
+  "start_iteration": 0,
+  "last_iteration": 499,
+  "completed_iterations": 500,
+  "optimizer_restored": false,
+  "actor_changed": true,
+  "learning_rate": 0.00011390625000000003
+}

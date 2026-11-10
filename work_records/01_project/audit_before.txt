@@ -1,0 +1,244 @@
+# 创建工程并运行第一个任务
+
+## 1. 本专题的目标
+
+Isaac Lab 是面向机器人学习的开源仿真框架，支持强化学习、模仿学习等工作流，提供机器人资产、场景、传感器与环境等开发能力，见本地[官方介绍](../../../IsaacLab/README.md)。
+
+本系列教程以强化学习为主线。本节先建立一个能运行的工程，为后续学习准备可以修改和验证的代码，完成三件事：认识开发需要准备什么、用官方生成器创建独立工程、运行一次已有任务。
+
+首次使用简单的 Cartpole：小车沿轨道移动，杆绕关节转动。用随机动作运行它，检查工程与仿真是否接通。此时还没有学习算法，不要求杆保持平衡。
+
+配套代码都在本专题工程中。后续专题各有独立工程，在前面知识和功能的基础上递进；本节代码仍可独立运行。所有命令从工作区 `isaaclab_ws/` 执行，沿用 Conda `isaaclab-3.0` 和本地官方 v3.0.0。
+
+## 2. 先认识官方工程生成器
+
+写自己的机器人任务，需要先准备一个工程：用文件组织代码和配置，说明依赖，并让框架能够找到任务。Isaac Lab 提供了**官方工程生成器**，根据你的选择自动创建这些初始文件。
+
+它相当于一个创建向导：依次询问工程放在哪里、叫什么名字、从什么示例开始、任务代码采用哪种组织方式，最后生成相应的目录和代码。生成后，我们可以直接阅读、运行和修改这些文件。
+
+本节让生成器提供 Cartpole 示例。这个工程会把下面几类内容组织起来：
+
+| 内容 | 作用 | 本节如何获得 |
+| --- | --- | --- |
+| 仿真运行时 | 计算物理状态，按需显示场景 | 使用已有 Isaac Sim 6.2 / PhysX |
+| 机构资产 | 描述几何、关节、碰撞、质量等 | 示例复用官方 Cartpole 资产 |
+| 任务定义 | 决定输入什么动作、输出什么观测，如何重置和评价 | 生成器写出示例任务代码和配置 |
+| 学习算法配置 | 为后续策略训练提供参数 | 由模板生成，本节先用随机动作运行 |
+
+生成工程之后，还需要将它接入当前 Python 环境，再用运行命令创建仿真。生成器本身负责准备初始文件，任务运行与策略训练由后续入口执行。
+
+## 3. 认识终端里的 isaaclab 命令
+
+### 3.1 它是什么，为什么可以直接执行
+
+**`isaaclab` 是 Isaac Lab 提供的命令行入口**。命令行入口就是在终端输入一个命令，选择要调用的软件功能。本节会用它启动工程生成器、列出任务和运行任务；后续也会用它调用训练与回放功能。
+
+安装 Isaac Lab 的 Python 包时，安装工具会在 Python 环境中创建名为 `isaaclab` 的可执行入口。激活 `isaaclab-3.0` 后，终端可以找到这个环境中的命令，并使用对应的 Python 执行它。当前环境已经配置好，直接激活即可，无需重新安装。
+
+先查看它提供哪些功能：
+
+```bash
+conda activate isaaclab-3.0
+isaaclab --help
+```
+
+`conda activate` 切换到已有环境；`isaaclab --help` 打印入口帮助后退出，不创建工程或启动仿真。命令的来源可以在本地 [核心包 pyproject.toml](../../../IsaacLab/source/isaaclab/pyproject.toml) 的 `[project.scripts]` 中核对：它将 `isaaclab` 连接到框架的 `isaaclab.cli:cli` 函数。
+
+### 3.2 一条命令怎样读
+
+`isaaclab` 后面写要执行的功能，再跟该功能需要的选项。例如 `isaaclab --new` 中：
+
+- `isaaclab`：调用官方命令行入口。
+- `--new`：选择“创建新工程或任务”功能，进入前面介绍的生成器。
+
+本地 v3.0.0 同时使用功能选项和子命令，常见的写法是：
+
+| 实际命令 | 作用 |
+| --- | --- |
+| `isaaclab --new` | 进入交互式工程生成向导 |
+| `isaaclab list_envs` | 列出当前可发现的任务；这里的 envs 指环境任务 |
+| `isaaclab random_agent ...` | 用随机动作运行指定任务；`...` 表示还要填写本节后面介绍的任务名等选项 |
+
+`--new` 是以双横线开头的功能选项；`list_envs`、`random_agent` 是直接跟在入口后的子命令名称。应按帮助中给出的形式调用。
+
+### 3.3 不认识选项时怎样查看帮助
+
+总帮助用于找到功能，对应功能的帮助用于查看具体选项：
+
+```bash
+isaaclab --new --help
+isaaclab list_envs --help
+isaaclab random_agent --help
+```
+
+第一行查看生成器选项，第二行查看任务列表选项，第三行查看随机动作运行选项。这三条命令都输出帮助后退出。本节实际运行时，每个用到的选项还会就近说明。
+
+## 4. 本节怎样完成
+
+1. 启动生成器，沿向导理解每个选项，并生成 Cartpole 工程。
+2. 可编辑安装工程，让当前 Python 环境能够导入它，并让官方命令发现其任务。
+3. 列出任务，确认名字和配置能够被找到。
+4. 运行有限步随机动作，确认仿真能够启动、步进和退出。
+
+## 5. 沿生成向导认识创建选项
+
+现在已经知道命令入口与 `--new` 的含义，使用它进入生成器：
+
+```bash
+conda activate isaaclab-3.0
+isaaclab --new
+```
+
+本专题配套工程已生成，下面按本地生成器的提问顺序，说明每一步是什么意思、为什么这样选择。阅读后可以直接进入第 6 节，查看生成结果。
+
+### 5.1 工程放在哪里：External / Internal
+
+生成器首先询问创建哪种工程或任务。这两个选项决定文件与框架源码的关系：
+
+| 选项 | 生成结果 | 典型用途 |
+| --- | --- | --- |
+| **External** | 在 `IsaacLab/` 源码之外创建独立工程 | 开发自己的应用、任务或实验 |
+| **Internal** | 在 `IsaacLab/source/isaaclab_tasks/` 中增加任务 | 向框架本身贡献任务 |
+
+本节选择 **External**，把独立工程放到本专题目录下。它与 `IsaacLab/` 可以处于同一个工作区，只要工程位于框架源码目录之外。
+
+### 5.2 工程叫什么，从什么内容开始
+
+选择 External 后，向导继续询问路径、名称和初始内容。本节使用：
+
+| 提问 | 本节选择 | 含义 |
+| --- | --- | --- |
+| 工程父目录 | `/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/01_project` | 在本专题目录下创建工程，使用工作区实际路径 |
+| 工程名 | `cartpole_basics` | 表达 Cartpole 基础实验用途，同时作为工程目录和 Python 包名 |
+| 作者 | `liuhongyuan` | 写入项目元数据 |
+| 初始内容 | Cartpole | 从完整、可运行的小任务开始 |
+| 任务名、机器人名 | `balance`、`cartpole` | 标识平衡任务及机构配置 |
+| Isaac Sim UI 扩展 | 不启用 | 本节无需增加 Kit UI 扩展代码 |
+
+初始内容还可以选 **Stubbed**，生成需要补充实现的任务骨架；或选 **Blank**，只生成基础工程。本节先选择 Cartpole，便于立即检查整个运行流程。
+
+生成后，专题目录中 `docs/` 放教程，`cartpole_basics/` 是独立工程，工程源码中的包名也为 `cartpole_basics`。
+
+### 5.3 任务代码怎样组织：Manager-based / Direct
+
+选好示例后，向导会询问任务采用哪种工作流。任务需要处理动作、观测、奖励和重置等逻辑，两种工作流提供不同的组织方式：
+
+| 工作流 | 主要怎样写任务 |
+| --- | --- |
+| **Manager-based** | 分别定义动作、观测、奖励等配置及函数，由框架的管理器按流程组织执行 |
+| **Direct** | 编写环境子类，在相应方法中实现动作、观测、奖励、终止和重置逻辑 |
+
+本节选择 **Manager-based / single-agent**，后续以它为训练主线。这里的 single-agent 指每个环境中的智能体数量，与同时运行多少个环境副本是两个概念。
+
+这一步选择的是任务代码的组织方式。物理后端另行选择，本工作区继续使用 Isaac Sim/PhysX；运行时会在命令中明确指定。
+
+### 5.4 为后续训练准备哪种算法配置
+
+接下来选择强化学习库和算法。本节选 **RSL-RL** 库及 **PPO** 算法：前者提供算法实现，后者是一种利用环境交互数据更新策略的方法。
+
+生成器会写出对应配置。我们本节先运行随机动作，算法如何采样、更新网络留到训练专题学习。
+
+需要查看生成器的命令选项时，可执行 `isaaclab --new --help`。兼容命令 `bash IsaacLab/isaaclab.sh --new` 也能调用生成器；本地 v3.0.0 中该脚本已提示弃用，已有 Conda 可直接使用 `isaaclab`。
+
+## 6. 将职责对应到必要文件
+
+| 文件 | 当前需要知道的职责 |
+| --- | --- |
+| [pyproject.toml](../cartpole_basics/pyproject.toml) | 声明包及其依赖、构建方式、任务发现入口；安装时读取 |
+| [环境配置 env_cfg.py](../cartpole_basics/src/cartpole_basics/tasks/balance/config/cartpole/env_cfg.py) | 描述这个小任务使用的场景、动作、观测等；本节使用模板原值 |
+| [任务登记文件](../cartpole_basics/src/cartpole_basics/tasks/balance/config/cartpole/__init__.py) | 把任务名字对应到官方环境类型及本工程的配置 |
+| [算法配置 rsl_rl_ppo_cfg.py](../cartpole_basics/src/cartpole_basics/tasks/balance/config/cartpole/agents/rsl_rl_ppo_cfg.py) | 保存 PPO 与网络结构配置；随机动作运行不使用策略网络 |
+
+工程的实际源码在 `cartpole_basics/src/cartpole_basics/`。项目自有的模型数据应放包内 `assets/data/`，Python 资产配置放 `assets/`；本节复用官方 Cartpole，所以这个数据目录为空。
+
+当前任务名是 **`CartpoleBasics-Balance-Cartpole`**。安装后，官方命令读取包声明的 `isaaclab.tasks` 入口，导入 [tasks 包](../cartpole_basics/src/cartpole_basics/tasks/__init__.py)；它继续导入任务子包，执行登记文件中的 `gym.register(...)`。注册只记录任务名和配置位置。
+
+配置对象与物理环境是两回事：`list_envs --show_presets` 也会解析和验证环境配置，用来枚举可用预设，但不会创建物理环境。运行 `random_agent` 时，官方入口用 `resolve_task_config` 获取配置、应用副本数和设备等覆盖，再调用 `gym.make(task, cfg=env_cfg)` 创建环境；随后调用 `env.reset()`，并在自己的循环中调用 `env.step(action_policy())`。本节先确认这条运行路径可用，具体环境接口与管理器在相应专题结合任务实现展开。
+
+## 7. 接入已有 Conda
+
+生成文件后，还要让当前 Python 环境认识这个工程。下面用 Python 的包管理工具 pip 做可编辑安装，再用刚才介绍的 `list_envs` 检查任务是否能被发现：
+
+```bash
+conda activate isaaclab-3.0
+python -m pip install --no-deps -e ./IsaacLab -e ./topics/01_project/cartpole_basics
+isaaclab list_envs --keyword CartpoleBasics --show_presets
+```
+
+- `-e ./topics/01_project/cartpole_basics`：可编辑安装本专题包。Python 直接读取这里的源码，同时记录用于发现任务的入口。修改普通 Python 实现后，新进程会读取修改；修改包入口等元数据后需重新安装。
+- `-e ./IsaacLab`：接入官方根目录的空依赖聚合包 `isaaclab-dev`，满足生成模板对它的声明；框架实现仍来自现有已安装的子包。
+- `--no-deps`：沿用已验证的依赖，不解析或更新运行时依赖。构建时 pip 仍可能在临时隔离环境获取构建工具；这不同于重装仿真环境。
+- `--keyword CartpoleBasics`：筛选本专题的任务；`--show_presets`：显示可选物理等预设。
+
+应能看到 `CartpoleBasics-Balance-Cartpole`，环境类型为 `ManagerBasedRLEnv`。这说明官方命令能找到本专题任务，尚需通过实际运行确认物理仿真。
+
+当前工作区已完成本专题安装，平时激活 Conda 即可运行，无需重复安装。
+
+## 8. 运行第一个任务
+
+现在使用 `random_agent` 子命令运行任务。下面关闭显示、选择 4 个副本，并限制运行步数。命令末尾的反斜杠 `\` 将一条长命令分成多行，复制时作为整条命令执行：
+
+```bash
+export OMNI_KIT_ACCEPT_EULA=yes
+CUDA_VISIBLE_DEVICES=6 isaaclab random_agent \
+  --task CartpoleBasics-Balance-Cartpole \
+  --device cuda:0 --num_envs 4 --max_steps 120 \
+  --viz none physics=isaacsim_physx
+```
+
+`OMNI_KIT_ACCEPT_EULA=yes` 明确表示接受 NVIDIA 软件许可，同一终端已设置时可省略。其余选项的含义为：
+
+| 选项 | 作用 |
+| --- | --- |
+| `random_agent` | 每次产生随机动作，运行任务，不进行策略学习 |
+| `--task ...` | 通过刚才的任务名选择本专题任务 |
+| `CUDA_VISIBLE_DEVICES=6`、`--device cuda:0` | 宿主机 GPU 6 对本进程可见，进程内以 `cuda:0` 使用 |
+| `--num_envs 4` | 同时运行 4 个副本，覆盖模板默认的 4096 个；数量越多，资源需求通常越高 |
+| `--max_steps 120` | 最多执行 120 个环境步，之后自动退出；单位是步数，省略时持续运行，直到停止程序 |
+| `--viz none` | 关闭可视化 |
+| `physics=isaacsim_physx` | 使用已有 Isaac Sim/PhysX，覆盖模板的默认 Newton 预设 |
+
+程序会加载机构、创建场景和管理器，再输出观测与动作空间并开始运行。杆可能倒下，结束的副本会重置；随机动作没有学会保持平衡。
+
+需要浏览器观察时，在同一命令中使用 `--viz viser`，将步数上限设为 3600，留出观察机会：
+
+```bash
+CUDA_VISIBLE_DEVICES=6 isaaclab random_agent \
+  --task CartpoleBasics-Balance-Cartpole \
+  --device cuda:0 --num_envs 4 --max_steps 3600 \
+  --viz viser physics=isaacsim_physx
+```
+
+本地电脑另开终端建立 SSH 转发：
+
+```bash
+ssh -N -L 8080:127.0.0.1:8080 -p 24022 liuhongyuan@120.224.26.55
+```
+
+这里 `ssh` 用于连接服务器，`-N` 表示只做转发，`-L 8080:127.0.0.1:8080` 将本地 8080 端口转发到服务器的 8080 端口，`-p 24022` 指定 SSH 连接端口。
+
+本地浏览器打开 `http://127.0.0.1:8080`。达到步数上限会退出，也可在服务器终端按 Ctrl+C 停止。具体步进时间与显示原理在仿真生命周期专题展开。
+
+## 9. 结果与验收
+
+本地实际验证使用宿主机 GPU 6，继续使用已有 Conda 和 Isaac Sim/PhysX：
+
+| 检查 | 实际结果 | 能说明什么 |
+| --- | --- | --- |
+| 工程接入和任务发现 | 官方列表显示本专题任务；生成的注册检查通过 | 能从工作区根目录发现并加载本工程配置 |
+| 关闭显示 | 4 个副本、120 个环境步，返回码 0，自动退出 | 工程可以实际加载资产并推进 PhysX 仿真 |
+| 运行时数据 | 策略观测形状 `(4, 4)`，动作形状 `(4, 1)` | 4 个副本各有 4 个观测分量、1 个控制输入；具体组成在后续学习 |
+| 开启 Viser | 网页 HTTP 200，收到批量网格与位姿更新；3600 步后返回码 0，8080 端口释放 | 同一任务可以开启场景串流，并正常退出 |
+| 现有环境 | 既有运行时依赖版本保持 | 本专题接入没有重新安装仿真环境 |
+
+本次没有进行策略训练。Viser 已检查服务和场景数据，尚未人工操作本地浏览器画面与控件。
+
+学完后检查三件事：
+
+1. 能说明 External 和 Manager-based 分别决定什么。
+2. 能通过任务列表找到本专题任务，并执行有限步随机动作命令。
+3. 能区分“任务能运行”和“策略已经训练好”。
+
+需要核对官方机制时，按需查看 [生成器文档](../../../IsaacLab/docs/source/developer-tools/template_generator.rst)、[官方 CLI 的任务发现](../../../IsaacLab/source/isaaclab/isaaclab/cli/__init__.py) 和 [随机动作入口](../../../IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/simple_agents.py)。当前无需通读其实现。
+
+下一专题是“仿真生命周期与远程观察”，见 [学习路线](../../README.md)。

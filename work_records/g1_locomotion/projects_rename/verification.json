@@ -1,0 +1,23 @@
+{
+  "project_path": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/projects/g1_locomotion",
+  "import_path": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/projects/g1_locomotion/src/g1_locomotion/__init__.py",
+  "existing_weight_hashes": "unchanged",
+  "package_names_and_versions": "unchanged",
+  "package_count": 302,
+  "project_git_status": "preserved",
+  "unit_tests": 5,
+  "CLI_help": "train/play passed",
+  "documentation_links": 35,
+  "broken_links": [],
+  "framework_sources": "unchanged",
+  "relative_isaaclab_sources": "valid",
+  "resume_validation": {
+    "device": "GPU 7 / RTX 3090",
+    "num_envs": 16,
+    "additional_iterations": 1,
+    "optimizer_steps_before": 60,
+    "optimizer_steps_after": 80,
+    "result": "passed"
+  },
+  "active_project_test_processes": 0
+}

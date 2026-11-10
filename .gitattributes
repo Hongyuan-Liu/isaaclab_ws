@@ -1,0 +1,12 @@
+# 文本统一使用LF；机器人USD按原始字节存储，不依赖Git LFS。
+* text=auto eol=lf
+*.bat text eol=crlf
+*.usd binary -filter
+*.usda binary -filter
+*.usdc binary -filter
+*.usdz binary -filter
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
