@@ -149,7 +149,24 @@ ssh -N -L 8080:127.0.0.1:8080 -p 24022 liuhongyuan@120.224.26.55
 
 录制器把查看器或相机传感器的图像保存为MP4。常用方式是训练时定期录短片、训练后录策略演示；不必录下整个训练过程，也不会自动为每台机器人分别生成视频。
 
-本工程使用Kit视角录制，以下命令在支持GPU图形加速的远程桌面终端执行，无须修改任务代码。当前环境尚缺视频编码依赖，首次录制前需安装：
+### 录制来源与窗口
+
+录制需要能提供图像帧的来源，**不要求一定使用Kit，也不要求一定显示桌面窗口**。
+
+| 来源 | 使用方式 | 本工程情况 |
+| --- | --- | --- |
+| Kit查看器 | `--viz kit --video` | 复用Isaac Sim视角，下面的示例采用此方式 |
+| Newton GL查看器 | `--viz newton_gl --video` | 可替换Kit；这是查看器选择，不会把PhysX物理后端换成Newton |
+| 场景相机传感器 | 配置`VideoRecorderCfg(source="sensor:相机名称")` | 需先添加相机和录制配置，目前未接入 |
+| Viser | 单独使用`--viz viser --video`不支持MP4录制 | 可用于实时查看，录MP4时需另有图像来源 |
+
+离屏渲染是在GPU内存中生成图像，再编码成视频，无须在屏幕显示。Kit与Newton GL都支持相应的无窗口运行方式；下面的Kit命令使用远程桌面窗口。Linux上未设置`DISPLAY`时，Newton GL会选择EGL离屏渲染，仍需可用的GPU/EGL环境。
+
+若从场景相机录制，`source="sensor:camera"`中的`camera`是场景相机的名称。添加相机及对应录制配置后，可以使用`--viz none`关闭查看器并继续录制；当前工程没有该配置，不能直接用`--viz none --video`。
+
+### 录制依赖
+
+以下命令复用官方录制接口，无须修改任务代码。当前环境尚缺视频编码依赖，首次录制前需安装：
 
 ```bash
 python -m pip install "moviepy<2"
@@ -162,6 +179,14 @@ bash projects/g1_locomotion/scripts/play.sh --viz kit --num_envs 1 --video --vid
 ```
 
 默认加载最新检查点，从回放开始录制，录完500个环境步后自动结束。需要固定策略时追加`--checkpoint`和检查点绝对路径。视频采用Kit视角，录制开始前的视角由查看器配置决定，也可在窗口中调整。
+
+上述Kit命令在支持GPU图形加速的远程桌面终端执行。若改用Newton GL，例如在没有桌面的SSH会话中录制，可使用：
+
+```bash
+bash projects/g1_locomotion/scripts/play.sh --viz newton_gl --num_envs 1 --video --video_length 500
+```
+
+这两条命令是不同查看器的用法示例，实际录制尚未验收；选择Newton GL后，视频采用它自己的视角与渲染效果。
 
 ### 训练定期录制
 
@@ -179,7 +204,7 @@ bash projects/g1_locomotion/scripts/train.sh     --viz kit --num_envs 32 --max_i
 
 本工程单独传`--video`时，官方入口默认每段200步、每2000步启动一段。训练录完片段后继续，正常结束时未录满的片段可能较短；play则在完成第一段后退出。
 
-片段写出前的帧占用内存，视频采集和编码也增加开销。长训练建议定期录短片；增大间隔不会关闭Kit本身。Viser单独配合`--video`不支持MP4录制；本工程未配置相机录制，也不能用`--viz none --video`。
+片段写出前的帧占用内存，视频采集和编码也增加开销。长训练建议定期录短片；增大间隔不会关闭查看器本身。训练示例同样可以把`--viz kit`替换为`--viz newton_gl`。
 
 ## 输出文件与帮助
 
