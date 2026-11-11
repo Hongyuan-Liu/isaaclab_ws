@@ -1,0 +1,41 @@
+{
+  "G1PpoTraining-Velocity-G1": {
+    "entry_point": "isaaclab.envs:ManagerBasedRLEnv",
+    "num_envs": 4096,
+    "step_dt_s": 0.02,
+    "models_verified": 4,
+    "actor_hidden_dims": [
+      512,
+      256,
+      128
+    ]
+  },
+  "G1PolicyPlayback-Velocity-G1": {
+    "entry_point": "isaaclab.envs:ManagerBasedRLEnv",
+    "num_envs": 4096,
+    "step_dt_s": 0.02,
+    "models_verified": 4,
+    "actor_hidden_dims": [
+      512,
+      256,
+      128
+    ]
+  },
+  "G1TaskExtension-Velocity-G1": {
+    "entry_point": "isaaclab.envs:ManagerBasedRLEnv",
+    "num_envs": 4096,
+    "step_dt_s": 0.02,
+    "models_verified": 4,
+    "actor_hidden_dims": [
+      512,
+      256,
+      128
+    ]
+  },
+  "G1TaskExtension-Standing-G1": {
+    "experiment_name": "g1_task_extension_standing",
+    "play_command_all_zero": true,
+    "gait_and_clearance_disabled": true,
+    "posture_weight": -0.2
+  }
+}

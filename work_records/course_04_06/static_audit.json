@@ -1,0 +1,32 @@
+{
+  "python_syntax_and_no_function_local_imports": 31,
+  "cartpole_registration_and_config": "CartpoleProject-Balance-Cartpole",
+  "generated_registration_assertions": 3,
+  "scene_configs_and_cpu_grid_pattern": {
+    "rays": 187,
+    "history": 3
+  },
+  "actuator_groups_disjoint_and_complete": [
+    [
+      "hip_yaw_pitch",
+      5
+    ],
+    [
+      "hip_roll_knee",
+      4
+    ],
+    [
+      "ankle_upper_body",
+      16
+    ],
+    [
+      "wrist_pitch_yaw",
+      4
+    ]
+  ],
+  "model_files_size_and_sha256": 8,
+  "uv_source_paths_exist": 45,
+  "documents_checked": 6,
+  "local_links_exist": 50,
+  "bash_blocks_parse": 9
+}

@@ -1,0 +1,20 @@
+{
+  "video": "work_records/course_completion/video_probe/g1_model_1_0000.mp4",
+  "frames": 24,
+  "fps": 50.0,
+  "shape": [
+    180,
+    320,
+    3
+  ],
+  "mean_last_frame": 160.47445023148148,
+  "std_last_frame": 18.634829496334994,
+  "duration_s": 0.48,
+  "jit": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/13_policy_playback/g1_policy_playback/logs/rsl_rl/g1_policy_playback/2026-11-11_00-47-17_course_check/exported/policy.pt",
+  "jit_zero_input_action_shape": [
+    1,
+    29
+  ],
+  "onnx": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/13_policy_playback/g1_policy_playback/logs/rsl_rl/g1_policy_playback/2026-11-11_00-47-17_course_check/exported/policy.onnx",
+  "onnx_checker": "passed"
+}

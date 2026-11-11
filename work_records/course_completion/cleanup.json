@@ -1,0 +1,7 @@
+{
+  "test_ports_released": {
+    "8080": true,
+    "16006": true
+  },
+  "running_course_script_pids": []
+}

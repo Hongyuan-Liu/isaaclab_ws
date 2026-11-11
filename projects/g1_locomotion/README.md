@@ -80,7 +80,7 @@ bash projects/g1_locomotion/scripts/train.sh --checkpoint "$CHECKPOINT" --num_en
 
 无需额外添加`--resume`。默认恢复网络、优化器、学习率和迭代编号，仿真环境重新创建；续训输出写入新的运行目录。保留权重相邻的`params/`和`run.json`，使用相同机器人、任务及网络配置。若需要保留网络但使用新优化器和当前配置的学习率，可追加`--no-resume_optimizer_state`。
 
-## 策略回放
+## 策略演示
 
 默认加载本任务最新检查点，创建4个副本并开启Viser：
 
@@ -88,7 +88,7 @@ bash projects/g1_locomotion/scripts/train.sh --checkpoint "$CHECKPOINT" --num_en
 bash projects/g1_locomotion/scripts/play.sh
 ```
 
-### 回放参数
+### 策略演示参数
 
 `--task`、`--rl_library`、`--device`和`--seed`与训练默认值相同，其余常用选项如下：
 
@@ -97,13 +97,13 @@ bash projects/g1_locomotion/scripts/play.sh
 | `--checkpoint` | `latest` | 查找本任务最新的可用检查点；也可传入具体文件的绝对路径 |
 | `--num_envs` | `4` | 同时运行的机器人副本数 |
 | `--viz` | `viser` | 浏览器查看；也可选`kit`或`none` |
-| `--real-time` | 不启用 | 尽可能按仿真时间的节奏回放，不能保证达到实时速度 |
+| `--real-time` | 不启用 | 尽可能按仿真时间的节奏运行策略，不能保证达到实时速度 |
 
-指定策略时追加`--checkpoint`和绝对路径。普通回放持续运行，在服务器终端按Ctrl+C结束；关闭浏览器不会停止仿真。回放时会自动导出JIT/ONNX网络，位置见[输出文件](#输出文件与帮助)。
+指定策略时追加`--checkpoint`和绝对路径。普通策略演示持续运行，在服务器终端按Ctrl+C结束；关闭浏览器不会停止仿真。策略演示时会自动导出JIT/ONNX网络，位置见[输出文件](#输出文件与帮助)。
 
 ## 实时查看：远程桌面与浏览器
 
-训练和回放通过`--viz`选择查看器，使用同一套任务与物理流程，无须修改任务代码；实时查看不会自动录制视频。
+训练和策略演示通过`--viz`选择查看器，使用同一套任务与物理流程，无须修改任务代码；实时查看不会自动录制视频。
 
 | 选项 | 使用方式 |
 | --- | --- |
@@ -116,7 +116,7 @@ bash projects/g1_locomotion/scripts/play.sh
 在**远程桌面内的终端**运行，可调整视角、观察机器人和检查场景对象。普通SSH终端不一定连接该桌面。
 
 ```bash
-# 回放最新策略。
+# 策略演示最新策略。
 bash projects/g1_locomotion/scripts/play.sh --viz kit --num_envs 1 --real-time
 
 # 用少量副本查看训练过程。
@@ -128,7 +128,7 @@ bash projects/g1_locomotion/scripts/train.sh --viz kit --num_envs 32 --max_itera
 在服务器终端运行，SSH终端也可以，无须桌面会话：
 
 ```bash
-# 回放最新策略。
+# 策略演示最新策略。
 bash projects/g1_locomotion/scripts/play.sh --viz viser --num_envs 1 --real-time
 
 # 查看训练过程。
@@ -143,7 +143,7 @@ ssh -N -L 8080:127.0.0.1:8080 -p 24022 liuhongyuan@120.224.26.55
 
 浏览器打开[http://127.0.0.1:8080](http://127.0.0.1:8080)。端口占用时，在服务器命令末尾追加`env.sim.visualizer_cfgs.port=8081`，隧道改为`-L 8081:127.0.0.1:8081`，浏览器也改用8081。
 
-查看器会增加运行开销，调试时先用少量副本。回放也需要关闭显示时，使用`bash projects/g1_locomotion/scripts/play.sh --viz none`。
+查看器会增加运行开销，调试时先用少量副本。策略演示也需要关闭显示时，使用`bash projects/g1_locomotion/scripts/play.sh --viz none`。
 
 ## 视频录制
 
@@ -172,13 +172,13 @@ ssh -N -L 8080:127.0.0.1:8080 -p 24022 liuhongyuan@120.224.26.55
 python -m pip install "moviepy<2"
 ```
 
-### 回放录一段
+### 策略演示时录一段
 
 ```bash
 bash projects/g1_locomotion/scripts/play.sh --viz kit --num_envs 1 --video --video_length 500
 ```
 
-默认加载最新检查点，从回放开始录制，录完500个环境步后自动结束。需要固定策略时追加`--checkpoint`和检查点绝对路径。视频采用Kit视角，录制开始前的视角由查看器配置决定，也可在窗口中调整。
+默认加载最新检查点，从策略演示开始录制，录完500个环境步后自动结束。需要固定策略时追加`--checkpoint`和检查点绝对路径。视频采用Kit视角，录制开始前的视角由查看器配置决定，也可在窗口中调整。
 
 上述Kit命令在支持GPU图形加速的远程桌面终端执行。若改用Newton GL，例如在没有桌面的SSH会话中录制，可使用：
 
@@ -219,10 +219,10 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/<时间戳>[_run_name]/
 ├── exported/          # 官方play生成的policy.pt、policy.onnx
 └── videos/
     ├── train/         # 本次训练录制的MP4
-    └── play/          # 从该运行检查点回放时录制的MP4
+    └── play/          # 从该运行检查点策略演示时录制的MP4
 ```
 
-训练视频按`clip_0000.mp4`等编号保存，回放视频前缀会带`model_数字`；终端会打印写入路径。`exported/`只包含导出的网络，训练检查点仍保存在运行目录下。
+训练视频按`clip_0000.mp4`等编号保存，策略演示视频前缀会带`model_数字`；终端会打印写入路径。`exported/`只包含导出的网络，训练检查点仍保存在运行目录下。
 
 查看完整官方选项：
 
@@ -231,4 +231,4 @@ bash projects/g1_locomotion/scripts/train.sh --help
 bash projects/g1_locomotion/scripts/play.sh --help
 ```
 
-目前已验证短训练、续训与Viser回放，尚未完成稳定行走能力验收；Kit远程桌面显示和MP4录制仍需在具备相应条件后实际验证。
+目前已验证短训练、续训与Viser策略演示，尚未完成稳定行走能力验收；Kit远程桌面显示和MP4录制仍需在具备相应条件后实际验证。

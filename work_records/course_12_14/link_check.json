@@ -1,0 +1,30 @@
+{
+  "markdown_files": 12,
+  "shell_scripts": [
+    {
+      "file": "topics/13_policy_playback/g1_policy_playback/scripts/play.sh",
+      "exit_code": 0
+    },
+    {
+      "file": "topics/13_policy_playback/g1_policy_playback/scripts/train.sh",
+      "exit_code": 0
+    },
+    {
+      "file": "topics/14_task_extension/g1_task_extension/scripts/play.sh",
+      "exit_code": 0
+    },
+    {
+      "file": "topics/14_task_extension/g1_task_extension/scripts/train.sh",
+      "exit_code": 0
+    },
+    {
+      "file": "topics/12_training/g1_ppo_training/scripts/play.sh",
+      "exit_code": 0
+    },
+    {
+      "file": "topics/12_training/g1_ppo_training/scripts/train.sh",
+      "exit_code": 0
+    }
+  ],
+  "problems": []
+}

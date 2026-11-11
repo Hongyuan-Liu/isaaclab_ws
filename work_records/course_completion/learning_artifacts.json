@@ -1,0 +1,92 @@
+{
+  "resume_source": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/12_training/g1_ppo_training/logs/rsl_rl/g1_ppo_training/2026-11-11_00-46-57_course_check/model_1.pt",
+  "resume_output": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/12_training/g1_ppo_training/logs/rsl_rl/g1_ppo_training/2026-11-11_00-51-21_course_resume/model_2.pt",
+  "loaded_iteration": 1,
+  "saved_iteration": 2,
+  "changed_actor_tensor_count": 9,
+  "optimizer_state_present": true,
+  "tensorboard_scalar_tag_count": 39,
+  "tensorboard_scalar_tags": [
+    "Episode_Reward/track_linear",
+    "Episode_Reward/track_yaw",
+    "Episode_Reward/alive",
+    "Episode_Reward/vertical_velocity",
+    "Episode_Reward/angular_velocity",
+    "Episode_Reward/joint_velocity",
+    "Episode_Reward/joint_acceleration",
+    "Episode_Reward/action_change",
+    "Episode_Reward/joint_limits",
+    "Episode_Reward/power",
+    "Episode_Reward/arm_posture",
+    "Episode_Reward/waist_posture",
+    "Episode_Reward/hip_posture",
+    "Episode_Reward/upright",
+    "Episode_Reward/height",
+    "Episode_Reward/gait",
+    "Episode_Reward/sliding",
+    "Episode_Reward/clearance",
+    "Episode_Reward/non_foot_contacts",
+    "Curriculum/terrain",
+    "Curriculum/velocity",
+    "Metrics/success_rate",
+    "Metrics/base_velocity/error_vel_xy",
+    "Metrics/base_velocity/error_vel_yaw",
+    "Episode_Termination/timeout",
+    "Episode_Termination/low_height",
+    "Episode_Termination/tilt",
+    "Loss/value",
+    "Loss/surrogate",
+    "Loss/entropy",
+    "Loss/learning_rate",
+    "Policy/mean_std",
+    "Perf/total_fps",
+    "Perf/collection_time",
+    "Perf/learning_time",
+    "Train/mean_reward",
+    "Train/mean_episode_length",
+    "Train/mean_reward/time",
+    "Train/mean_episode_length/time"
+  ],
+  "sample_scalar_values": {
+    "Loss/value": [
+      {
+        "step": 0,
+        "value": 0.3968198299407959
+      },
+      {
+        "step": 1,
+        "value": 0.654183030128479
+      }
+    ],
+    "Loss/surrogate": [
+      {
+        "step": 0,
+        "value": -0.12154974043369293
+      },
+      {
+        "step": 1,
+        "value": -0.09967266023159027
+      }
+    ],
+    "Loss/entropy": [
+      {
+        "step": 0,
+        "value": 41.14484786987305
+      },
+      {
+        "step": 1,
+        "value": 41.14622497558594
+      }
+    ],
+    "Loss/learning_rate": [
+      {
+        "step": 0,
+        "value": 9.999999747378752e-06
+      },
+      {
+        "step": 1,
+        "value": 2.2500000341096893e-05
+      }
+    ]
+  }
+}

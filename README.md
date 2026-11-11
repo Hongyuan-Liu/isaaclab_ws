@@ -4,8 +4,8 @@
 
 ## 学习与工程入口
 
-- [专题目录](topics/README.md)：10个专题及各章独立工程，从[创建工程并运行第一个任务](topics/01_project/docs/创建工程并运行第一个任务.md)开始。
-- [G1平地速度跟踪工程](projects/g1_locomotion/README.md)：独立训练工程，包含训练、续训、回放、Kit/Viser可视化和录制命令。
+- [专题目录](topics/README.md)：14个专题及各自工程，覆盖框架与环境、Manager-based任务实现、训练分析、策略演示和独立扩展。从[专题01：认识Isaac Lab 3.0](topics/01_isaaclab_overview/docs/认识IsaacLab3.0.md)开始顺序学习；实际运行范围见[课程验收](work_records/course_completion/VALIDATION.md)。
+- [G1平地速度跟踪工程](projects/g1_locomotion/README.md)：独立训练工程，包含训练、续训、策略演示、Kit/Viser可视化和录制命令。
 - [专题编写规范](topics/专题编写规范.md)：教程组织、接口讲解和代码约定。
 - [工作记录](work_records/README.md)：专题规划、验收结论与维护工具。
 
@@ -22,7 +22,7 @@ isaaclab_ws/
 └── AGENTS.md       # 工作区开发约定
 ```
 
-每个专题在`topics/NN_主题/`下并列放置`docs/`与按用途命名的工程。工程沿用官方External、可编辑安装和`src`布局；机器人配置与模型位于工程包的`assets/`，任务定义位于`tasks/`。
+需要代码的专题在`topics/NN_主题/`下并列放置`docs/`与按用途命名的工程；概念章节以文档为主。工程沿用官方External、可编辑安装和`src`布局；机器人配置与模型位于工程包的`assets/`，任务定义位于`tasks/`。
 
 | 组件 | 当前使用版本 |
 | --- | --- |
@@ -52,6 +52,8 @@ git submodule status
 G1 USD模型随使用它的工程保存，保留来源说明与清单，采用普通Git二进制文件，不需要Git LFS。相同模型内容由Git复用对象，各专题仍可独立运行。
 
 ## 新机器首次安装环境
+
+首次学习先看[专题02：搭建与检查环境](topics/02_environment/docs/搭建与检查IsaacLab环境.md)，了解安装关系和分层检查；本节保留安装命令速查。
 
 Git克隆只取得源码，不会安装Conda环境或Isaac Sim。下面按Linux x86_64说明安装顺序；先准备Conda、受支持的NVIDIA驱动与Vulkan/EGL环境。Isaac Sim的Linux pip包要求GLIBC 2.35或更新版本，当前框架使用CUDA 13.0版PyTorch。系统要求详见[官方安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html#installation-method-python-env)。
 

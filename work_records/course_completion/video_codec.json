@@ -1,0 +1,12 @@
+{
+  "file": "work_records/course_completion/codec_check.mp4",
+  "frames": 8,
+  "fps": 10.0,
+  "shape": [
+    64,
+    96,
+    3
+  ],
+  "ffmpeg": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/.runtime/video-python/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2",
+  "verified": "synthetic RGB encode/decode only; not simulator camera capture"
+}

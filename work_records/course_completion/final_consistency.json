@@ -1,0 +1,22 @@
+{
+  "before_packages": 293,
+  "after_packages": 304,
+  "changed_existing_packages": {},
+  "added_packages": {
+    "g1_randomization": "0.1.0",
+    "g1_curriculum": "0.1.0",
+    "g1_command_control": "0.1.0",
+    "g1_observation_lab": "0.1.0",
+    "g1_task_extension": "0.1.0",
+    "g1_scene_basics": "0.1.0",
+    "g1_ppo_training": "0.1.0",
+    "g1_asset_basics": "0.1.0",
+    "g1_policy_playback": "0.1.0",
+    "cartpole_project": "0.1.0",
+    "g1_reward_design": "0.1.0"
+  },
+  "modified_reference_files": [],
+  "framework_status": "",
+  "runtime_preserved": true,
+  "setup_absent": true
+}

@@ -1,0 +1,551 @@
+{
+  "episodes_per_env": [
+    2,
+    2
+  ],
+  "mean_episode_linear_error_m_s": 0.2892341620872839,
+  "mean_episode_yaw_error_rad_s": 0.030674936197810587,
+  "mean_episode_duration_s": 1.18,
+  "failure_fraction": 1.0,
+  "mode": "trained",
+  "seed": 42,
+  "command": [
+    0.3,
+    0.0,
+    0.0
+  ],
+  "num_envs": 2,
+  "episode_length_s": 2.0,
+  "checkpoint": "/mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/topics/13_policy_playback/g1_policy_playback/logs/rsl_rl/g1_policy_playback/2026-11-11_00-47-17_course_check/model_1.pt",
+  "interface": {
+    "robot": {
+      "class_type": "isaaclab.assets.articulation.articulation:Articulation",
+      "cloning_contexts": null,
+      "spawn": {
+        "func": "isaaclab.sim.spawners.from_files.from_files:spawn_from_usd",
+        "visible": true,
+        "semantic_tags": null,
+        "copy_from_source": true,
+        "mass_props": null,
+        "deformable_props": null,
+        "volume_deformable_props": null,
+        "surface_deformable_props": null,
+        "mass_props_create_if_missing": false,
+        "rigid_props": {
+          "func": "isaaclab.sim.schemas:apply_namespaced",
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "max_linear_velocity": 1000.0,
+          "max_angular_velocity": 1000.0,
+          "max_depenetration_velocity": 1.0,
+          "max_contact_impulse": null,
+          "enable_gyroscopic_forces": null,
+          "retain_accelerations": false,
+          "solver_position_iteration_count": null,
+          "solver_velocity_iteration_count": null,
+          "sleep_threshold": null,
+          "stabilization_threshold": null,
+          "disable_gravity": false,
+          "_usd_applied_schema": "PhysxRigidBodyAPI",
+          "_usd_namespace": "physxRigidBody"
+        },
+        "collision_props": null,
+        "activate_contact_sensors": true,
+        "scale": null,
+        "articulation_props": [
+          {
+            "func": "isaaclab.sim.schemas:apply_namespaced",
+            "articulation_enabled": null,
+            "enabled_self_collisions": true,
+            "solver_position_iteration_count": 8,
+            "solver_velocity_iteration_count": 4,
+            "sleep_threshold": null,
+            "stabilization_threshold": null,
+            "_usd_applied_schema": "PhysxArticulationAPI",
+            "_usd_namespace": "physxArticulation"
+          }
+        ],
+        "articulation_props_create_if_missing": false,
+        "fix_root_link": false,
+        "fixed_tendons_props": null,
+        "spatial_tendons_props": null,
+        "joint_drive_props": null,
+        "joint_drive_props_create_if_missing": false,
+        "ensure_drives_exist": false,
+        "visual_material_path": "material",
+        "visual_material": null,
+        "visual_material_bindings": {},
+        "physics_material_path": "material",
+        "physics_material": null,
+        "usd_path": "g1_29dof_rev_1_0.usd",
+        "variants": null,
+        "make_uninstanceable": false
+      },
+      "init_state": {
+        "pos": [
+          0.0,
+          0.0,
+          0.8
+        ],
+        "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lin_vel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ang_vel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "joint_pos": {
+          ".*_hip_pitch_joint": -0.1,
+          ".*_knee_joint": 0.3,
+          ".*_ankle_pitch_joint": -0.2,
+          ".*_shoulder_pitch_joint": 0.3,
+          "left_shoulder_roll_joint": 0.25,
+          "right_shoulder_roll_joint": -0.25,
+          ".*_elbow_joint": 0.97,
+          "left_wrist_roll_joint": 0.15,
+          "right_wrist_roll_joint": -0.15
+        },
+        "joint_vel": {
+          ".*": 0.0
+        }
+      },
+      "collision_group": 0,
+      "debug_vis": false,
+      "disable_shape_checks": null,
+      "articulation_root_prim_path": null,
+      "soft_joint_pos_limit_factor": 0.9,
+      "joint_ordering": null,
+      "body_ordering": null,
+      "actuators": {
+        "hip_yaw_pitch": {
+          "class_type": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+          "joint_names_expr": [
+            ".*_hip_pitch_joint",
+            ".*_hip_yaw_joint",
+            "waist_yaw_joint"
+          ],
+          "actuator_effort_limit": null,
+          "actuator_velocity_limit": null,
+          "joint_effort_limit": 88.0,
+          "joint_velocity_limit": 32.0,
+          "effort_limit_sim": null,
+          "velocity_limit_sim": null,
+          "stiffness": {
+            ".*_hip_.*": 100.0,
+            "waist_yaw_joint": 200.0
+          },
+          "damping": {
+            ".*_hip_.*": 2.0,
+            "waist_yaw_joint": 5.0
+          },
+          "armature": 0.01,
+          "friction": null,
+          "dynamic_friction": null,
+          "viscous_friction": null,
+          "effort_limit": null,
+          "velocity_limit": null
+        },
+        "hip_roll_knee": {
+          "class_type": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+          "joint_names_expr": [
+            ".*_hip_roll_joint",
+            ".*_knee_joint"
+          ],
+          "actuator_effort_limit": null,
+          "actuator_velocity_limit": null,
+          "joint_effort_limit": 139.0,
+          "joint_velocity_limit": 20.0,
+          "effort_limit_sim": null,
+          "velocity_limit_sim": null,
+          "stiffness": {
+            ".*_hip_roll_joint": 100.0,
+            ".*_knee_joint": 150.0
+          },
+          "damping": {
+            ".*_hip_roll_joint": 2.0,
+            ".*_knee_joint": 4.0
+          },
+          "armature": 0.01,
+          "friction": null,
+          "dynamic_friction": null,
+          "viscous_friction": null,
+          "effort_limit": null,
+          "velocity_limit": null
+        },
+        "ankle_upper_body": {
+          "class_type": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+          "joint_names_expr": [
+            ".*_shoulder_.*",
+            ".*_elbow_joint",
+            ".*_wrist_roll_joint",
+            ".*_ankle_.*",
+            "waist_roll_joint",
+            "waist_pitch_joint"
+          ],
+          "actuator_effort_limit": null,
+          "actuator_velocity_limit": null,
+          "joint_effort_limit": 25.0,
+          "joint_velocity_limit": 37.0,
+          "effort_limit_sim": null,
+          "velocity_limit_sim": null,
+          "stiffness": 40.0,
+          "damping": {
+            ".*_shoulder_.*": 1.0,
+            ".*_elbow_joint": 1.0,
+            ".*_wrist_roll_joint": 1.0,
+            ".*_ankle_.*": 2.0,
+            "waist_.*": 5.0
+          },
+          "armature": 0.01,
+          "friction": null,
+          "dynamic_friction": null,
+          "viscous_friction": null,
+          "effort_limit": null,
+          "velocity_limit": null
+        },
+        "wrist_pitch_yaw": {
+          "class_type": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+          "joint_names_expr": [
+            ".*_wrist_pitch_joint",
+            ".*_wrist_yaw_joint"
+          ],
+          "actuator_effort_limit": null,
+          "actuator_velocity_limit": null,
+          "joint_effort_limit": 5.0,
+          "joint_velocity_limit": 22.0,
+          "effort_limit_sim": null,
+          "velocity_limit_sim": null,
+          "stiffness": 40.0,
+          "damping": 1.0,
+          "armature": 0.01,
+          "friction": null,
+          "dynamic_friction": null,
+          "viscous_friction": null,
+          "effort_limit": null,
+          "velocity_limit": null
+        }
+      },
+      "actuator_value_resolution_debug_print": false
+    },
+    "model_hashes": {
+      "g1_29dof_rev_1_0.usd": "cfed730bb043c42708260f25bf3bdf49ac80deed5d5a49384721b8e01059a96e",
+      "configuration/g1_29dof_rev_1_0_base.usd": "d9768c942783ae0932f0c3db3558d5283b9a93ba0e561d15d8984f548aa2a65d",
+      "configuration/g1_29dof_rev_1_0_physics.usd": "cde4ff0378183e4e2063df1fdcad4060df8247eaf1da777f45e2adea0b6dde22",
+      "configuration/g1_29dof_rev_1_0_sensor.usd": "5115364b53bffbb37007af0fd1038336679b66abdae134bc87d0fca9829f9b60"
+    },
+    "actions": {
+      "joint_position": {
+        "class_type": "isaaclab.envs.mdp.actions.joint_actions:JointPositionAction",
+        "asset_name": "robot",
+        "debug_vis": false,
+        "clip": null,
+        "joint_names": [
+          ".*"
+        ],
+        "scale": 0.25,
+        "offset": 0.0,
+        "preserve_order": false,
+        "use_default_offset": true
+      }
+    },
+    "observations": {
+      "policy": {
+        "concatenate_terms": true,
+        "concatenate_dim": -1,
+        "enable_corruption": true,
+        "history_length": 5,
+        "flatten_history_dim": true,
+        "history_order": "term",
+        "base_ang_vel": {
+          "func": "isaaclab.envs.mdp.observations:base_ang_vel",
+          "params": {},
+          "modifiers": null,
+          "noise": {
+            "func": "isaaclab.utils.noise.noise_model:uniform_noise",
+            "operation": "add",
+            "n_min": -0.2,
+            "n_max": 0.2
+          },
+          "clip": null,
+          "scale": 0.2,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "projected_gravity": {
+          "func": "isaaclab.envs.mdp.observations:projected_gravity",
+          "params": {},
+          "modifiers": null,
+          "noise": {
+            "func": "isaaclab.utils.noise.noise_model:uniform_noise",
+            "operation": "add",
+            "n_min": -0.05,
+            "n_max": 0.05
+          },
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "velocity_commands": {
+          "func": "isaaclab.envs.mdp.observations:generated_commands",
+          "params": {
+            "command_name": "base_velocity"
+          },
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "joint_pos_rel": {
+          "func": "isaaclab.envs.mdp.observations:joint_pos_rel",
+          "params": {
+            "asset_cfg": {
+              "name": "robot",
+              "joint_names": null,
+              "fixed_tendon_names": null,
+              "body_names": null,
+              "object_collection_names": null,
+              "preserve_order": false
+            }
+          },
+          "modifiers": null,
+          "noise": {
+            "func": "isaaclab.utils.noise.noise_model:uniform_noise",
+            "operation": "add",
+            "n_min": -0.01,
+            "n_max": 0.01
+          },
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "joint_vel_rel": {
+          "func": "isaaclab.envs.mdp.observations:joint_vel_rel",
+          "params": {
+            "asset_cfg": {
+              "name": "robot",
+              "joint_names": null,
+              "fixed_tendon_names": null,
+              "body_names": null,
+              "object_collection_names": null,
+              "preserve_order": false
+            }
+          },
+          "modifiers": null,
+          "noise": {
+            "func": "isaaclab.utils.noise.noise_model:uniform_noise",
+            "operation": "add",
+            "n_min": -1.5,
+            "n_max": 1.5
+          },
+          "clip": null,
+          "scale": 0.05,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "last_action": {
+          "func": "isaaclab.envs.mdp.observations:last_action",
+          "params": {},
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        }
+      },
+      "critic": {
+        "concatenate_terms": true,
+        "concatenate_dim": -1,
+        "enable_corruption": false,
+        "history_length": 5,
+        "flatten_history_dim": true,
+        "history_order": "term",
+        "base_lin_vel": {
+          "func": "isaaclab.envs.mdp.observations:base_lin_vel",
+          "params": {},
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "base_ang_vel": {
+          "func": "isaaclab.envs.mdp.observations:base_ang_vel",
+          "params": {},
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": 0.2,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "projected_gravity": {
+          "func": "isaaclab.envs.mdp.observations:projected_gravity",
+          "params": {},
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "velocity_commands": {
+          "func": "isaaclab.envs.mdp.observations:generated_commands",
+          "params": {
+            "command_name": "base_velocity"
+          },
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "joint_pos_rel": {
+          "func": "isaaclab.envs.mdp.observations:joint_pos_rel",
+          "params": {
+            "asset_cfg": {
+              "name": "robot",
+              "joint_names": null,
+              "fixed_tendon_names": null,
+              "body_names": null,
+              "object_collection_names": null,
+              "preserve_order": false
+            }
+          },
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "joint_vel_rel": {
+          "func": "isaaclab.envs.mdp.observations:joint_vel_rel",
+          "params": {
+            "asset_cfg": {
+              "name": "robot",
+              "joint_names": null,
+              "fixed_tendon_names": null,
+              "body_names": null,
+              "object_collection_names": null,
+              "preserve_order": false
+            }
+          },
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": 0.05,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        },
+        "last_action": {
+          "func": "isaaclab.envs.mdp.observations:last_action",
+          "params": {},
+          "modifiers": null,
+          "noise": null,
+          "clip": null,
+          "scale": null,
+          "delay_min_lag": 0,
+          "delay_max_lag": 0,
+          "delay_hold_prob": 1.0,
+          "history_length": 0,
+          "flatten_history_dim": true
+        }
+      }
+    },
+    "step_dt": 0.02,
+    "actor": {
+      "class_name": "MLPModel",
+      "hidden_dims": [
+        512,
+        256,
+        128
+      ],
+      "activation": "elu",
+      "obs_normalization": false,
+      "distribution_cfg": {
+        "class_name": "GaussianDistribution",
+        "init_std": 1.0,
+        "std_type": "scalar",
+        "std_range": [
+          1e-06,
+          1000000.0
+        ]
+      }
+    },
+    "critic": {
+      "class_name": "MLPModel",
+      "hidden_dims": [
+        512,
+        256,
+        128
+      ],
+      "activation": "elu",
+      "obs_normalization": false,
+      "distribution_cfg": null
+    },
+    "obs_groups": {
+      "actor": [
+        "policy"
+      ],
+      "critic": [
+        "critic"
+      ]
+    },
+    "clip_actions": null
+  },
+  "model_identity_scope": "current files against manifests; no training-time hash snapshot",
+  "metric_sampling": "pre-step; episode means, then equal average over complete episodes",
+  "conditions": "fixed default state, no noise/startup randomization/push/curriculum"
+}

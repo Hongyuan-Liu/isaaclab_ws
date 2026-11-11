@@ -1,0 +1,26 @@
+{
+  "old_topic_directories_removed": 10,
+  "old_editable_packages_removed": [
+    "cartpole_basics",
+    "g1_asset_inspection",
+    "g1_height_tracking",
+    "g1_joint_control",
+    "g1_parallel_scene",
+    "g1_policy_evaluation",
+    "g1_standing_env",
+    "g1_standing_training",
+    "g1_velocity_tracking"
+  ],
+  "remaining_packages": 293,
+  "other_package_versions": "unchanged",
+  "G1_binary_files_unchanged": 5,
+  "current_G1_core_tests": 5,
+  "current_G1_task_discovery": "passed",
+  "documents_checked": 29,
+  "local_links_and_anchors": 71,
+  "bash_blocks": 48,
+  "IsaacLab_worktree": "clean",
+  "current_G1_source": "unchanged",
+  "simulation_started": false,
+  "new_topic01": "concepts-only; no empty project"
+}

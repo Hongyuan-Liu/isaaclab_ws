@@ -1,0 +1,52 @@
+{
+  "viz_none_has_no_active_visualizers": true,
+  "observation_shapes": {
+    "policy": [
+      4,
+      480
+    ],
+    "critic": [
+      4,
+      495
+    ]
+  },
+  "action_raw_0_4_to_offset_rad": 0.1,
+  "reward_terms": 19,
+  "weighted_rate_times_dt": true,
+  "step_dt_s": 0.02,
+  "push_world_delta_m_s": [
+    0.2,
+    -0.1
+  ],
+  "push_only_env_0": true,
+  "interval_manager_5s_delta_world_m_s": [
+    [
+      -0.27828550338745117,
+      -0.43776655197143555
+    ],
+    [
+      -0.2136879563331604,
+      -0.0022256970405578613
+    ],
+    [
+      -0.0722181499004364,
+      -0.370947003364563
+    ],
+    [
+      0.3160325884819031,
+      0.27545106410980225
+    ]
+  ],
+  "zero_default_velocity_times_random_multiplier": true,
+  "timeout_only_env_0": true,
+  "curriculum_equal_threshold_no_expansion": true,
+  "curriculum_above_threshold_clamps_to_limits": true,
+  "curriculum_x_limits_m_s": [
+    -0.5,
+    1.0
+  ],
+  "curriculum_y_limits_m_s": [
+    -0.30000001192092896,
+    0.30000001192092896
+  ]
+}

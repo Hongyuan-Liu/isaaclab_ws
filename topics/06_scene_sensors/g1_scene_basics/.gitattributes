@@ -1,0 +1,7 @@
+*.usd -text
+*.usda text
+*.usdc -text
+*.usdz -text
+
+*.bat text eol=crlf
+*.sh text eol=lf

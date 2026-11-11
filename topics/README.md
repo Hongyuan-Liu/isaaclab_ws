@@ -1,59 +1,42 @@
-# Isaac Lab 3.0 学习专题
+# Isaac Lab 3.0 Manager-based 学习专题
 
-目标是循序渐进掌握机器人仿真与强化学习开发：从创建工程、加载和控制机器人，到定义任务、训练策略、评估和演示。以本地 G1 29DOF 为主要机器人，先完成站立与小扰动恢复，再扩展到平地速度跟踪和目标高度跟踪。
+目标：从机器人模型建立学习任务，理解assets/tasks下的配置与执行机制，完成训练、分析和演示，并能独立接入新机器人、增加新任务。
 
-使用已有 Conda `isaaclab-3.0`、Isaac Sim 6.2 / PhysX，接口以本地官方 v3.0.0 为准。Manager-based 为训练主线，Direct 在理解主线后对照学习。
+课程按目标重新设计，不沿用现有专题的顺序、数量或实现方式。以G1平地运动控制为主线，采用本地Isaac Lab v3.0.0、Conda isaaclab-3.0和Isaac Sim 6.2/PhysX。Direct用于理解工作流差异，完整实践放附录。
 
-## 怎样学习
+## 学习路线
 
-每个专题先说明目标、概念和职责，再讲实现思路、接口与代码，最后运行、观察结果并验收。讲解围绕本节新增能力展开，工程目录在需要说明职责时介绍。
+14个专题均已提供教程，需要实现的章节各有独立工程。专题04—11已完成有限仿真检查；专题12—14已完成短训练，续训、评估及显示验证的具体范围见[统一验收](../work_records/course_completion/VALIDATION.md)。短运行通过不等于策略已经学会站立或行走，读者理解通过章末练习自查。章节细则与工程覆盖清单见[专题规划](../work_records/topic_projects/专题规划.md)。
 
-每章都有独立工程。后一章延续前面的知识与必要实现，增加本章功能；前一章保持可运行，各章不互相导入运行代码。按章完成并结合学习反馈递进，不提前铺设全部工程。
+| 专题 | 学习目标 |
+| --- | --- |
+| [01 认识Isaac Lab 3.0](01_isaaclab_overview/docs/认识IsaacLab3.0.md) | 框架定位、生态、与2.x的区别及当前选用组合 |
+| [02 环境搭建与检查](02_environment/docs/搭建与检查IsaacLab环境.md) | 分清Conda、Isaac Sim、源码安装、训练依赖与验证层次 |
+| [03 官方命令与工作流](03_cli_workflows/docs/使用官方命令并认识任务工作流.md) | 会读帮助、发现任务、理解命令选项，区分Direct与Manager-based |
+| [04 创建Manager-based工程](04_project_basics/docs/创建ManagerBased工程.md) | 生成、安装、目录职责、任务注册和配置加载 |
+| [05 机器人资产](05_robot_assets/docs/接入与配置G1资产.md) | 获取模型，配置初态、执行器、PD、限制及物理属性 |
+| [06 场景与传感器](06_scene_sensors/docs/组织场景与读取传感器.md) | 地形、并行原点、材质、接触/高度数据与仿真周期 |
+| [07 命令、动作与控制](07_commands_actions/docs/速度命令与关节位置动作.md) | 目标采样、动作缩放/偏置/裁剪、关节顺序和实际控制 |
+| [08 观测与历史](08_observations/docs/观测缩放噪声与历史.md) | actor/critic输入、量级、噪声、归一化及历史排列 |
+| [09 奖励与终止](09_rewards_terminations/docs/奖励终止与MDP函数.md) | 从目标选择MDP函数，解释公式、权重、失败和超时 |
+| [10 事件、随机化与推扰](10_events_randomization/docs/事件随机化重置与推扰.md) | 采样对象/分布/时机、初态、物理随机化与扰动 |
+| [11 课程与难度](11_curriculum/docs/课程与难度调整.md) | 评分、触发、统计窗口、范围更新和上限 |
+| [12 训练与指标分析](12_training/docs/训练PPO与分析指标.md) | run_train_cli执行链、PPO、TensorBoard、检查点与续训 |
+| [13 策略演示与评估](13_policy_playback/docs/策略演示评估与可视化.md) | run_play_cli、评估、Kit/Viser、录制和导出 |
+| [14 独立扩展实践](14_task_extension/docs/接入新机器人与新增站立任务.md) | 新机器人接入与新增任务的实现、训练和验证 |
 
-## 专题路线
+附录：[查看器、SSH浏览器与录制](appendix/01_visualization/docs/选择查看器与录制方式.md)、[Direct与Manager-based运行对照](appendix/02_direct_workflow/docs/对照运行Direct与ManagerBased.md)。
 
-以下是 10 个主专题的路线，工程名体现用途。专题 01–10 已完成并验证，可从下表进入各章。具体目标、范围和验收见[专题规划](../work_records/topic_projects/专题规划.md)。
+## 每章怎样学习
 
-| 专题 | 本章新增能力 | 独立工程名 |
-| --- | --- | --- |
-| [01 创建工程并运行第一个任务](01_project/docs/创建工程并运行第一个任务.md) | 工程创建、模块职责与扩展位置，接入已有环境并运行 Cartpole | `cartpole_basics` |
-| [02 仿真启动、初始化、步进与退出](02_simulation/docs/让一个仿真世界运行起来.md) | 自己创建最小仿真，理解时间步与可选显示 | `simulation_basics` |
-| [03 接入本地 G1 机器人资产](03_robot_asset/docs/接入本地G1机器人资产.md) | 审计模型依赖，定义资产配置，加载并检查 G1 | `g1_asset_inspection` |
-| [04 读取状态并控制关节](04_robot_control/docs/读取状态并控制关节.md) | 读写状态，设置控制目标，理解驱动与 PD | `g1_joint_control` |
-| [05 场景、并行环境与物理参数](05_parallel_scene/docs/组织并行场景与批量数据.md) | 处理批量数据、环境坐标、物理属性和局部重置 | `g1_parallel_scene` |
-| [06 把 G1 站立写成强化学习环境](06_rl_environment/docs/把G1站立写成强化学习环境.md) | 定义观测、动作、奖励、终止、重置与扰动 | `g1_standing_env` |
-| [07 PPO 训练、日志与续训](07_ppo_training/docs/用PPO训练G1站立并保存实验.md) | 理解采样和更新，训练站立策略并保存、恢复实验 | `g1_standing_training` |
-| [08 评估、回放、导出与远程演示](08_evaluation/docs/评估回放与导出G1策略.md) | 比较策略与基线，检查权重契约，回放和导出 | `g1_policy_evaluation` |
-| [09 从站立扩展到平地行走](09_locomotion/docs/从站立扩展到前向速度跟踪.md) | 增加速度命令、接触信息及运动奖励 | `g1_velocity_tracking` |
-| [10 独立开发与验证一个新任务](10_task_development/docs/独立开发G1目标高度跟踪任务.md) | 自行完成需求、实现、训练和评估闭环 | `g1_height_tracking` |
+先说明目标、概念、职责和实现思路，再讲接口与代码，最后运行并验证。参数讲清作用对象、来源、数值、单位、坐标系、形状和生效时机；随机量还要讲清分布、采样粒度及重采样规则。
 
-附录按需要补充 Viser 远程可视化、Manager-based 与 Direct 对照。主线保留运行当前示例所需的必要选项。
+每章完成一次有明确问题的小修改或对照检查，说明观察到什么、能证明什么、尚未验证什么。运行成功、策略行为达标和读者掌握原理分别验收。
 
-## 专题与工程怎样存放
+## 教程与工程组织
 
-规划结构示例：
+概念和环境章节以文档为主。需要代码的专题在topics/NN_主题/下并列放docs/与按用途命名的独立工程；不提前建立空工程。各章包名和任务ID唯一，不跨专题导入运行代码。
 
-```text
-topics/
-├── README.md
-├── 专题编写规范.md
-└── 04_robot_control/             # 专题目录，体现学习内容
-    ├── docs/
-    │   └── 读取状态并控制关节.md
-    └── g1_joint_control/         # 独立工程，名称体现用途
-        ├── pyproject.toml
-        ├── scripts/
-        ├── src/g1_joint_control/
-        │   ├── assets/
-        │   │   └── data/
-        │   └── tasks/
-        └── tests/
-```
+工程使用官方External和src布局，模型与资产配置归assets/，任务及算法配置归tasks/；主线使用官方训练/策略演示入口。基础接口实验要说明它如何进入Manager-based任务。
 
-- `docs/` 与工程目录并列，专题目录本身用于组织这两部分。
-- 工程采用官方生成器的 External 和 `src` 布局，工程名、包名保持对应；包名与任务 ID 在各工程间唯一。
-- 训练入口使用官方run_train_cli与任务ID；教程沿官方源码解释配置、环境和PPO的连接过程。
-- 项目自有模型在包内 `assets/data/`，资产配置在 `assets/`；任务、机器人配置和算法配置按实际职责组织。
-- 教程命令从工作区根目录执行，写明本专题实际工程路径。安装和运行步骤随对应专题交付。
-
-统一讲解、代码与验证要求见[专题编写规范](专题编写规范.md)；环境配置见[工作区说明](../README.md)。详细计划、迁移记录、验证工具和原始日志放在 `work_records/`。
+[独立G1工程](../projects/g1_locomotion/README.md)作为最终功能参照，讲解仍围绕当前学习目标。完整要求见[专题编写规范](专题编写规范.md)，环境和仓库使用见[工作区README](../README.md)。

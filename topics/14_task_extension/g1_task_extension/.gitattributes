@@ -1,0 +1,8 @@
+# 模型使用普通Git二进制对象，与根仓库约定一致。
+*.usd binary
+*.usda binary
+*.usdc binary
+*.usdz binary
+
+*.bat text eol=crlf
+*.sh text eol=lf

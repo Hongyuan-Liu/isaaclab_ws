@@ -1,0 +1,67 @@
+usage: evaluate.py [-h] --mode {pd,untrained,trained}
+                   [--checkpoint CHECKPOINT] [--num_envs NUM_ENVS]
+                   [--episodes EPISODES] [--seed SEED] [--command VX VY WZ]
+                   [--episode_length_s EPISODE_LENGTH_S] --output OUTPUT
+                   [--livestream {0,1,2}] [--xr] [--device DEVICE]
+                   [--visualizer VISUALIZER] [--verbose] [--info]
+                   [--experience EXPERIENCE] [--deterministic]
+                   [--kit_args KIT_ARGS] [--anim_recording_enabled]
+                   [--anim_recording_start_time ANIM_RECORDING_START_TIME]
+                   [--anim_recording_stop_time ANIM_RECORDING_STOP_TIME]
+                   [--max_visible_envs MAX_VISIBLE_ENVS]
+
+专项比较：默认PD、随机初始网络、训练后网络；每副本相同完整回合配额。
+
+options:
+  -h, --help            show this help message and exit
+  --mode {pd,untrained,trained}
+  --checkpoint CHECKPOINT
+  --num_envs NUM_ENVS
+  --episodes EPISODES
+  --seed SEED
+  --command VX VY WZ
+  --episode_length_s EPISODE_LENGTH_S
+  --output OUTPUT
+
+launcher arguments:
+  Arguments for the KitLauncher. For more details, please check the
+  documentation.
+
+  --livestream {0,1,2}  Force enable livestreaming. Mapping corresponds to
+                        that for the `LIVESTREAM` environment variable.
+  --xr                  Enable XR mode for VR/AR applications.
+  --device DEVICE       The device to run the simulation on. Can be "cpu",
+                        "cuda", "cuda:N", where N is the device ID
+  --visualizer VISUALIZER, --viz VISUALIZER
+                        Visualizer backends to enable as CSV (e.g.,
+                        kit,newton,rerun,viser).
+  --verbose             Enable verbose-level log output from the
+                        SimulationApp.
+  --info                Enable info-level log output from the SimulationApp.
+  --experience EXPERIENCE
+                        The experience file to load when launching the
+                        SimulationApp. If an empty string is provided, the
+                        experience file is determined from the resolved
+                        visualizer and XR settings. If a relative path is
+                        provided, it is resolved relative to the `apps` folder
+                        in Isaac Sim and Isaac Lab (in that order).
+  --deterministic       Request reproducible rendering (see KitLauncher docs).
+  --kit_args KIT_ARGS   Command line arguments for Omniverse Kit as a string
+                        separated by a space delimiter. Example usage:
+                        --kit_args "--ext-folder=/path/to/ext1 --ext-
+                        folder=/path/to/ext2". A single Kit argument works in
+                        both forms: --kit_args "--ext-folder=/path/to/ext1" or
+                        --kit_args=--ext-folder=/path/to/ext1.
+  --anim_recording_enabled
+                        Enable recording time-sampled USD animations from
+                        IsaacLab PhysX simulations.
+  --anim_recording_start_time ANIM_RECORDING_START_TIME
+                        Set time that animation recording begins playing. If
+                        not set, the recording will start from the beginning.
+  --anim_recording_stop_time ANIM_RECORDING_STOP_TIME
+                        Set time that animation recording stops playing. If
+                        the process is shutdown before the stop time is
+                        exceeded, then the animation is not recorded.
+  --max_visible_envs MAX_VISIBLE_ENVS
+                        When set, caps the nums of envs shown in the launched
+                        visualizers.

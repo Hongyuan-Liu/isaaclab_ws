@@ -1,0 +1,10 @@
+*.usd -text
+*.usda -text
+*.usdc -text
+*.usdz -text
+*.pt -text
+*.jit -text
+*.hdf5 -text
+
+*.bat text eol=crlf
+*.sh text eol=lf
