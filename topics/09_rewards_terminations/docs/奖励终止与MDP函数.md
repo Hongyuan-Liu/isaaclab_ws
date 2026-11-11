@@ -4,13 +4,13 @@
 
 ## 目标、函数与管理器的分工
 
-奖励函数读同一环境状态，返回每副本一个值`(N,)`；`RewardTermCfg`选择函数、输入与权重，`RewardManager`每环境步计算加权和。`TerminationTermCfg`描述结束条件，`TerminationManager`分别合并失败和时间截断。任务函数所在`mdp/`只是组织约定，也可以容纳课程、观测或事件函数，框架通过显式函数引用识别它们。
+奖励函数读同一环境状态，返回每环境一个值`(N,)`；`RewardTermCfg`选择函数、输入与权重，`RewardManager`每环境步计算加权和。`TerminationTermCfg`描述结束条件，`TerminationManager`分别合并失败和时间截断。任务函数所在`mdp/`只是组织约定，也可以容纳课程、观测或事件函数，框架通过显式函数引用识别它们。
 
 [rewards_cfg.py](../g1_reward_design/src/g1_reward_design/tasks/velocity/config/g1/rewards_cfg.py)主要引用官方`isaaclab.envs.mdp`，平面速度跟踪和滑脚引用官方`isaaclab_tasks.core.velocity.mdp.rewards`；[mdp/rewards.py](../g1_reward_design/src/g1_reward_design/tasks/velocity/mdp/rewards.py)只保留机械功率、接触步态和摆脚高度三个任务函数及其必要公式辅助函数。没有复制官方全套MDP。
 
 ## 19项奖励的公式与输入
 
-表中给出未乘权重的函数值f。令q、qd、qdd为关节角/速度/加速度，q0为默认角，a为raw动作；所有Σ都在该副本的指定关节或刚体维求和。z为世界高度；g为机体坐标单位重力方向；速度v、角速度ω除特别注明外采用机体坐标。每项都返回`(N,)`，正权重鼓励高值，负权重惩罚高值。
+表中给出未乘权重的函数值f。令q、qd、qdd为关节角/速度/加速度，q0为默认角，a为raw动作；所有Σ都在该环境的指定关节或刚体维求和。z为世界高度；g为机体坐标单位重力方向；速度v、角速度ω除特别注明外采用机体坐标。每项都返回`(N,)`，正权重鼓励高值，负权重惩罚高值。
 
 | 名称 | 函数值f、输入和关键参数 | 权重 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 [terminations_cfg.py](../g1_reward_design/src/g1_reward_design/tasks/velocity/config/g1/terminations_cfg.py)配置三个官方函数。`time_out`的`time_out=True`把它分类为时间截断，`episode_length_buf >= 1000`时结束，即reset后第1000个环境步达到20 s；`root_height_below_minimum(minimum_height=0.2)`在世界根z<0.2 m失败；`bad_orientation(limit_angle=0.8)`以机体重力方向计算倾角，超过0.8 rad失败。阈值的等号边界按源码比较运算，不把0.8 rad误当0.8°。
 
-每步先终止、再奖励；结束副本自动reset，返回的观测通常已经是新回合首帧。`terminated`与`truncated`保留本次步的结束信息。RSL-RL通过timeout信息处理价值估计的截断边界；物理失败不应冒充时间截断。若开启末帧观测相关配置，官方环境在reset前保存终态，检查该配置再消费`info`，不要把返回的新初态当失败状态。
+每步先终止、再奖励；结束环境自动reset，返回的观测通常已经是新回合首帧。`terminated`与`truncated`保留本次步的结束信息。RSL-RL通过timeout信息处理价值估计的截断边界；物理失败不应冒充时间截断。若开启末帧观测相关配置，官方环境在reset前保存终态，检查该配置再消费`info`，不要把返回的新初态当失败状态。
 
 ## 检查与练习
 
@@ -71,7 +71,7 @@ python topics/09_rewards_terminations/g1_reward_design/scripts/inspect_task.py -
 OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python topics/09_rewards_terminations/g1_reward_design/scripts/inspect_task.py --num_envs 4 --steps 20 --device cuda:0 --action_amplitude 0 --viz none
 ```
 
-`--num_envs`是副本数，`--steps`是本脚本最多环境步数；20步=0.4 s仿真时间。`--action_amplitude`是全部关节同一正弦raw动作的幅值，默认0.1，频率1 Hz；这是接口实验输入。`--reset_at 10`在第10环境步之前额外全量reset一次，省略为-1不额外reset；自动终止复位仍由环境执行。`--no_corruption`在管理器构造前关policy噪声。本例物理后端由`env_cfg.py`中的`PhysxCfg`选定。脚本打印首步、每50步及末步数据，每步检查观测、奖励和状态是否有限，并在退出前报告`completed_steps`；非有限值或查看器提前关闭会在launch上下文内抛错并返回非零状态。正常完成后关闭环境并退出，不保留本次查看器服务。
+`--num_envs`是环境数，`--steps`是本脚本最多环境步数；20步=0.4 s仿真时间。`--action_amplitude`是全部关节同一正弦raw动作的幅值，默认0.1，频率1 Hz；这是接口实验输入。`--reset_at 10`在第10环境步之前额外全量reset一次，省略为-1不额外reset；自动终止复位仍由环境执行。`--no_corruption`在管理器构造前关policy噪声。本例物理后端由`env_cfg.py`中的`PhysxCfg`选定。脚本打印首步、每50步及末步数据，每步检查观测、奖励和状态是否有限，并在退出前报告`completed_steps`；非有限值或查看器提前关闭会在launch上下文内抛错并返回非零状态。正常完成后关闭环境并退出，不保留本次查看器服务。
 
 可视化时把同一命令的`--viz none`改为`--viz viser`，给足例如`--steps 1000`以留浏览器连接时间；服务器终端给出监听地址。端口转发沿环境章说明，Ctrl+C退出会执行清理。不能用0.4 s短脚本未连接上浏览器就判定Viser不工作。
 
@@ -91,9 +91,9 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python topics/09_rewards_termina
 
 CPU验收已通过本章配置构造、Python语法、独立导入、四个USD哈希、相对源码路径和文档链接检查；动作/观测处理、历史局部复位、速度推扰和课程边界另用真实官方函数进行隔离检查。
 
-统一GPU验收在物理GPU7（进程`cuda:0`）以2副本完成8个环境步（0.16 s仿真时间），`--viz none`，退出码0且输出`finite=true`。实际读回19项奖励，policy/critic为`(2,480)`/`(2,495)`；已打印副本0的分项率之和×0.02与返回奖励最大误差约1.9e-9。该短运行没有专门构造低高度、倾斜及20 s超时边界。
+统一GPU验收在物理GPU7（进程`cuda:0`）以2环境完成8个环境步（0.16 s仿真时间），`--viz none`，退出码0且输出`finite=true`。实际读回19项奖励，policy/critic为`(2,480)`/`(2,495)`；已打印环境0的分项率之和×0.02与返回奖励最大误差约1.9e-9。该短运行没有专门构造低高度、倾斜及20 s超时边界。
 
-在奖励与超时配置相同的专题11四副本真实环境中，专项断言确认19项加权率之和×0.02等于返回奖励；把仅副本0的回合步数设为上限后，timeout结果为`[True,False,False,False]`。这是人为设置计数的边界检查，详见[真实环境机制记录](../../../work_records/course_completion/manager_probes.json)。
+在奖励与超时配置相同的专题11四环境真实环境中，专项断言确认19项加权率之和×0.02等于返回奖励；把仅环境0的回合步数设为上限后，timeout结果为`[True,False,False,False]`。这是人为设置计数的边界检查，详见[真实环境机制记录](../../../work_records/course_completion/manager_probes.json)。
 
 命令、日志与验证边界见[07—11验收记录](../../../work_records/course_07_11/VALIDATION.md)。本次物理验收关闭显示，Viser仍需单独验证；有限步通过也不代表策略已学会行走。
 

@@ -46,13 +46,13 @@ python -c "import inspect; from rsl_rl.algorithms import PPO; print(inspect.getf
 
 ## 4. 一次迭代怎样得到一个PPO批次
 
-本例物理步长`sim.dt=0.005 s`，`decimation=4`。一个动作保持4个物理步，环境步长为`0.02 s`，控制频率50 Hz。`num_steps_per_env=24`表示每个并行副本连续收集24个环境步，再更新网络；每轮每副本对应0.48 s仿真时间。
+本例物理步长`sim.dt=0.005 s`，`decimation=4`。一个动作保持4个物理步，环境步长为`0.02 s`，控制频率50 Hz。`num_steps_per_env=24`表示每个并行环境连续收集24个环境步，再更新网络；每轮每环境对应0.48 s仿真时间。
 
-正式配置`N=4096`，因此一轮包含`4096×24=98304`条状态转移。`num_mini_batches=4`把该批次分为4份，每份24576条；`num_learning_epochs=5`在同一批数据上进行5轮更新，每轮迭代共20次小批量优化。小副本验证设`N=16`时，批次为384，每个小批次96，优化次数仍为20。
+正式配置`N=4096`，因此一轮包含`4096×24=98304`条状态转移。`num_mini_batches=4`把该批次分为4份，每份24576条；`num_learning_epochs=5`在同一批数据上进行5轮更新，每轮迭代共20次小批量优化。使用少量并行环境验证，设`N=16`时，批次为384，每个小批次96，优化次数仍为20。
 
-一次完整回合最长20 s，即1000个环境步。采样窗口24步可以跨回合边界；rollout长度不是回合长度。环境在失败或超时时自动重置对应副本，算法用`done`和超时标记处理回报边界。
+一次完整回合最长20 s，即1000个环境步。采样窗口24步可以跨回合边界；rollout长度不是回合长度。环境在失败或超时时自动重置对应环境，算法用`done`和超时标记处理回报边界。
 
-`init_at_random_ep_len=True`在`learn`开头，把每个副本的回合计数器独立置为`[0, max_episode_length)`内随机整数，分散首次超时。它不把机器人推进到某个随机物理时刻，也不替代reset事件中的初态采样。因此最初完成的回合可能不足20 s，不适合作为完整回合能力评估。
+`init_at_random_ep_len=True`在`learn`开头，把每个环境的回合计数器独立置为`[0, max_episode_length)`内随机整数，分散首次超时。它不把机器人推进到某个随机物理时刻，也不替代reset事件中的初态采样。因此最初完成的回合可能不足20 s，不适合作为完整回合能力评估。
 
 ## 5. 本例网络及关键算法参数
 
@@ -60,7 +60,7 @@ python -c "import inspect; from rsl_rl.algorithms import PPO; print(inspect.getf
 
 [观测配置](../g1_ppo_training/src/g1_ppo_training/tasks/velocity/config/g1/observations_cfg.py)把同一项的五步历史排列在一起，`history_order='term'`。actor每帧包含角速度3维、投影重力3维、命令3维、关节位置29维、关节速度29维、上一动作29维，共96维，五帧为480维；critic额外包含基座线速度3维，五帧为495维。批量输入分别为`(N,480)`和`(N,495)`，由`obs_groups={'actor':['policy'], 'critic':['critic']}`明确连接。观测噪声/缩放和历史机制见专题08，改变顺序即改变输入含义，即使总维度相同也不能沿用权重。
 
-actor和critic各自用隐藏层`[512,256,128]`、ELU激活。actor输出29维高斯动作分布，初始标准差为1.0，训练时采样产生探索；critic输出每个副本的标量价值。`obs_normalization=False`表示网络不另加运行均值方差归一化，仍保留环境观测项自身的缩放。策略推理使用确定性输出，不把训练探索噪声当成外部推扰。
+actor和critic各自用隐藏层`[512,256,128]`、ELU激活。actor输出29维高斯动作分布，初始标准差为1.0，训练时采样产生探索；critic输出每个环境的标量价值。`obs_normalization=False`表示网络不另加运行均值方差归一化，仍保留环境观测项自身的缩放。策略推理使用确定性输出，不把训练探索噪声当成外部推扰。
 
 [动作配置](../g1_ppo_training/src/g1_ppo_training/tasks/velocity/config/g1/actions_cfg.py)接收`(N,29)`无单位原始动作，按仿真关节顺序计算`q_target = q_default + 0.25 × action`，目标单位rad。原始动作1对应默认角增加0.25 rad。wrapper的`clip_actions=None`和动作项未设置clip意味着这里不额外裁剪；PD执行器的力矩/速度限制仍各自生效。不要把`clip_param=0.2`理解为动作裁剪。
 
@@ -113,7 +113,7 @@ python topics/12_training/g1_ppo_training/scripts/train.py \
   --run_name pipeline_check --viz none
 ```
 
-`--num_envs`覆盖场景副本数；`--max_iterations`覆盖本次学习轮数；`--run_name`追加日志名；`--viz none`关闭查看器；本章环境已显式指定PhysxCfg，由Isaac Sim/PhysX执行。2轮仅推进每副本48个环境步，无法说明20 s回合能力。
+`--num_envs`覆盖场景环境数；`--max_iterations`覆盖本次学习轮数；`--run_name`追加日志名；`--viz none`关闭查看器；本章环境已显式指定PhysxCfg，由Isaac Sim/PhysX执行。2轮仅推进每环境48个环境步，无法说明20 s回合能力。
 
 正式训练示例复用[train.sh](../g1_ppo_training/scripts/train.sh)：
 
@@ -121,7 +121,7 @@ python topics/12_training/g1_ppo_training/scripts/train.py \
 bash topics/12_training/g1_ppo_training/scripts/train.sh
 ```
 
-脚本默认GPU7、4096副本、50000轮、无显示，也设置许可变量；可在末尾追加相同官方选项覆盖，例如`--num_envs 1024 --max_iterations 1000 --run_name first_run`。4096是参考训练规模，不保证任何GPU都能容纳；先查负载，再决定本次规模，不凭启动成功认定配置最优。训练正常到达轮数后退出，提前停止用Ctrl+C；突发中断只能使用此前已落盘的检查点。
+脚本默认GPU7、4096环境、50000轮、无显示，也设置许可变量；可在末尾追加相同官方选项覆盖，例如`--num_envs 1024 --max_iterations 1000 --run_name first_run`。4096是参考训练规模，不保证任何GPU都能容纳；先查负载，再决定本次规模，不凭启动成功认定配置最优。训练正常到达轮数后退出，提前停止用Ctrl+C；突发中断只能使用此前已落盘的检查点。
 
 ## 7. 从日志读出问题
 
@@ -140,13 +140,13 @@ SSH访问方式见[查看器与录制附录](../../appendix/01_visualization/doc
 | `Train/mean_reward` | 近期已完成回合的奖励和；受回合长度与命令难度影响，不能只比较一个最高点 |
 | `Train/mean_episode_length` | 近期完成回合的平均环境步数，乘0.02得到秒；不是程序耗时 |
 | `Episode_Reward/<奖励名>` | RewardManager在reset时记录的该项加权累计量除以最大回合秒数；与该函数未加权原值不同 |
-| `Episode_Termination/<终止名>` | 各副本最近回合终止项的均值（reset日志），可区分低高度、倾斜与超时；看实际标签及输出，不把超时都归为摔倒 |
+| `Episode_Termination/<终止名>` | 各环境最近回合终止项的均值（reset日志），可区分低高度、倾斜与超时；看实际标签及输出，不把超时都归为摔倒 |
 | `Metrics/base_velocity/...`、`Curriculum/...` | 命令跟踪和难度更新，具体键由对应Manager写入；先确认目标范围是否变化再比较回报 |
 | `Loss/value`、`Loss/surrogate`、`Loss/entropy` | critic误差、PPO代理损失和分布熵；是学习诊断量，不是机器人速度误差 |
 | `Loss/learning_rate`、`Policy/mean_std` | 当前自适应学习率与探索标准差，帮助发现过快更新或探索衰减 |
-| `Perf/total_fps`、`Perf/collection_time`、`Perf/learning_time` | 总状态转移/现实秒、采样秒和学习秒；FPS已包含并行副本，不能当成单副本控制频率 |
+| `Perf/total_fps`、`Perf/collection_time`、`Perf/learning_time` | 总状态转移/现实秒、采样秒和学习秒；FPS已包含并行环境，不能当成单环境控制频率 |
 
-先检查NaN、关节顺序、动作目标与失败项，再调整算法。回报升高但回合变短时，检查是否只在短时间拿到高奖励；回报下降同时课程变难时，先按相同命令条件做评估。为了比较学习率等超参数，应固定环境/奖励/命令/副本数/训练预算和评估种子，一次只改变明确因素。单种子曲线只能说明这次实验。
+先检查NaN、关节顺序、动作目标与失败项，再调整算法。回报升高但回合变短时，检查是否只在短时间拿到高奖励；回报下降同时课程变难时，先按相同命令条件做评估。为了比较学习率等超参数，应固定环境/奖励/命令/环境数/训练预算和评估种子，一次只改变明确因素。单种子曲线只能说明这次实验。
 
 本机验证已从训练与续训事件中各读出39项标量，临时端口的TensorBoard页面和标量标签接口返回HTTP200，测试服务随后关闭。证据见[标量读取](../../../work_records/course_completion/learning_artifacts.json)与[服务检查](../../../work_records/course_completion/tensorboard.json)。这证明指标文件可读取，不代替对曲线和行为的分析。
 
@@ -175,8 +175,8 @@ python topics/12_training/g1_ppo_training/scripts/train.py \
 
 ## 9. 验证范围与自查
 
-本章配置、薄入口和官方消费者已完成源码核对。2026-11-11在物理GPU7上以8个副本、2轮、`--viz none`运行官方训练，exit 0，生成`model_1.pt`；保存编号为1，含actor、critic及优化器状态。每轮192条状态转移，共384条，仅验证创建、采样、反传与保存管线。证据见[训练日志](../../../work_records/course_completion/12_train.log)和[检查点字段核对](../../../work_records/course_completion/checkpoints.json)。随后从保存编号1的检查点追加2轮，exit 0，新`course_resume`运行保存`model_2.pt`，现实耗时18.61 s，见[续训日志](../../../work_records/course_completion/12_resume.log)和[实际命令](../../../work_records/course_completion/smokes.json)。这与从保存编号开始循环的源码行为一致；验证了加载及继续学习，完整回合能力仍不能由短训练推断。CPU语法、配置/模型及其他运行记录见[本组验收记录](../../../work_records/course_12_14/VALIDATION.md)。
+本章配置、薄入口和官方消费者已完成源码核对。2026-11-11在物理GPU7上以8个环境、2轮、`--viz none`运行官方训练，exit 0，生成`model_1.pt`；保存编号为1，含actor、critic及优化器状态。每轮192条状态转移，共384条，仅验证创建、采样、反传与保存管线。证据见[训练日志](../../../work_records/course_completion/12_train.log)和[检查点字段核对](../../../work_records/course_completion/checkpoints.json)。随后从保存编号1的检查点追加2轮，exit 0，新`course_resume`运行保存`model_2.pt`，现实耗时18.61 s，见[续训日志](../../../work_records/course_completion/12_resume.log)和[实际命令](../../../work_records/course_completion/smokes.json)。这与从保存编号开始循环的源码行为一致；验证了加载及继续学习，完整回合能力仍不能由短训练推断。CPU语法、配置/模型及其他运行记录见[本组验收记录](../../../work_records/course_12_14/VALIDATION.md)。
 
-练习：将副本数从16改为32，先算出批次与小批次大小；再说明为什么每副本0.48 s采样窗口不变。找到一次实际运行的`params/agent.yaml`与事件文件，核对学习率、动作标准差和回合步数。最后按下一章方法比较PD、初始化网络和学习后网络，解释学习贡献与尚未覆盖的扰动条件。
+练习：将环境数从16改为32，先算出批次与小批次大小；再说明为什么每环境0.48 s采样窗口不变。找到一次实际运行的`params/agent.yaml`与事件文件，核对学习率、动作标准差和回合步数。最后按下一章方法比较PD、初始化网络和学习后网络，解释学习贡献与尚未覆盖的扰动条件。
 
 [上一专题](../../11_curriculum/docs/课程与难度调整.md) · [专题目录](../../README.md) · [下一专题](../../13_policy_playback/docs/策略演示评估与可视化.md)

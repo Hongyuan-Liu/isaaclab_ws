@@ -2,130 +2,200 @@
 
 ## 目标与预期效果
 
-本章建立一个独立的Cartpole平衡任务，理解“生成文件、安装包、发现任务、创建环境、运行算法”是五件事。验收目标是能追踪任务ID怎样到达环境配置，并知道接入G1时分别修改哪些职责。本章保留官方生成器的可运行模板，不要求现在设计完整G1任务。
+本章使用官方生成器创建Cartpole平衡工程，介绍工程安装、文件职责和任务配置。完成后，应能找到配置的修改位置，并运行任务。
 
-工程是[cartpole_project](../cartpole_project/README.md)。模板机器人为官方Cartpole：一个沿轨道平移的小车和一根转动的杆。算法输出小车推力，使杆保持向上。模型来自官方资产配置，工程没有自行编造质量或惯量。
+示例工程名为`cartpole_project`，复用官方Cartpole模型。该模型由沿轨道平移的小车和一根可转动的杆组成，任务目标是控制小车推力，使杆保持直立。
 
-## 概念、职责与实现思路
+## 工程怎样组织任务
 
-Isaac Gym中常见的创建仿真、加载资产、设置初态、施加控制、计算奖励和重置，在Manager-based中分成声明与执行两层。配置描述对象和规则；`ManagerBasedRLEnv`创建场景及管理器，持有环境步循环。配置文件不是正在运行的环境，也不是策略网络。
+一个机器人学习任务需要模型、环境配置和算法配置。模型描述机器人的几何、关节和物理属性；环境配置规定场景、控制方式和任务规则；算法配置设置网络结构和训练参数。训练得到的权重保存网络参数，供策略演示或续训使用，创建工程时还没有这些权重。
 
-| 对象 | 声明什么 | 谁读取或执行 |
-| --- | --- | --- |
-| USD模型与资产配置 | 几何、关节、物理属性及Python覆盖值 | 场景通过资产配置构造Articulation |
-| scene | 机器人、地面、光照、传感器、副本数和原点 | InteractiveScene |
-| actions | 算法输出怎样变成控制目标 | ActionManager处理并写入目标 |
-| observations | 哪些数据作为策略输入、如何处理 | ObservationManager |
-| events | startup、reset、interval等时机的状态/属性操作 | EventManager |
-| rewards | 每步评分项及权重 | RewardManager |
-| terminations | 失败条件和时间截断 | TerminationManager |
-| commands、curriculum | 任务目标的采样、难度如何更新 | 对应管理器；模板未增加有效项 |
-| agents | 算法、网络、采样和优化参数 | 官方训练入口选择的算法后端 |
-| 权重文件 | 网络训练所得数值 | play或续训读取；生成工程不会产生权重 |
+Manager-based通过配置组织任务：开发者选择功能、设置参数，由`ManagerBasedRLEnv`创建场景和管理器，执行动作处理、奖励计算、重置等操作。各项配置的职责在下文结合Cartpole说明。
 
-本章按“生成External工程 → 可编辑安装 → 加载注册 → 运行模板”实现。External表示代码位于官方框架仓库之外，便于独立维护；它不是新的物理后端。Manager-based表示任务逻辑由管理器组合；Direct则由环境类实现相应方法。手动仿真循环不自动成为Direct强化学习环境。
+本例选择External工程，即把代码放在Isaac Lab框架源码之外，便于独立维护。操作顺序为：生成工程 → 安装工程 → 查询任务 → 运行任务。
 
 ## 使用官方生成器
 
-`isaaclab`是本地官方包安装到Conda环境的命令。`isaaclab --help`查看总帮助，`isaaclab --new --help`查看生成器选项。`--new`转入`IsaacLab/tools/template/cli.py`，生成文件，不安装依赖，也不运行物理。本工作区已经生成下述工程，**阅读已有代码时不要再覆盖生成**；以下命令记录首次创建的完整做法。
+`isaaclab`是安装Isaac Lab后提供的官方命令，`--new`调用工程生成器，创建包声明、任务配置和运行脚本。`isaaclab --help`查看总帮助，`isaaclab --new --help`查看生成器选项。
+
+下面的命令用于首次创建。已有`cartpole_project`时，跳过生成命令，直接安装和运行工程。
 
 ```bash
 conda activate isaaclab-3.0
 isaaclab --new --help
-isaaclab --new --non_interactive --task_type external --project_path topics/04_project_basics --name cartpole_project --author "Isaac Lab Learner" --initial_content cartpole --workflow manager-based:single-agent --rl_library rsl_rl --rl_algorithm ppo
+isaaclab --new --non_interactive --task_type external \
+  --project_path topics/04_project_basics --name cartpole_project \
+  --author "Isaac Lab Learner" --initial_content cartpole \
+  --workflow manager-based:single-agent --rl_library rsl_rl --rl_algorithm ppo
 ```
 
-`--project_path`是父目录，生成器再追加`--name`，不是把文件直接放在专题根。`--non_interactive`使参数成为完整输入；缺少必填参数会报错。`--task_type external`选择独立工程；`--initial_content cartpole`选择可运行样例；`--workflow manager-based:single-agent`选择单智能体管理器任务；`rsl_rl/ppo`选择算法配置模板。省略工作流/算法时生成器也有默认值，本例显式写出以便复现。作者写入包元数据，不影响仿真。
+这些参数决定工程创建在哪里、包含什么内容：
 
-生成器会初始化独立Git仓库。本工作区由根仓库统一管理，专题工程不保留嵌套`.git`；不要在使用时删除根仓库或官方子模块的`.git`。
+| 参数及本例取值 | 作用 |
+| --- | --- |
+| `--project_path topics/04_project_basics` | 指定存放工程的父目录 |
+| `--name cartpole_project` | 指定工程名，生成器在父目录下创建同名目录 |
+| `--task_type external` | 创建位于Isaac Lab框架源码之外的独立工程 |
+| `--initial_content cartpole` | 用可运行的Cartpole任务填充工程 |
+| `--workflow manager-based:single-agent` | 采用Manager-based工作流，创建单智能体任务 |
+| `--rl_library rsl_rl` | 选择RSL-RL训练库 |
+| `--rl_algorithm ppo` | 生成PPO算法配置 |
+| `--non_interactive` | 直接使用命令中的参数，不逐项询问；缺少必填信息时会报错 |
+| `--author "Isaac Lab Learner"` | 设置工程作者，写入包元数据 |
 
-## 可编辑安装与目录角色
+生成的工程位于`topics/04_project_basics/cartpole_project/`。此时文件已经创建，但工程还没有安装到Python环境中。
 
-[pyproject.toml](../cartpole_project/pyproject.toml)是Python工程元数据：项目名、构建后端、依赖与插件入口。`src/cartpole_project`才是Python包；工程目录与包名相同是本课程约定，不是框架按目录猜测任务。官方生成器提供`uv_build`构建后端，本例沿用已有Conda，使用pip接入工程。
+## 安装工程与认识目录
+
+工程中的`pyproject.toml`声明项目名、构建工具、依赖和任务入口，`src/cartpole_project/`保存Python包代码。用pip将工程可编辑安装到已有Conda环境，使Python能导入这个包，官方命令能发现它提供的任务：
 
 ```bash
 python -m pip install --no-deps -e topics/04_project_basics/cartpole_project
 ```
 
-`-e`让导入指向当前源码，修改Python通常不必重装；项目移动或入口元数据变化后重新安装。`--no-deps`禁止解析和安装本工程的运行依赖，保留已有Isaac Lab/Isaac Sim。pip默认在临时隔离构建环境准备`uv_build`等构建工具，再将本工程可编辑安装到当前Conda；构建隔离不等于另建仿真环境。当前Conda没有匹配模板的构建后端，因此本例保留默认隔离构建。安装不会自动创建仿真环境、运行训练或下载权重。
+`-e`让Python直接使用工程源码，普通代码修改后无需重装；移动工程或修改包入口声明后需重新安装。`--no-deps`跳过运行依赖安装，适用于Isaac Lab及训练依赖已经配好的环境。pip仍会临时准备模板要求的`uv_build`构建工具。
 
-`[tool.uv.sources]`中的`../../../IsaacLab`相对本工程根目录解析，供uv工作流选择本地源码；pip不会消费这张uv配置表。当前命令依靠已经安装到Conda的框架包，加`--no-deps`安装本工程，不按该表重新安装框架。项目自有USD按工作区约定使用普通Git二进制。
+模板中的`[tool.uv.sources]`是uv专用配置，pip不读取它。本例使用Conda中已安装的框架。
 
-| 文件/目录 | 本例内容与增加自有任务的位置 |
+以下路径相对于`cartpole_project/`工程根目录。
+
+| 文件/目录 | 职责与本例内容 |
 | --- | --- |
-| [assets/](../cartpole_project/src/cartpole_project/assets/) | 包内自有资产入口；本章复用官方`CARTPOLE_CFG`，因此无需再复制一份模型 |
-| [tasks/balance/](../cartpole_project/src/cartpole_project/tasks/balance/) | 平衡任务族；换机器人仍可保留“平衡”这一任务职责 |
-| [config/cartpole/env_cfg.py](../cartpole_project/src/cartpole_project/tasks/balance/config/cartpole/env_cfg.py) | 此机器人的场景及各项配置，显式组合成`BalanceEnvCfg` |
-| [mdp/](../cartpole_project/src/cartpole_project/tasks/balance/mdp/) | 复用官方任务函数并增加本任务所需函数，不只放奖励 |
-| [agents/rsl_rl_ppo_cfg.py](../cartpole_project/src/cartpole_project/tasks/balance/config/cartpole/agents/rsl_rl_ppo_cfg.py) | PPO和网络结构；本例实验名为`cartpole_project` |
-| [scripts/train.py](../cartpole_project/scripts/train.py)、[play.py](../cartpole_project/scripts/play.py) | 调官方入口，并把日志工作目录设为本工程 |
+| `src/cartpole_project/assets/` | 包内自有资产入口；本例复用官方`CARTPOLE_CFG`，无需复制模型 |
+| `src/cartpole_project/tasks/balance/` | 平衡任务族；包含任务函数及不同机器人的配置 |
+| `src/cartpole_project/tasks/balance/config/cartpole/env_cfg.py` | 场景及各项任务配置，组合成`BalanceEnvCfg` |
+| `src/cartpole_project/tasks/balance/mdp/` | 复用官方任务函数，增加本任务需要的函数 |
+| `src/cartpole_project/tasks/balance/config/cartpole/agents/rsl_rl_ppo_cfg.py` | PPO和网络配置；本例实验名为`cartpole_project` |
+| `scripts/train.py`、`scripts/play.py` | 调用官方入口，并把日志工作目录设为本工程 |
 
-这些名字服务于代码组织。实际运行由配置字段、`class_type`、函数引用和注册入口决定；把目录改叫`mdp2`不会自动产生新机制，必须同时修改引用。
+这些目录按职责组织代码。框架通过配置和显式引用使用其中的内容，目录名本身不会触发运行。
 
-## env_cfg怎样组织一次任务
+## env_cfg.py怎样组织任务配置
 
-先看[完整配置](../cartpole_project/src/cartpole_project/tasks/balance/config/cartpole/env_cfg.py)。`@configclass`是Isaac Lab配置工具，使类型字段、继承和默认值能组成可实例化的配置对象。`BalanceEnvCfg()`返回配置；场景和管理器要等环境构造时才创建。
+`env_cfg.py`集中定义场景、动作、观测、事件、奖励、终止条件和仿真周期，最后由`BalanceEnvCfg`组合成完整的环境配置。
 
-`BalanceSceneCfg`继承官方`InteractiveSceneCfg`。机器人字段命名为`robot`，后面的`asset_name="robot"`和`SceneEntityCfg("robot")`通过这个键找到场景对象。`{ENV_REGEX_NS}/Robot`匹配并行环境内的机器人，地面`/World/ground`与光照为共享世界对象。
+这些配置类使用Isaac Lab的`@configclass`装饰器。调用`BalanceEnvCfg()`得到的是配置对象；框架创建环境时，才会根据它创建场景和管理器。
+
+### 场景配置：决定环境中放什么、怎样布置
+
+`InteractiveSceneCfg`是Isaac Lab提供的场景配置基类，用于组织机器人、地面、灯光、传感器等对象，并设置并行环境的数量和间距。它保存的是创建场景所需的配置；运行时由场景类`InteractiveScene`读取配置，创建和管理这些对象。
+
+“并行环境”表示同时运行多套相同任务。例如，Cartpole配置`num_envs=8`就会创建8套小车和杆，每套有自己的状态和回合进度，可以分别接收动作、结束和重置。
+
+本工程定义`BalanceSceneCfg`，继承它提供的通用场景设置，再加入Cartpole所需的对象：
+
+| 字段或设置 | 本例作用 |
+| --- | --- |
+| `ground` | 创建地面 |
+| `robot` | 加载官方Cartpole机器人 |
+| `dome_light` | 创建环境光源 |
+| `num_envs=4096` | 默认创建4096个并行环境，运行时可用`--num_envs`覆盖 |
+| `env_spacing=4.0` | 相邻环境原点间隔4 m |
+
+其中，`robot`是机器人在场景中的名称。动作配置中的`asset_name="robot"`和`SceneEntityCfg("robot")`通过这个名称找到它。
+
+场景按环境编号组织对象，例如前两个环境中的机器人路径为`/World/envs/env_0/Robot`、`/World/envs/env_1/Robot`。其中`Robot`是场景节点名，`{ENV_REGEX_NS}`是Isaac Lab用于匹配各环境路径的占位符。写成`{ENV_REGEX_NS}/Robot`，就能统一指定每个环境下的机器人，无需逐个写路径。
+
+地面路径`/World/ground`和光照路径位于各环境之外，因此由所有环境共享。
+
+### 各项配置怎样分工
 
 | 配置类别 | 通用职责 | 当前Cartpole示例及意义 |
 | --- | --- | --- |
 | physics | 为物理后端声明参数及可选预设 | `BalancePhysicsCfg`提供多后端预设，`default`为PhysX；命令显式写`physics=isaacsim_physx`以展示选择机制 |
-| scene | 定义对象及副本布局 | 默认4096副本、原点间隔4 m；地面可见范围100×100 m，运行用`--num_envs 8`覆盖副本数 |
-| actions | 定义输入维度、关节选择及变换 | `JointEffortActionCfg`只作用`slider_to_cart`，输入每副本1个标量，`scale=100`使原始1对应100 N的小车关节力；不是G1的位置PD |
+| scene | 定义对象及环境布局 | 默认4096个并行环境、原点间隔4 m；地面可见范围100×100 m，运行用`--num_envs 8`覆盖环境数 |
+| actions | 定义输入维度、关节选择及变换 | `JointEffortActionCfg`只作用`slider_to_cart`，输入每环境1个标量，`scale=100`使原始1对应100 N的小车关节力 |
 | observations | 定义组、顺序、处理与历史 | policy按声明顺序拼接相对默认关节位置与速度，每项2维，合计4维；位置含m和rad，速度含m/s和rad/s；关闭观测噪声 |
-| events | 定义按时机执行的状态或属性操作 | 当前只有reset事件：小车位置均匀偏移[-1,1] m、速度[-0.5,0.5] m/s；杆角/角速度均匀偏移[-π/4,π/4] rad、rad/s。按重置副本、所选关节独立采样，加到默认值上；不是每步扰动 |
-| rewards | 把任务目标写成可计算评分 | alive +1、失败-2、杆角平方-1、小车绝对速度-0.01、杆绝对角速度-0.005；RewardManager按环境步时长积分各项，详细公式留到专题09 |
+| events | 定义按时机执行的状态或属性操作 | 当前只有reset事件：小车位置均匀偏移[-1,1] m、速度[-0.5,0.5] m/s；杆角/角速度均匀偏移[-π/4,π/4] rad、rad/s。按重置环境、所选关节独立采样，加到默认值上；不是每步扰动 |
+| rewards | 把任务目标写成可计算评分 | 存活项权重+1、失败项-2、杆角平方项-1、小车绝对速度项-0.01、杆绝对角速度项-0.005；RewardManager将各函数结果乘权重及环境步时长后求和 |
 | terminations | 区分失败与截断，控制重置 | 小车超出[-3,3] m为失败；达到5 s为时间截断，`time_out=True`明确标识截断 |
-| commands | 定义目标采样与重采样 | 模板目标是杆角0，未定义速度命令；速度任务在专题07引入 |
-| curriculum | 根据进展改变难度 | 本模板未配置有效课程；专题11再增加 |
+| commands | 定义目标采样与重采样 | 本例目标固定为杆角0，未配置命令项 |
+| curriculum | 根据进展改变难度 | 本例未配置课程项 |
 
-`BalanceEnvCfg.__post_init__`设`sim.dt=1/120 s`、`decimation=2`，所以一个环境步推进2个物理步，环境频率60 Hz。5 s回合上限为300个环境步。`render_interval=2`表示每2个物理步提供一次渲染更新，与环境步在本例恰好相同；显示不是控制器。
+### __post_init__()：补充配置初始化
 
-`mdp.joint_pos_target_l2`是[本工程函数](../cartpole_project/src/cartpole_project/tasks/balance/mdp/rewards.py)，其余许多函数由[mdp包](../cartpole_project/src/cartpole_project/tasks/balance/mdp/__init__.py)复用官方接口。目录名不决定函数属于框架还是示例，应查看导入来源。
+`__post_init__()`是配置对象的初始化后处理方法。调用`BalanceEnvCfg()`时，框架先设置各字段，再自动调用它，完成仿真周期、回合时长等设置。无需手动调用，也不会在每个仿真步执行。
 
-## 从包入口到运行对象
+本例在这里设置：
 
-[注册文件](../cartpole_project/src/cartpole_project/tasks/balance/config/cartpole/__init__.py)调用Gymnasium的`gym.register`。Gymnasium是第三方环境注册库；Isaac Lab在其kwargs中约定配置入口。
+| 设置 | 作用 |
+| --- | --- |
+| `sim.dt = 1 / 120` | 每个物理步推进1/120秒仿真时间 |
+| `decimation = 2` | 每次环境步执行2个物理步，即每1/60秒接收一次新动作 |
+| `episode_length_s = 5` | 每回合最多5秒，对应300个环境步 |
+| `sim.render_interval = decimation` | 每2个物理步更新一次渲染 |
+| `sim.physics = BalancePhysicsCfg()` | 设置可选物理后端及默认选择 |
+| `sim.default_visualizer_cfg` | 设置查看器的默认相机位置 |
 
-1. pip把`[project.entry-points."isaaclab.tasks"] cartpole_project="cartpole_project.tasks"`写入已安装包元数据。
-2. 官方CLI读取该组entry point并执行`entry_point.load()`，导入`cartpole_project.tasks`。仅有Python包目录、未安装元数据时，不会自动成为已安装插件。
-3. [tasks/__init__.py](../cartpole_project/src/cartpole_project/tasks/__init__.py)调用官方`import_packages`递归导入，跳过mdp等黑名单；注册文件因此执行。
-4. `gym.register(id="CartpoleProject-Balance-Cartpole", entry_point="isaaclab.envs:ManagerBasedRLEnv", kwargs=...)`把ID和构造器登记到Gym注册表；此时不启动仿真。
-5. 官方解析工具读取`env_cfg_entry_point`字符串，导入并实例化`BalanceEnvCfg`，再应用命令行覆盖。`rsl_rl_cfg_entry_point`独立指定算法配置，不是环境配置。
-6. `run_train_cli`选择RSL-RL后端，在`launch_simulation`启动运行时后用`gym.make(task, cfg=env_cfg)`创建`ManagerBasedRLEnv`。环境创建场景及管理器；wrapper把其数据接口交给runner，runner收集样本并调用学习算法。
+把相互关联的设置放在这里，便于统一调整。例如，渲染间隔直接使用`decimation`的值，保持两者一致。
 
-`run_play_cli`也用同一个ID解析环境和算法配置，随后加载权重并推理。它不会从权重文件自动推断出任意机器人任务。专题12、13继续沿官方源码解释训练和策略演示执行链。
+### joint_pos_target_l2()：计算关节角与目标角的平方误差
+
+`joint_pos_target_l2()`是本工程在`tasks/balance/mdp/rewards.py`中定义的函数，用于衡量所选关节偏离目标角度的程度。参数`env`提供当前环境，`asset_cfg`选择机器人和关节，`target`指定目标角度（rad）。函数先将当前角度换算到[-π, π]范围，再计算与目标角的差，平方后按关节求和。每个并行环境返回一个数，结果形状为`(N,)`，N为环境数。
+
+本例的奖励配置选择杆关节`cart_to_pole`，设目标角`target=0.0` rad，即杆直立的位置。函数返回的就是杆角偏差的平方：偏差为0.1 rad时返回0.01 rad²，偏差为0时返回0。
+
+函数返回非负误差，奖励配置用`weight=-1.0`将它变成惩罚；RewardManager再乘环境步时长，计入每步总奖励。因此，杆偏离直立位置越远，这项奖励越低，促使策略学习保持杆直立。该函数只计算评分，不直接控制关节。
+
+配置中的`mdp`汇集这些任务函数。除本工程实现的函数外，也通过`mdp/__init__.py`导入官方函数供配置使用。
+
+## 安装、注册与运行的关系
+
+1. **安装工程**：将工程接入当前Python环境，让官方命令能够发现它提供的任务。安装本身不会启动仿真。
+2. **注册任务**：为任务指定ID，并关联环境类、环境配置和算法配置。本例模板已在`tasks/balance/config/cartpole/__init__.py`中注册`CartpoleProject-Balance-Cartpole`，使用时保留即可。
+3. **运行任务**：通过`--task CartpoleProject-Balance-Cartpole`选择任务，框架读取配置并创建环境。训练会更新策略；策略演示则加载已有权重，根据当前观测计算动作。
+
+修改场景或任务规则，主要改`env_cfg.py`及其引用的函数；修改PPO和网络参数，改`agents/rsl_rl_ppo_cfg.py`。使用现有任务时无需修改注册文件。
 
 ## 运行与判断结果
 
-以下命令都在工作区根目录。`isaaclab list_envs`是官方任务发现命令，`--keyword`按任务ID子串筛选。显式筛选避免因当前目录不是工程而列出全部任务。
+工程安装完成后，先查询任务，再运行仿真，检查安装、注册和配置是否生效。以下命令在工作区根目录执行。
+
+### 1. 确认任务已被发现
+
+`isaaclab list_envs`列出可用任务，`--keyword`按任务ID中的文字筛选：
 
 ```bash
 isaaclab list_envs --keyword CartpoleProject
-isaaclab zero_agent --help
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task CartpoleProject-Balance-Cartpole --num_envs 8 --max_steps 120 --device cuda:0 --viz none physics=isaacsim_physx
 ```
 
-`OMNI_KIT_ACCEPT_EULA=yes`表示接受NVIDIA软件许可。`CUDA_VISIBLE_DEVICES=7`选择物理GPU7，进程内编号变为`cuda:0`。`zero_agent`是官方无权重运行入口；本例施加零小车力，仍可能倒杆、触发边界或超时重置；120指环境步，理想仿真时间2 s。它用于验证运行链，不证明策略学会平衡。物理后端选择使用Hydra预设语法`physics=isaacsim_physx`，不是Python脚本参数`--physics`。
+列表中应出现`CartpoleProject-Balance-Cartpole`。这说明工程安装和任务注册已生效。
 
-训练/策略演示脚本很薄，只调用官方接口。先查看它们自己的帮助，再做有限训练：
+### 2. 不给小车施力，检查仿真能否运行
+
+`zero_agent`是官方提供的**零动作运行命令**，每一步都向环境输入0，无需训练或准备权重。本例动作控制小车推力，输入0对应0 N；仿真仍会计算重力和物体运动，因此杆可能倒下。
+
+下面用它检查模型加载和环境步进：
 
 ```bash
-python topics/04_project_basics/cartpole_project/scripts/train.py --help
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python topics/04_project_basics/cartpole_project/scripts/train.py --task CartpoleProject-Balance-Cartpole --rl_library rsl_rl --num_envs 8 --max_iterations 2 --run_name tutorial_smoke --device cuda:0 --viz none physics=isaacsim_physx
-python topics/04_project_basics/cartpole_project/scripts/play.py --help
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python topics/04_project_basics/cartpole_project/scripts/play.py --task CartpoleProject-Balance-Cartpole --rl_library rsl_rl --num_envs 8 --checkpoint latest --device cuda:0 --viz viser physics=isaacsim_physx
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 \
+isaaclab zero_agent --task CartpoleProject-Balance-Cartpole \
+  --num_envs 8 --max_steps 120 --device cuda:0 \
+  --viz none physics=isaacsim_physx
 ```
 
-日志归`topics/04_project_basics/cartpole_project/logs/rsl_rl/cartpole_project/`，时间戳目录名由官方入口生成。先成功训练产生检查点，再执行策略演示；`--checkpoint latest`由官方入口在当前工程实验日志内选择最新检查点，也可以换成真实检查点绝对路径。已有其他运行时，应先核对选择到的目录。策略演示默认持续运行，用Ctrl+C退出；它没有本例基础脚本的`--steps`选项。两次迭代只是流程检查，不是性能验收。`--viz viser`或`--viz kit`使用同一个任务流程，显示教程见专题13及附录。
+命令中的设置如下：
 
-本章已通过Python语法、注册/配置构造及本地链接核对。2026-11-11在GPU7、无显示模式用2副本执行20个zero_agent环境步，退出0；读回policy观测为`(2,4)`、动作为`(2,1)`。同日通过本工程脚本调用官方训练入口，以8副本完成2轮PPO，退出0，含启动与加载的现实耗时约16.91 s。这验证模板创建、环境推进和训练管线，不是平衡能力验收。加载权重进行策略演示及本工程显示开关仍需独立验收，详细记录归[work_records](../../../work_records/course_04_06/VALIDATION.md)。
+| 设置 | 含义 |
+| --- | --- |
+| `OMNI_KIT_ACCEPT_EULA=yes` | 接受NVIDIA软件许可，允许无交互启动 |
+| `CUDA_VISIBLE_DEVICES=7`、`--device cuda:0` | 使用物理GPU7；它在本进程内编号为0 |
+| `--task` | 选择刚才发现的Cartpole任务 |
+| `--num_envs 8` | 创建8个并行环境 |
+| `--max_steps 120` | 运行120个环境步，本例推进2秒仿真时间 |
+| `--viz none` | 关闭查看器 |
+| `physics=isaacsim_physx` | 选择Isaac Sim的PhysX物理后端 |
 
-## 源码入口与练习
+正常启动后，终端会输出观测空间和动作空间：每个环境有4个观测量、1个动作量。程序运行120个环境步后自动退出，全程不打开显示窗口。若没有导致程序终止的错误，就说明任务能够运行；这项检查不评估平衡能力。
 
-对照[官方CLI插件加载](../../../IsaacLab/source/isaaclab/isaaclab/cli/__init__.py)、[配置解析](../../../IsaacLab/source/isaaclab_tasks/isaaclab_tasks/utils/hydra.py)、[ManagerBasedRLEnv](../../../IsaacLab/source/isaaclab/isaaclab/envs/manager_based_rl_env.py)和[官方训练入口](../../../IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/)阅读。生成器来自[tools/template/cli.py](../../../IsaacLab/tools/template/cli.py)。
+## 练习与完成标准
 
-练习：只把`--num_envs 8`改成4，解释哪项配置发生覆盖、观测第一维怎样变化，其他参数保持相同。再指出“换成G1”需要改资产、场景、动作、观测、奖励、终止和算法维度中的哪些内容，哪些可以复用官方函数。不要仅修改机器人字段就把旧Cartpole权重用于G1。
+1. 把运行命令中的`--num_envs 8`改成4。指出被覆盖的配置字段，以及观测和动作第一维怎样变化。
+2. 将动作对应的目标力从“输入1对应100 N”改为“输入1对应50 N”，指出应修改的配置。
+3. 说明安装工程、注册任务和运行任务分别完成什么；修改场景与PPO参数时，各应修改哪个文件？
 
-[上一专题](../../03_cli_workflows/docs/使用官方命令并认识任务工作流.md) · [专题目录](../../README.md) · [下一专题](../../05_robot_assets/docs/接入与配置G1资产.md)
+能完成工程安装、用官方命令发现任务、运行模板，并找到各项配置的修改位置，即达到本章目标。
+
+## 官方参考资料
+
+- [Isaac Lab v3.0.0官方源码](https://github.com/isaac-sim/IsaacLab/tree/v3.0.0)：工程生成器、环境类、任务加载及训练入口。

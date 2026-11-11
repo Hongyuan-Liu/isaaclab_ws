@@ -10,10 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-SCRIPT = (
-    Path(__file__).resolve().parents[2]
-    / "topics/02_environment/environment_check/check_simulation.py"
-)
+SCRIPT = Path(__file__).resolve().parent / "environment_check/check_simulation.py"
 
 
 class FastShutdown:

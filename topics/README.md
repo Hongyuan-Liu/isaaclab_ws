@@ -11,7 +11,7 @@
 | 专题 | 学习目标 |
 | --- | --- |
 | [01 认识Isaac Lab 3.0](01_isaaclab_overview/docs/认识IsaacLab3.0.md) | 框架定位、生态、与2.x的区别及当前选用组合 |
-| [02 环境搭建与检查](02_environment/docs/搭建与检查IsaacLab环境.md) | 分清Conda、Isaac Sim、源码安装、训练依赖与验证层次 |
+| [02 环境搭建与检查](02_environment/docs/搭建与检查IsaacLab环境.md) | 理解组件职责，完成Conda、Isaac Sim与Isaac Lab安装及基本命令检查 |
 | [03 官方命令与工作流](03_cli_workflows/docs/使用官方命令并认识任务工作流.md) | 会读帮助、发现任务、理解命令选项，区分Direct与Manager-based |
 | [04 创建Manager-based工程](04_project_basics/docs/创建ManagerBased工程.md) | 生成、安装、目录职责、任务注册和配置加载 |
 | [05 机器人资产](05_robot_assets/docs/接入与配置G1资产.md) | 获取模型，配置初态、执行器、PD、限制及物理属性 |

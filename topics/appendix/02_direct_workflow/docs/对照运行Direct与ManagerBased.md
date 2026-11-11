@@ -25,7 +25,7 @@ isaaclab list_envs --keyword Isaac-Cartpole
 isaaclab zero_agent --help
 ```
 
-然后分别运行。两条命令均使用物理GPU7、2个副本、120个环境步，无查看器，并显式选择本课程的Isaac Sim/PhysX：
+然后分别运行。两条命令均使用物理GPU7、2个环境、120个环境步，无查看器，并显式选择本课程的Isaac Sim/PhysX：
 
 ```bash
 CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
@@ -54,7 +54,7 @@ CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
 | 组织观测 | 观测项函数及ObservationManager | `_get_observations` |
 | 评分 | 奖励项函数及RewardManager | `_get_rewards` |
 | 结束条件 | TerminationManager区分失败/超时 | `_get_dones`返回失败和超时 |
-| 重置 | EventManager执行配置的reset事件 | `_reset_idx`写入所选副本状态 |
+| 重置 | EventManager执行配置的reset事件 | `_reset_idx`写入所选环境状态 |
 | 物理步与循环 | 框架环境基类执行 | 框架环境基类执行 |
 
 Manager-based中的配置会引用函数或动作类，管理器实例在运行时调用它们。Direct则由基类在生命周期阶段调用任务环境方法。两种方式都不是在`train.py`里手写所有机器人逻辑。

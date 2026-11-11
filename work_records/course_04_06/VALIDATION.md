@@ -74,4 +74,16 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python topics/05_robot_assets/g1
 
 ## 未完成的运行验收
 
+专题05资产配置补讲：按用户要求，逐项说明g1.py中的ArticulationCfg、UsdFileCfg、PhysxRigidBodyCfg、PhysxArticulationCfg、InitialStateCfg与ImplicitActuatorCfg。补充模型属性/加载覆盖/脚本覆盖的来源与时机、关节分组正则、None与必填未设置值、软限位计算及常用继承默认值；实际g1.py增加注释，保留已有空行和配置数值。
+
+本地PhysxRigidBodyCfg定义max_angular_velocity单位为deg/s，原文1000 rad/s已纠正为1000 deg/s（约17.45 rad/s）；关节joint_velocity_limit仍用rad/s。检查基于本地schemas_cfg.py、actuator_base_cfg.py、articulation_cfg.py和加载配置定义。新增注释前后AST完全相同，文档覆盖实际构造调用中的30种关键字，Python摘录、Bash语法和git diff --check通过。本次不涉及运行行为修改，未新增GPU或显示测试。
+
+2026-11-11专题05全文整理：正文按模型获取、资产配置、初态与驱动、场景、状态读写、运行观察组织。保留PD参数、单位、数据形状和固定/浮动差别，删除跨专题预告、本地源码跳转、审计经过和WebSocket包数等日志细节；接口说明加入3段实际代码摘录，运行命令保持原有GPU和实验参数。模型及运行代码未修改。
+
+本次3个Python摘录和4个Bash块语法检查通过；接口及输出名称与inspect_robot.py核对一致，链接只指向宇树模型库和Isaac Lab官方仓库。脚本--help在既有Conda环境退出0，沙箱内模块导入提示Warp未发现CUDA设备；未据此运行GPU、仿真或重新验证显示效果。git diff --check通过。已有物理和显示验证边界保持不变。
+
+2026-11-11文档整理：专题04删除跨专题预告、其他目录及本地源码跳转，保留当前工程的文件职责、配置参数、任务加载链和运行方法。策略演示示例改为`--viz none`，不在本章引入浏览器连接操作。按用户要求删除仅包装官方命令的`scripts/list_envs.py`；任务发现统一用`isaaclab list_envs`。未调整任务和训练实现。
+
+本次在现有Conda环境重新执行生成器帮助、CartpoleProject任务查询、zero_agent帮助、工程train.py/play.py帮助，5条命令均退出0，任务查询包含`CartpoleProject-Balance-Cartpole`。命令块语法、正文独立性、官方链接、脚本删除及git diff --check通过。未重新生成工程、安装依赖、运行仿真或训练；下方保留已有运行验收边界。
+
 04的实际权重回放和显示，05的人工浏览器画面与Kit窗口，以及06的Viser/Kit显示和连接仍待独立验收。06本次0.2 s读数只能验证短数据链，不替代默认240步、更多副本或长期行为验证。05固定与浮动检查配额分别20/40步，不作为严格控制变量的跟踪性能比较；Viser固定根10000步也不代表浮动基座能力。教程默认命令与实际验收配额分开列出，不为尚未执行的浮动240步填入通过结论。

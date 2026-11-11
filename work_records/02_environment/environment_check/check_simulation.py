@@ -1,4 +1,4 @@
-"""启动Isaac Sim PhysX空场景，完成限定步数后退出；不加载机器人。"""
+"""归档验证工具：启动Isaac Sim PhysX空场景，完成限定步数后退出。"""
 
 import argparse
 

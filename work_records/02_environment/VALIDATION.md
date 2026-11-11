@@ -2,7 +2,15 @@
 
 ## 交付范围
 
-教程位于topics/02_environment/docs/搭建与检查IsaacLab环境.md；environment_check提供纯元数据检查和一份PhysX空场景检查。工具无需安装，不注册任务，不创建训练工程。安装命令按本地v3.0.0源码与既有安装记录核对，本次没有执行安装。
+教程位于topics/02_environment/docs/搭建与检查IsaacLab环境.md，当前仅讲安装及基本命令检查。原有元数据和PhysX检查工具已归档到本记录目录的environment_check/，不再作为教学内容。下方“实际检查”和“审阅与修正”保留归档前的验证经过。
+
+## 2026-11-11：收敛为安装教程
+
+按用户要求，删除教程中的自编工具用法与实现、仿真步进、Kit/Viser连接操作及工具测试表。保留组件职责、系统前提、首次安装顺序、基本命令检查和常见安装问题；正文不引用其他专题或工作记录。
+
+两个工具从topics/02_environment/environment_check/迁至本目录的environment_check/，同步修正test_exit_status.py中的路径。元数据工具的工作区推导层数不变。导航和编写规范同步明确安装专题范围。
+
+本次实际执行现有环境的解释器查询、pip show及isaaclab --help，确认Python 3.12.16、Isaac Sim 6.2.0.0、核心Isaac Lab 28.0.0、PhysX 8.0.0、RL 1.5.1、PyTorch 2.11.0+cu130、TorchVision 0.26.0+cu130和RSL-RL 5.5.1，三处可编辑源码路径指向当前工作区。未重装依赖，也未重新运行GPU/仿真；教程CUDA命令保留既有检查方式。
 
 ## 实际检查
 
