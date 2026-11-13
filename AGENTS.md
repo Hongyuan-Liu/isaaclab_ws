@@ -1,6 +1,6 @@
 # Isaac Lab 学习工作区约定
 
-Isaac Lab 3.0 中文教程工作区：`topics/` 为 14 个递进专题及各自独立工程，`projects/g1_locomotion` 为独立 G1 训练工程，`work_records/` 存放规划、验收证据与维护工具。新增或修改专题前，先读 [专题编写规范](topics/专题编写规范.md)、[专题目录](topics/README.md)，再读当前专题；教程组织、接口讲解与代码细节以规范为准，新的稳定要求补入规范对应位置，不堆在本文件。
+Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/`集中存放现有学习文档与附录，当前保留01—06，07—14已删除，后续内容待重新规划。`projects/g1_locomotion`为G1主线工程（当前仅含速度任务），`work_records/`存放规划、验收证据与维护工具。新增或修改文档前，先读[专题编写规范](topics/专题编写规范.md)、[文档目录](topics/IsaacLab基础探究/README.md)，再读当前文章；教程组织与接口讲解以规范为准。新的稳定要求补入规范对应位置，不堆在本文件。
 
 ## 环境与命令
 
@@ -16,16 +16,16 @@ Isaac Lab 3.0 中文教程工作区：`topics/` 为 14 个递进专题及各自�
 
 ## 结构与边界
 
-- 专题目录 `topics/NN_主题/` 下并列 `docs/` 与按用途命名的工程；专题目录本身不是工程根。各专题独立运行：包名与注册任务 ID 按专题唯一，不跨专题导入运行代码，可复制必要实现；不提前铺设空工程。
+- 文档按主题分组，现有文档直接放在`topics/IsaacLab基础探究/`，组内不为每篇文章建立子目录。工程统一放在`projects/`：当前保留`g1_locomotion`用于G1资产、场景与训练。Cartpole仅作为文档中的生成器示例，不保留配套工程。不复制G1工程或为每篇文档建立工程；07—14旧教程已按用户要求删除，不依据历史计划自动恢复。
 - 工程用官方生成器的 External、可编辑安装、`src` 布局：资产配置在包内 `assets/`，模型文件与来源记录在 `assets/data/`，任务在 `tasks/<任务族>/mdp/` 与 `config/<机器人>/env_cfg.py`，算法配置在 `agents/`。任务注册靠 `[project.entry-points."isaaclab.tasks"]` 加 `import_packages`，目录名只是组织约定。
 - 训练/策略演示复用官方 `isaaclab_rl.entrypoints.run_train_cli`/`run_play_cli`（或 `isaaclab train/play/list_envs/zero_agent` 子命令）；基础实验用工程 `scripts/` 的 Python 脚本。训练脚本会 chdir 到工程根使日志归属工程；`--checkpoint` 用绝对路径。
 - 旧工作区 `/home/liuhongyuan/workspace/unitree_rl` 只读参照（宇树实现在其 `unitree_rl_lab/`），不修改。
 - 计划、验证工具、原始日志与实施经过放 `work_records/`；教程只呈现当前实现与验证结论。调整目录时同步更新导航、链接和命令。
 
-## G1 独立工程约束
+## G1 共享工程约束
 
-- `projects/g1_locomotion` 的优化限定为架构、代码组织和职责划分；奖励、重置、课程、控制及训练/play 行为以本地宇树实现为功能基准。只做 Isaac Lab 3.0 必要接口适配，不擅自修改算法语义；额外功能须另有用户授权。
-- `src/g1_locomotion` 以 assets/tasks 为核心：场景、命令、动作、观测、奖励、事件、终止、课程各一个配置文件，由 `config/g1/env_cfg.py` 的 `G1VelocityEnvCfg` 显式组合；`agents/` 存 PPO 配置，`mdp/` 只留必要任务函数。不为验证另建运行时 CLI、通用契约层、部署框架或重复统计层；详细验证工具归档 `work_records/`。
+- 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及训练/play 行为以本地宇树实现为功能基准，不擅自修改算法语义；优化限定为架构与职责划分，额外功能须另有用户授权。当前仅保留速度任务，站立等新任务待用户另行要求后加入。
+- `src/g1_locomotion` 以 assets/tasks 为核心：场景、命令、动作、观测、奖励、事件、终止、课程各一个配置文件，由 `config/g1/env_cfg.py` 的 `G1VelocityEnvCfg` 显式组合；`agents/` 存 PPO 配置，`mdp/` 只留必要任务函数。训练/play 只走官方入口；专项评估用 `scripts/evaluate.py`+`evaluation_stats.py`（每环境等回合配额，比较 PD/初始网络/训练后网络），模型离线核对用 `scripts/check_model.py`；不另建并行训练运行时、通用契约层、部署框架或重复统计层。作者验证工具归档 `work_records/`。
 
 ## 教程与代码要点
 

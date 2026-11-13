@@ -1,6 +1,0 @@
-#!/bin/sh
-# 独立桌面使用自己的 D-Bus 会话，不复用 SSH 或其他桌面的会话地址。
-unset SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS
-export XDG_SESSION_TYPE=x11
-export XDG_CURRENT_DESKTOP=XFCE
-exec /usr/bin/dbus-run-session -- /usr/bin/xfce4-session

@@ -1,4 +1,4 @@
-"""官方训练入口；通过--task选择已注册的任务。"""
+"""官方训练入口：按任务配置创建环境与算法，采样并更新策略；通过--task选择任务。"""
 
 import os
 from pathlib import Path

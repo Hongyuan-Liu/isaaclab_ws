@@ -1,7 +1,0 @@
-{
-  "terminal_observation_capture": false,
-  "reason": "remove unused validation-only output; official default preserves old behavior",
-  "unit_tests": 5,
-  "train_play_configuration": "checked",
-  "gpu_simulation_rerun": false
-}

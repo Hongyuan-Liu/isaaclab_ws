@@ -5,7 +5,7 @@
 - [工程职责与运行](docs/工程职责与运行.md)：资产、任务配置和官方训练入口如何配合。
 - [任务设计与宇树对照](docs/任务设计与宇树对照.md)：任务细节、功能范围和验证结果。
 
-机器人配置在[assets/g1.py](src/g1_locomotion/assets/g1.py)；任务的场景、动作、观测、奖励等配置按职责拆分，由[env_cfg.py](src/g1_locomotion/tasks/velocity/config/g1/env_cfg.py)组合；PPO配置在[agents/](src/g1_locomotion/tasks/velocity/config/g1/agents/)。
+机器人配置在[assets/g1.py](src/g1_locomotion/assets/g1.py)；任务的场景、动作、观测、奖励等配置按职责拆分，由[env_cfg.py](src/g1_locomotion/tasks/velocity/config/g1/env_cfg.py)组合；PPO配置在[agents/](src/g1_locomotion/tasks/velocity/config/g1/agents)。
 
 ## 环境与工程安装
 
@@ -30,6 +30,22 @@ python -m pip install --no-deps -e projects/g1_locomotion
 ```bash
 CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh
 ```
+
+## 资产检查
+
+这两个辅助脚本使用工程中的G1模型与资产配置，不执行训练，也不需要检查点：
+
+```bash
+# 读取USD中的刚体、关节名称和连接关系，无需启动仿真。
+python projects/g1_locomotion/scripts/inspect_usd.py
+
+# 固定基座，改变左膝目标角度，检查模型加载、PD响应与状态读取。
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 \
+python projects/g1_locomotion/scripts/inspect_robot.py \
+  --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
+```
+
+`inspect_usd.py --usd-path /路径/机器人.usd`可读取其他模型。`inspect_robot.py`默认在40步后将左膝目标增加0.2 rad，240步后退出；用`--joint-name`、`--target-offset`调整检查对象和目标，用`--viz viser`或`--viz kit`查看画面。其简单场景与物理循环仅供资产检查，正式训练与策略演示仍使用下文的官方入口。
 
 ## 训练与续训
 

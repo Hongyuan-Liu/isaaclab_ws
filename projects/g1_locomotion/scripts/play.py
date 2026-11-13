@@ -1,4 +1,4 @@
-"""官方回放入口；通过--task选择已注册的任务。"""
+"""官方策略演示入口：加载检查点，用策略根据当前观测生成动作；通过--task选择任务。"""
 
 import os
 from pathlib import Path
