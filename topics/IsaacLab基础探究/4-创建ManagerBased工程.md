@@ -70,7 +70,7 @@ g1_locomotion = "g1_locomotion.tasks"
 
 各段先看职责。`[build-system]` 告诉安装工具用哪个构建后端把源码变成可导入的包；模板默认用 `uv_build`，pip 安装时会按声明临时准备这个构建工具。`[project]` 是包元数据：`name` 是 pip 安装的包名，也对应 `src/` 下的包目录名；`version`、`description`、`authors`、`license` 是发布信息；`requires-python` 限定解释器版本，与本工作区 Conda 环境里的 Python 3.12 一致；`dependencies` 声明运行依赖 `isaaclab-dev`——前一章已经解释过，安装本工程必须加 `--no-deps` 跳过依赖解析，因为整套 Isaac Lab 依赖已经在环境里装好并验证过版本组合。
 
-最关键的是最后一段。`[project.entry-points."isaaclab.tasks"]` 是 Isaac Lab 约定的任务入口组：等号左边的 `g1_locomotion` 是入口名，右边的 `"g1_locomotion.tasks"` 是一个 Python 模块路径。可编辑安装之后，框架正是通过这个声明找到并导入 `g1_locomotion.tasks` 模块。第 3 章见过它的另一个用途：在工程目录下运行 `isaaclab list_envs` 时只列本工程的任务，判断依据就是当前目录的 `pyproject.toml` 是否声明了 `isaaclab.tasks` 入口。
+最关键的是最后一段。`[project.entry-points."isaaclab.tasks"]` 是 Isaac Lab 约定的任务入口组：等号左边的 `g1_locomotion` 是入口名，右边的 `"g1_locomotion.tasks"` 是一个 Python 模块路径。可编辑安装之后，框架正是通过这个声明找到并导入 `g1_locomotion.tasks` 模块。第 3 章见过它的另一个用途：在工程目录下运行 `isaaclab list_envs` 时只列本工程的任务，判断依据就是当前目录（或其上级）的 `pyproject.toml` 是否声明了 `isaaclab.tasks` 入口。
 
 文件里还有两段 `uv` 专用配置值得认识。`[tool.uv.sources]` 为 `uv` 工具登记 Isaac Lab 源码目录的相对路径；`[tool.uv.build-backend]` 的 `module-name = "g1_locomotion"` 告诉构建后端到 `src/g1_locomotion/` 找包代码。这些都是 `uv` 工作流的配置，pip 不读取它们；本工作区沿用 Conda 加 pip 的安装方式，所以安装命令仍然是前一章那条：
 
