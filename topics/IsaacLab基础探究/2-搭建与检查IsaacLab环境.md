@@ -150,7 +150,7 @@ isaacsim-core 6.2.0.0 has requirement fsspec==2026.2.0, but you have fsspec 2026
 isaacsim-kernel 6.2.0.0 has requirement urllib3==2.7.0, but you have urllib3 2.8.0.
 ```
 
-即 Isaac Sim 要求 `fsspec==2026.2.0`、`urllib3==2.7.0`，环境里实际是 `fsspec 2026.9.0` 和 `urllib3 2.8.0`。这不是装错了：Isaac Lab 官方的依赖声明对这两个包做了**有意覆盖**，本机安装时也相应显式固定了覆盖后的版本。这套版本组合已通过安装时的验证（物理冒烟测试与短训练）。
+即 Isaac Sim 要求 `fsspec==2026.2.0`、`urllib3==2.7.0`，环境里实际是 `fsspec 2026.9.0` 和 `urllib3 2.8.0`。这不是装错了：Isaac Lab 官方的依赖声明对这两个包做了**有意覆盖**，要求高于 Isaac Sim 固定的版本；本机的实际版本也落在官方覆盖声明的范围内。这套版本组合已通过安装时的验证（物理冒烟测试与短训练）。
 
 所以看到这两条提示不需要"修复"：不要为了消除它们重新解析或降级依赖，那会改变已验证的组合，引入的风险远大于提示本身。除此之外若 `pip check` 还报出其他冲突，才值得排查。
 
@@ -182,19 +182,25 @@ python -m pip show isaacsim isaaclab isaaclab-physx isaaclab-rl torch rsl-rl-lib
 
 逐项核对三点。第一，各包的 `Version` 与第 1 节表格一致。第二，Isaac Lab 各子包与 `g1_locomotion` 都有 `Editable project location` 一行：`isaaclab` 等指向 `IsaacLab/source/` 下的对应目录，`g1_locomotion` 指向 `projects/g1_locomotion`——这正是第 4 节可编辑安装留下的记录，import 加载的就是这些源码。第三，`isaacsim`、`torch`、`rsl-rl-lib` 没有 `Editable project location`，它们是普通安装，包内容在 site-packages 中；`Location` 字段是安装元数据的位置，与源码路径是两回事。
 
-**三、确认命令入口能找到任务。** `isaaclab` 是 Isaac Lab 安装后提供的官方命令入口，用于发现任务、训练和策略演示，`--help` 查看全部子命令。`list_envs` 子命令列出当前进程能发现的全部任务，`--keyword` 按名称过滤：
+**三、确认命令入口能找到任务。** `isaaclab` 是 Isaac Lab 安装后提供的官方命令入口，用于发现任务、训练和策略演示（加载已保存的策略，按当前观测实时计算动作并运行仿真），`--help` 查看全部子命令。`list_envs` 子命令列出当前进程能发现的全部任务，`--keyword` 按名称过滤：
 
 ```bash
 isaaclab list_envs --keyword G1Locomotion
 ```
 
-本机输出一张四列表，其中一行是：
+本机输出是一张带边框的五列表：
 
 ```text
-G1Locomotion-Velocity-Flat-G1 | isaaclab.envs:ManagerBasedRLEnv | g1_locomotion.tasks.velocity.config.g1.env_cfg:G1VelocityEnvCfg | rsl_rl
++-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+|                                                            Available Environments in Isaac Lab                                                            |
++--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
+| S. No. | Task Name                     | Entry Point                     | Config                                                          | RL Libraries |
++--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
+|   1    | G1Locomotion-Velocity-Flat-G1 | isaaclab.envs:ManagerBasedRLEnv | g1_locomotion.tasks.velocity.config.g1.env_cfg:G1VelocityEnvCfg | rsl_rl       |
++--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
 ```
 
-这一行同时确认了两件事：`isaaclab` 命令入口可用；`g1_locomotion` 包已被正确安装并发现，其中的 G1 速度跟踪任务可以按 ID 引用。本节只需确认任务出现在列表中。
+表中唯一的任务行同时确认了两件事：`isaaclab` 命令入口可用；`g1_locomotion` 包已被正确安装并发现，其中的 G1 速度跟踪任务可以按 ID 引用。本节只需确认任务出现在列表中。
 
 三项都通过，说明一个 Python 进程能找到仿真运行时、框架、学习库和任务包，本章的安装链条完整。至于训练能否在 GPU 上顺利跑起来，要由实际运行任务来回答，不属于安装检查的范围。
 
