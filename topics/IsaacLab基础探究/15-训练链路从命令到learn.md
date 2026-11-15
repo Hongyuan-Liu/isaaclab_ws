@@ -267,7 +267,7 @@ def learn(self, num_learning_iterations: int, init_at_random_ep_len: bool = Fals
 
 **更新段**两步：`compute_returns(obs)` 用最后一份观测做 GAE 递推，算出每条转移的优势和价值回归目标（第 14 章第 5 节的 `gamma`、`lam` 在这里生效）；`update()` 把整批数据过 5 遍、分 4 个小批，共 20 次梯度更新，返回各项损失。**记账与保存**：`logger.log` 打印终端的迭代报告块并写 TensorBoard 事件文件；`it % save_interval == 0` 时保存 `model_<轮号>.pt`——本例 `save_interval=100`，只有第 0 轮命中一次。循环结束后再存一个以最后一轮编号命名的检查点，所以 3 轮短训练最终有两个文件：`model_0.pt` 和 `model_2.pt`。检查点里存的是 actor、critic 的网络参数和优化器状态，加上当前轮号——这决定了第 8 节续训能恢复什么。
 
-`learn` 的外层还包了一句 `contextlib.suppress(KeyboardInterrupt)`：训练中按 Ctrl+C 不抛异常，而是跳出循环、走环境清理后退出；终端的 `Training time` 汇总行属于循环正常走完才打印的部分，中断退出时看不到它。
+官方后端在调用 `learn` 的外面还包了一句 `contextlib.suppress(KeyboardInterrupt)`：训练中按 Ctrl+C 不抛异常，而是跳出循环、走环境清理后退出；终端的 `Training time` 汇总行属于循环正常走完才打印的部分，中断退出时看不到它。
 
 ## 7. 运行：32 个并行环境、3 轮短训练
 
@@ -343,7 +343,7 @@ Training time: 6.53 seconds
 
 **步数账**：`Total steps` 是所有并行环境的步数总和，第 0/1/2 轮末分别是 768、1536、2304——每轮增加 32 × 24 = 768，第 14 章的采样账在这里对上。`Mean episode length` 42.60、46.66 是已结束回合的平均步数，折合仿真时间不到 1 秒（42.6 × 0.02 ≈ 0.85 s）；`Episode_Termination/tilt` 是最近一个回合以倾斜终止（第 12 章的两个失败终止之一）的环境占比，从 0.17 升到 0.93。合起来是一致的图景：**初始策略接近随机，机器人平均不到 1 秒就摔倒**；`success_rate` 从 0.5 掉到 0、速度误差在增大，也是同一件事的不同侧面。`Mean reward` -4.37、-4.77 是已结束回合的总奖励平均，除以回合步数约每步 -0.1——19 项奖励里 14 项是惩罚（第 11 章），随机动作下惩罚压过得分，每步净奖励为负是合理量级。
 
-**没动的量**：`Mean action std` 两轮都是 1.00——29 个可学习标准差经过 60 次梯度更新几乎没变，第 14 章第 4 节的 `init_std=1.0` 还停在初始值。`Mean entropy loss` 约 41.14 也可以直接验算：标准差为 1 的 29 维对角高斯，每维熵是 0.5 × ln(2πe) ≈ 1.419，29 维合计 ≈ 41.1，与打印值吻合。`Curriculum/velocity` 停在 0.1000（前向目标速度上界的初始档，第 13 章）：课程扩大范围要求全局步数（`common_step_counter`，每个环境步加一，与并行环境数无关）到 1000 的整数倍且成绩达标，3 轮累计 72 步根本没到第一个门槛。第 0 轮的报告块里没有 `Mean reward` 和 `Mean episode length` 两行——首轮 24 步内没有任何环境走完回合，回合统计从第 1 轮才开始出现，首轮各分项显示的 0 也是同一原因。
+**没动的量**：`Mean action std` 两轮都是 1.00——29 个可学习标准差经过 60 次梯度更新几乎没变，第 14 章第 4 节的 `init_std=1.0` 还停在初始值。`Mean entropy loss` 约 41.14 也可以直接验算：标准差为 1 的 29 维对角高斯，每维熵是 0.5 × ln(2πe) ≈ 1.419，29 维合计 ≈ 41.1，与打印值吻合。`Curriculum/velocity` 停在 0.1000（前向目标速度上界的初始档，第 13 章）：课程扩大范围要求全局步数（`common_step_counter`，每个环境步加一，与并行环境数无关）到 1000 的整数倍且成绩达标，3 轮累计 72 步根本没到第一个门槛。第 0 轮的报告块里没有 `Mean reward` 和 `Mean episode length` 两行——首轮 24 步内没有任何环境走完回合，回合统计从第 1 轮才开始出现；首轮即使出现回合分项，也还没有真实完成的回合可统计。
 
 训练结束后看运行目录（路径为本机样例）：
 
@@ -372,7 +372,7 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-15_11-04-04_tutorial_ch15
 bash projects/g1_locomotion/scripts/train.sh --checkpoint latest --max_iterations 100 --run_name continued
 ```
 
-不需要额外的 `--resume` 开关：传了 `--checkpoint`，第 5.5 节的 `runner.load` 就会执行。`latest` 的解析靠第 5.3 节写入的 `run.json`：入口在 `logs/rsl_rl/g1_velocity/` 下扫描带清单的运行目录，筛出学习库、任务 ID 和 agent 入口都匹配的那些，按创建时间取最新，再在其中的 `model_*.pt` 里按编号自然排序取最大——也就是最近保存的检查点。也可以不走查找，直接传检查点的绝对路径。
+不需要额外的 `--resume` 开关：传了 `--checkpoint`，第 5.5 节的 `runner.load` 就会执行。`latest` 的解析靠第 5.3 节写入的 `run.json`：入口在 `logs/rsl_rl/g1_velocity/` 下扫描带清单的运行目录，筛出版本、学习库、任务 ID 和 agent 入口都匹配的那些，按创建时间取最新，再在其中的 `model_*.pt` 里按编号自然排序取最大——也就是最近保存的检查点。也可以不走查找，直接传检查点的绝对路径。
 
 加载恢复四样东西：actor 与 critic 的网络参数、优化器状态、当前学习率（随优化器状态一起恢复）和迭代轮号。轮号进 `learn` 的 `start_it`，循环从检查点的轮次继续——所以命令行的 `--max_iterations 100` 指**额外**再跑 100 轮，不是"跑到第 100 轮"。有一样东西不恢复：仿真环境。环境总是按当前配置重新创建，机器人状态从初始采样开始，不回到中断瞬间的姿态；因为策略的全部记忆都在网络参数里，环境状态丢了不影响学习连续性。同理，续训的输出写进一个**新的**时间戳运行目录，不追加进旧目录。
 
