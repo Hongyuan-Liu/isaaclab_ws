@@ -11,7 +11,7 @@
 | 1　认识 Isaac Lab 3.0 | 已有 G1 模型，要让它跟踪速度，仿真、任务和学习各自负责什么？ | |
 | [2　搭建与检查 Isaac Lab 环境](2-搭建与检查IsaacLab环境.md) | 怎样在 Ubuntu 上安装 G1 工程所需的环境？ | 能说出每个组件由六步中的哪一步装入、`--no-deps` 防止了什么，并用四项检查（解释器、包版本、GPU 矩阵运算、`list_envs` 找到 `G1Locomotion-Velocity-Flat-G1`）逐项判断环境是否合格 |
 | [3　使用官方命令并认识任务工作流](3-使用官方命令并认识任务工作流.md) | 怎样按任务 ID 运行环境，由谁提供动作？ | 能读出 `list_envs` 五列的含义，说出零动作让 G1 各关节以默认角为目标（左膝 0.3 rad）而非零力矩，算出 4 环境 20 步零动作是 0.4 s 仿真时间、动作形状 (4, 29)，分别说出 `zero_agent`、`random_agent`、`train`、`play` 的动作来源；能只凭 `Entry Point` 列判断任务用的是 Manager-based（`isaaclab.envs:ManagerBasedRLEnv`）还是 Direct（任务自己的环境类），并说出在工程目录里不加过滤时为什么只列本工程任务 |
-| 4　创建 Manager-based 工程 | 一个外部工程怎样变成可以按 ID 运行的任务，开发时要改什么去哪里改？ | |
+| [4　创建 Manager-based 工程](4-创建ManagerBased工程.md) | 一个外部工程怎样变成可以按 ID 运行的任务，开发时要改什么去哪里改？ | 能把 `list_envs` 输出的 G1 任务一行逐列追溯到 `pyproject.toml` 的插件入口、`config/g1/__init__.py` 的 `gym.register` 和 `env_cfg.py` 的 `G1VelocityEnvCfg`；说出 `G1VelocityEnvCfg` 八个字段各对应哪个 `*_cfg.py`，算法配置为什么放在独立的 `agents/`；对“改推扰间隔、改网络隐藏层、改任务 ID、改插件入口”分别指出要改的文件，并判断哪一项改完必须重新安装 |
 
 ## 资产与场景篇（5—6）
 

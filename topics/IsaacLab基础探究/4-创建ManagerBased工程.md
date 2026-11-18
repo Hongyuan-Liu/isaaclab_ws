@@ -1,55 +1,123 @@
-# 创建 Manager-based 工程：一堆文件怎样变成按 ID 运行的任务
+# 创建 Manager-based 工程
 
-前三章都在工程外面操作：装好环境，用任务 ID 从列表里找到 `G1Locomotion-Velocity-Flat-G1`，再让它以零动作跑起来。任务 ID 背后到底是什么？一堆 Python 文件放在框架源码之外，凭什么能被官方命令发现、按名字调用？
+前两章里，我们输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
 
-本章打开 `projects/g1_locomotion/`，回答两个问题：一个外部工程怎样变成可以按 ID 运行的任务；开发时要改什么，分别去哪个文件改。先看骨架从哪来——官方生成器提供了 External 工程的标准布局，这是第 1 节。第 2 节读 `pyproject.toml`，它声明这是一个可安装的包，并登记框架发现任务的入口。第 3 节跟着入口找到 `gym.register` 注册声明，看清任务 ID 怎样和环境类、环境配置、算法配置挂上钩。第 4 节读环境配置类 `G1VelocityEnvCfg`，看它怎样用八个字段组合出完整任务。第 5 节把组合关系整理成一张职责地图。第 6 节看 `scripts/` 的两级入口和训练日志落在何处。概念讲解为主，只在最后用一条命令确认骨架完整。
+讲解的对象就是 `g1_locomotion` 工程本身，顺序如下。第 1 节说明工程骨架从哪来：Isaac Lab 官方生成器能生成什么，本工程在此基础上保留了什么、改了什么。骨架有了，还要让 Python 和 Isaac Lab 认识这个包，这是第 2 节 `pyproject.toml` 的职责。Isaac Lab 找到包以后，要靠第 3 节的 `gym.register` 知道包里有哪个任务、用哪个环境类和哪份配置。第 4 节打开这份配置 `G1VelocityEnvCfg`，看它怎样把场景、命令、动作等八类内容组合起来，以及算法配置为什么单独放。第 5 节把前面的内容整理成一张职责地图，回答“要改什么去哪里”。第 6 节说明 `scripts/` 下训练和策略演示脚本的职责，以及运行结果写到哪里。
 
-本章只读和摘录工程代码，不修改任何工程文件。命令从工作区根目录执行，先激活环境：
+读完后，你应该能从 `list_envs` 输出的一行出发，逐列找到它在工程里的出处；拿到一项修改需求时，能直接指出要改哪个文件、改完是否需要重新安装。所有命令从工作区根目录执行，运行前先 `conda activate isaaclab-3.0`。
+
+## 1. 工程骨架从哪来
+
+### 1.1 官方生成器
+
+从零开始写一个 Isaac Lab 工程，要准备包结构、安装元数据、任务注册、环境配置和算法配置，文件之间的名字还要互相对得上。Isaac Lab 提供了一个模板生成器来完成这些准备工作。它的脚本位于 Isaac Lab 源码的 `tools/template/` 下，入口是 `isaaclab` 命令的 `--new` 选项（简写 `-n`）。这是一个维护选项，不是 `list_envs` 那样的子命令，所以要写成 `isaaclab --new`。在源码目录里用 `IsaacLab/isaaclab.sh --new` 调用，效果相同。
+
+`--new` 后面的参数全部转交给生成器。查看生成器自己的选项：
 
 ```bash
-conda activate isaaclab-3.0
+isaaclab --new --help
 ```
 
-下文的工程路径除目录树外都省略前缀 `projects/g1_locomotion/`，从工程根目录写起。
+不带参数时，生成器以问答方式逐项询问；加上 `--non_interactive`，就改为全部从命令行参数读取。几个关键选项如下：
 
-## 1. 骨架从哪来：官方生成器
+| 选项 | 作用 | 默认值 |
+| --- | --- | --- |
+| `--task_type external\|internal` | External：工程放在 Isaac Lab 仓库之外，自成一个可安装的包（官方推荐）；Internal：任务直接写进 Isaac Lab 源码的 `source/isaaclab_tasks` | `external` |
+| `--project_path`、`--name` | 工程的父目录和工程名。工程名必须是合法的 Python 标识符，它同时成为包名；父目录不能位于 Isaac Lab 仓库内 | 非交互模式下必填 |
+| `--author` | 作者，写入 `pyproject.toml` 和 `LICENSE`；可重复给出多个 | 非交互模式下必填 |
+| `--initial_content cartpole\|stubbed\|blank` | 初始内容：Cartpole 是能直接运行的倒立摆示例；Stubbed 生成同样的文件结构，但任务函数只抛出 `NotImplementedError`，必填配置写成 `MISSING`；Blank 只有包结构和工具配置，没有任务 | `cartpole` |
+| `--task_name`、`--robot_name` | 任务族名和机器人名，决定目录名和任务 ID | `balance`、`cartpole` |
+| `--workflow` | 工作流，如 `manager-based:single-agent` | `manager-based:single-agent` |
+| `--rl_library`、`--rl_algorithm` | 为哪些强化学习库和算法生成配置文件 | `rsl_rl`、`ppo` |
 
-先交代出处。`isaaclab --new` 是 `isaaclab` 命令的顶层选项（第 3 章的命令表里出现过），调用官方模板生成器，在框架源码之外或之内创建工程骨架；它只创建文件，不安装、不注册、不运行仿真。生成这种骨架的命令形式是：
+为了看清生成器给出的骨架，可以用与本工程相同的名字，生成一个 Stubbed 工程到临时目录。下面的命令只是示意，不要把 `--project_path` 指向 `projects/`，那里已经有本例工程：
 
 ```bash
 isaaclab --new --non_interactive --task_type external \
-  --project_path projects --name my_project \
-  --author "作者名" --initial_content blank \
+  --project_path /tmp/isaaclab_template_demo --name g1_locomotion --author "Your Name" \
+  --initial_content stubbed --task_name velocity --robot_name g1 \
   --workflow manager-based:single-agent --rl_library rsl_rl --rl_algorithm ppo
 ```
 
-各选项决定骨架创建在哪里、包含什么：
+生成器会在 `/tmp/isaaclab_template_demo/g1_locomotion/` 下创建以下文件（`.gitignore`、`.vscode/` 等工具配置从略），并在该目录初始化一个 Git 仓库。输出中有一行 `Generating 'G1Locomotion-Velocity-G1' task...`，说明生成的任务 ID 是 `G1Locomotion-Velocity-G1`：
 
-| 参数及本例取值 | 作用 |
-| --- | --- |
-| `--task_type external` | 创建独立于 Isaac Lab 源码的外部工程；另一选择 `internal` 是往框架源码里加任务 |
-| `--project_path projects` | 存放工程的父目录 |
-| `--name my_project` | 工程名；生成器在父目录下创建同名目录，它同时是包名和 `src/` 下的 Python 包名 |
-| `--author "作者名"` | 作者名，写入包元数据；可重复给出多位作者 |
-| `--initial_content blank` | 初始内容：`blank` 只有骨架、`cartpole` 填入可运行的 Cartpole 示例、`stubbed` 是留空的同款结构 |
-| `--workflow manager-based:single-agent` | 工作流选 Manager-based，任务形态选单智能体 |
-| `--rl_library rsl_rl` | 生成 RSL-RL 库的算法配置入口 |
-| `--rl_algorithm ppo` | 算法选 PPO |
-| `--non_interactive` | 直接使用命令行参数，不逐项问答；缺少必填信息时报错 |
+```text
+g1_locomotion/
+├── pyproject.toml                  # 包元数据、依赖、任务入口登记
+├── README.md
+├── LICENSE
+├── scripts/list_envs.py            # 转调 isaaclab list_envs 的兼容脚本
+├── src/g1_locomotion/
+│   ├── __init__.py
+│   ├── assets/__init__.py          # 资产配置的位置
+│   ├── assets/data/.gitkeep        # 模型文件的位置
+│   └── tasks/
+│       ├── __init__.py             # 让各任务目录的注册代码随包导入执行
+│       └── velocity/               # 任务族
+│           ├── config/g1/          # 某个机器人的任务配置
+│           │   ├── __init__.py     # gym.register
+│           │   ├── env_cfg.py      # 环境配置：场景、动作、观测、事件、奖励、终止都在这一个文件里
+│           │   └── agents/rsl_rl_ppo_cfg.py   # RSL-RL 的 PPO 配置
+│           └── mdp/                # 任务函数：events、observations、rewards、terminations 四个占位文件
+└── tests/test_registration.py      # 检查任务注册
+```
 
-按本地 v3.0.0 的模板源码，External 骨架生成这些内容：工程根目录的 `pyproject.toml`、`README.md`、`LICENSE` 和 `.gitignore` 等开发配套；`src/<工程名>/` 下的包入口、`tasks/<任务族>/`（内含 `mdp/` 任务函数目录和 `config/<机器人>/` 配置目录，后者又含环境配置与 `agents/` 算法配置）、`assets/`（含 `data/`，放工程自有 USD 模型）；`scripts/` 只放一个转发 `list_envs` 的示例脚本；`tests/` 放注册测试。`src` 布局指包代码不在工程根，而在 `src/<包名>/` 里。
+官方文档把这种骨架称为 External 工程、`src` 布局，指的是两个特点。**External** 指工程独立于 Isaac Lab 仓库，有自己的 `pyproject.toml`，像普通 Python 包一样安装，代码和版本管理都与 Isaac Lab 仓库分开。**`src` 布局**指 Python 包 `g1_locomotion` 放在 `src/` 子目录里，不直接放在工程根目录。这样，在工程根目录启动 Python 时，不会因为当前目录恰好有个同名文件夹而误导入源码；能导入 `g1_locomotion`，说明包确实装进了环境。
 
-`g1_locomotion` 的骨架就是这种 External、`src` 布局的模板产物：工程名、包名与 `src/` 下的 Python 包名都叫 `g1_locomotion`，任务族是 `tasks/velocity/`，机器人配置目录是 `config/g1/`。在此之上按本任务做了替换和取舍：配置内容换成 G1 速度跟踪任务，USD 模型放进 `assets/data/g1_29dof/` 作为普通 Git 二进制保存（模板默认建议用 Git LFS，本工作区未启用）；`scripts/` 里模板的转发脚本没有保留，换成调用官方训练入口的自有脚本（第 6 节）。Cartpole 只是生成器提供的一种填充示例，本工作区不为它保留工程。本章不需要你生成新工程，命令和参数表用来说明骨架的选择项。
+目录名也有固定的组织约定：`tasks/<任务族>/config/<机器人>/` 放某个机器人在这个任务族里的配置与注册，`tasks/<任务族>/mdp/` 放这个任务族共用的任务函数。这些名字只是约定，框架不会按目录名去找文件；真正把它们连起来的，是下面几节要讲的登记和显式引用。
 
-## 2. pyproject.toml：声明一个可安装的包
+### 1.2 本工程保留了什么、改了什么
 
-生成器留下的 `pyproject.toml` 是包的声明文件，pip 和构建工具从这里读取“这是个什么包、叫什么名字、依赖什么、对外提供什么入口”。本工程声明的核心部分如下（摘自 `projects/g1_locomotion/pyproject.toml`，省略了可选依赖等后续段落）：
+`g1_locomotion` 沿用了生成器的骨架，然后按 G1 速度任务的需要填充和调整。当前工程的结构如下：
+
+```text
+projects/g1_locomotion/
+├── pyproject.toml
+├── README.md
+├── scripts/                         # 训练、策略演示、资产检查、评估脚本（第 6 节）
+├── src/g1_locomotion/
+│   ├── assets/
+│   │   ├── g1.py                    # G1 资产配置：模型路径、关节名、初态、PD 执行器
+│   │   └── data/g1_29dof/           # G1 29 自由度 USD 模型及来源记录
+│   └── tasks/
+│       ├── __init__.py              # 与生成器模板相同
+│       └── velocity/
+│           ├── config/g1/
+│           │   ├── __init__.py      # gym.register
+│           │   ├── env_cfg.py       # 组合下面八个文件，设置仿真节奏
+│           │   ├── scene_cfg.py
+│           │   ├── commands_cfg.py
+│           │   ├── actions_cfg.py
+│           │   ├── observations_cfg.py
+│           │   ├── rewards_cfg.py
+│           │   ├── terminations_cfg.py
+│           │   ├── events_cfg.py
+│           │   ├── curriculum_cfg.py
+│           │   └── agents/rsl_rl_ppo_cfg.py
+│           └── mdp/
+│               ├── rewards.py       # 本任务自定义的奖励函数
+│               └── curricula.py     # 本任务自定义的课程函数
+└── tests/                           # 不启动仿真的单元测试
+```
+
+与生成结果对照，差别集中在下面几处：
+
+| 位置 | 生成器给出的 | 本工程 | 原因 |
+| --- | --- | --- | --- |
+| `pyproject.toml`、`src/` 布局、`tasks/__init__.py` | 模板内容 | 保留，`tasks/__init__.py` 一字未改 | 安装和注册的机制不需要改 |
+| 任务 ID | `G1Locomotion-Velocity-G1`，由“工程名-任务族-机器人”拼成 | `G1Locomotion-Velocity-Flat-G1` | 在 ID 中注明是平地任务 |
+| 环境配置 | 全部写在 `env_cfg.py` 一个文件里，没有命令和课程 | `env_cfg.py` 只负责组合，每类配置单独一个文件，增加了命令和课程 | 速度任务的每类配置都较长，按职责拆开便于单独阅读和修改 |
+| `mdp/` | 四个占位文件 | 只有 `rewards.py`、`curricula.py` | 其余功能都能用官方实现（第 5 节） |
+| `scripts/list_envs.py` | 有 | 删除 | 官方 `isaaclab list_envs` 已经能完成，不需要只转发参数的脚本 |
+| `scripts/` 其他脚本、`assets/` | `scripts/` 只有上一行的脚本；`assets/` 只有空的 `data/` | 增加训练、演示、检查、评估脚本，G1 模型和资产配置 | 本任务的实际需要 |
+
+还有一处差别在注册文件里，第 3 节再看。
+
+## 2. `pyproject.toml`：让 Python 和 Isaac Lab 认识这个包
+
+骨架有了，但 Python 还不知道 `src/g1_locomotion/` 是一个包，Isaac Lab 也不知道这个包里有任务。这两件事都由 [pyproject.toml](../../projects/g1_locomotion/pyproject.toml) 声明，并在安装时写进环境。文件开头的两张表是本节的重点：
 
 ```toml
-[build-system]
-requires = ["uv_build>=0.12.6,<0.13"]
-build-backend = "uv_build"
-
 [project]
 name = "g1_locomotion"
 version = "0.1.0"
@@ -68,21 +136,34 @@ dependencies = [
 g1_locomotion = "g1_locomotion.tasks"
 ```
 
-各段先看职责。`[build-system]` 告诉安装工具用哪个构建后端把源码变成可导入的包；模板默认用 `uv_build`，pip 安装时会按声明临时准备这个构建工具。`[project]` 是包元数据：`name` 是 pip 安装的包名，也对应 `src/` 下的包目录名；`version`、`description`、`authors`、`license` 是发布信息；`requires-python` 限定解释器版本，与本工作区 Conda 环境里的 Python 3.12 一致；`dependencies` 声明运行依赖 `isaaclab-dev`——前一章已经解释过，安装本工程必须加 `--no-deps` 跳过依赖解析，因为整套 Isaac Lab 依赖已经在环境里装好并验证过版本组合。
+`[project]` 是 Python 打包标准规定的包元数据表。`name` 是安装后的包名，`version` 是版本号，第 2 章检查版本时看到的 `g1_locomotion 0.1.0` 就来自这两项；`requires-python` 限定 Python 3.12；`dependencies` 只写了 Isaac Lab 仓库根项目的名字 `isaaclab-dev`。第 2 章已经说明，pip 解析不了这个名字，所以安装本工程必须加 `--no-deps`。
 
-最关键的是最后一段。`[project.entry-points."isaaclab.tasks"]` 是 Isaac Lab 约定的任务入口组：等号左边的 `g1_locomotion` 是入口名，右边的 `"g1_locomotion.tasks"` 是一个 Python 模块路径。可编辑安装之后，框架正是通过这个声明找到并导入 `g1_locomotion.tasks` 模块。第 3 章见过它的另一个用途：在工程目录下运行 `isaaclab list_envs` 时只列本工程的任务，判断依据就是当前目录（或其上级）的 `pyproject.toml` 是否声明了 `isaaclab.tasks` 入口。
+`[project.entry-points."isaaclab.tasks"]` 声明一个插件入口（entry point）。第 2 章提到过，插件入口是包元数据的一部分，作用是让别的程序按约定的组名发现本包提供的功能。这里的组名是 `isaaclab.tasks`，由 Isaac Lab 规定；等号左边的 `g1_locomotion` 是入口名，只用来区分同组的多个入口；右边的 `g1_locomotion.tasks` 是要导入的模块。
 
-文件里还有两段 `uv` 专用配置值得认识。`[tool.uv.sources]` 为 `uv` 工具登记 Isaac Lab 源码目录的相对路径；`[tool.uv.build-backend]` 的 `module-name = "g1_locomotion"` 告诉构建后端到 `src/g1_locomotion/` 找包代码。这些都是 `uv` 工作流的配置，pip 不读取它们；本工作区沿用 Conda 加 pip 的安装方式，所以安装命令仍然是前一章那条：
+它和任务的关系是：官方命令在按任务 ID 查找任务之前，先导入 `isaaclab.tasks` 组里登记的全部模块。导入 `g1_locomotion.tasks` 会执行工程里的注册代码，任务 ID 就进入了注册表。所以 Isaac Lab 不扫描磁盘目录，也不需要知道工程放在哪里，它只认环境里登记过的入口。第 3 章讲 `list_envs` 的目录过滤时也用到过这张表：在工程目录里不加过滤，只列入口模块下的任务。
+
+插件入口只在安装时写入环境，这一点决定了什么时候要重装。第 2 章的第 6 步用可编辑方式安装工程：
 
 ```bash
 python -m pip install --no-deps -e projects/g1_locomotion
 ```
 
-`-e` 可编辑安装意味着普通源码修改（改配置、改函数）立即生效，无需重装；重新执行安装的时机只有两种——移动了工程目录，或修改了包元数据（例如 `[project.entry-points]` 的声明）。工程当前已安装，日常运行只需激活环境。
+可编辑安装让 Python 直接读取工程源码，所以修改 `env_cfg.py`、`rewards_cfg.py` 这类源码文件后不用重装。但包名、版本和插件入口是安装时登记的副本，修改 `pyproject.toml` 里的这些元数据，或者移动工程目录之后，必须重新执行这条命令，否则环境里登记的仍是旧信息。
 
-## 3. 注册：把任务 ID 和三个入口连起来
+文件的其余部分不影响任务注册，按用途分为几组：
 
-包能被导入了，任务 ID 从哪里来？答案在注册声明里。它放在 `src/g1_locomotion/tasks/velocity/config/g1/__init__.py`，是完整文件（不含版权头）：
+| 部分 | 作用 |
+| --- | --- |
+| `[build-system]`、`[tool.uv.build-backend]` | 用 `uv_build` 构建包，`module-name` 指明 `src/` 下的包名 |
+| `[project.optional-dependencies]`、`[dependency-groups]` | 可选功能和开发工具的依赖，本例按第 2 章的方式安装，不使用它们 |
+| `[tool.uv]`、`[tool.uv.sources]`、`[[tool.uv.index]]` | 只给 uv 使用的依赖解析规则。Isaac Lab 以源码方式安装时，生成器在 `[tool.uv.sources]` 中把 `isaaclab-dev` 等名字指向本地源码的相对路径，如 `../../IsaacLab`；pip 不读这些表 |
+| `[tool.ruff]`、`[tool.pyright]`、`[tool.pytest.ini_options]`、`[tool.codespell]` | 代码格式、类型检查和测试工具的设置，与运行无关 |
+
+## 3. 注册：任务 ID 登记了什么
+
+### 3.1 `gym.register`
+
+Isaac Lab 导入 `g1_locomotion.tasks` 后，就能找到这个包。但包里有哪些任务、每个任务用哪个环境类、读哪份配置，要由注册代码说明。生成器提供的 `tasks/__init__.py` 负责在包被导入时，让各任务目录 `__init__.py` 中的注册代码随之执行；开发时不需要改这个文件。本例唯一的任务注册在 [tasks/velocity/config/g1/\_\_init\_\_.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/__init__.py)，全文如下：
 
 ```python
 """Gym注册只提供任务查找，不启动仿真或训练。"""
@@ -102,113 +183,185 @@ gym.register(
 )
 ```
 
-`gym.register` 来自 Gymnasium——Isaac Lab 采用的 Gym 接口库，任务注册表由它维护。`id` 是全局唯一的任务 ID，运行命令的 `--task` 用的就是它；名称按“工程-任务族-地形-机器人”分段（`G1Locomotion`、`Velocity`、`Flat`、`G1`），从 ID 就能看出内容，这是命名习惯而不是框架要求。
+`gym.register` 是第三方库 Gymnasium 提供的函数。Gymnasium 是强化学习环境的通用接口库，内部维护一张进程内的全局注册表，按 ID 记录每个环境的构造信息。调用 `gym.register` 只是往这张表里加一条记录，返回 `None`；它不导入环境类，不创建环境，也不启动仿真。各参数如下：
 
-剩下的声明是三个字符串入口，格式统一为“模块路径:类名”，注册时只登记字符串，不导入任何配置：
+| 参数及本例取值 | 作用 |
+| --- | --- |
+| `id="G1Locomotion-Velocity-Flat-G1"` | 任务 ID，命令行 `--task` 后面填的就是它。ID 在注册表里必须唯一 |
+| `entry_point="isaaclab.envs:ManagerBasedRLEnv"` | 环境类，格式为“模块路径:类名”。Manager-based 任务都用框架的通用类 `ManagerBasedRLEnv`，任务之间的差别全在配置里。它与 `pyproject.toml` 的插件入口名字相近，但不是一回事：插件入口指向要导入的任务包，这里指向环境类 |
+| `disable_env_checker=True` | 关闭 Gymnasium 的环境检查。不写时，Gymnasium 用 `gym.make` 创建环境时会套上一层 `PassiveEnvChecker` 包装，按单个环境的接口约定检查第一次重置和步进的返回值。Isaac Lab 的环境一次返回所有并行环境的批量张量，生成器模板和官方任务都关闭这项检查，本例沿用 |
+| `kwargs["env_cfg_entry_point"]` | 环境配置类的位置，同样是“模块:类名”字符串 |
+| `kwargs["rsl_rl_cfg_entry_point"]` | RSL-RL 算法配置类的位置 |
 
-- `entry_point` 指向框架提供的通用环境类 `isaaclab.envs:ManagerBasedRLEnv`。工程自己不写环境类，这正是 Manager-based 工作流（第 3 章对照过）的注册特征：环境的行为由配置决定，配置才属于本工程。
-- `env_cfg_entry_point` 展开后是 `g1_locomotion.tasks.velocity.config.g1.env_cfg:G1VelocityEnvCfg`，指向工程的环境配置类。代码里的 `f"{__name__}"` 取当前模块名，注册文件已经位于包内深处，用模块名拼路径可以少写前缀、避免写死。
-- `rsl_rl_cfg_entry_point` 指向同一目录下 `agents/rsl_rl_ppo_cfg.py` 里的 `G1PPORunnerCfg`，为 RSL-RL 学习库提供算法配置。任务可以同时为多个学习库登记各自的算法配置入口，`list_envs` 的 `RL Libraries` 列显示的就是这一项；本工程只接 RSL-RL。
+`kwargs` 是 Gymnasium 留给注册者的附加信息，键名由使用它的程序约定。Isaac Lab 约定用 `env_cfg_entry_point` 找环境配置，用 `<库名>_cfg_entry_point` 找某个强化学习库的算法配置。
 
-`disable_env_checker=True` 关闭 Gymnasium 注册时默认开启的环境检查器；本任务由框架的官方入口创建和运行，不依赖这项检查。
+两个配置入口都用 `f"{__name__}..."` 拼出来。`__name__` 是当前模块的完整名，在这个文件里等于 `g1_locomotion.tasks.velocity.config.g1`，所以环境配置入口最终是 `g1_locomotion.tasks.velocity.config.g1.env_cfg:G1VelocityEnvCfg`。这样写，挪动目录时不必手改字符串里的包路径。
 
-注册代码为什么放在 `config/g1/__init__.py`、又怎样被执行？`pyproject.toml` 的任务入口指向模块 `g1_locomotion.tasks`；这个包的 `__init__.py` 借助官方提供的 `import_packages` 辅助函数递归导入各级子包，导入进行到 `config/g1/__init__.py` 时，注册代码执行，任务进入注册表。所以“安装 + 导入”生效后任务才可被发现，目录名本身只是组织约定。工程要支持另一台机器人，做法就是在 `config/` 下新建兄弟目录、放入自己的配置和注册声明；要用另一个已注册任务，换 `--task` 的 ID 即可。
+为什么全部用字符串，而不直接导入类？因为注册发生在导入任务包的时候，`list_envs` 这类只想看看有哪些任务的命令也会触发它。字符串不需要导入配置类，配置类所依赖的仿真模块、模型路径都不会被碰到，所以 `list_envs` 不启动 Isaac Sim 也能在几秒内列出任务。等到真正构造环境时，官方入口才按字符串导入类。这也是第 2、3 章强调“任务出现在列表里，不说明配置能实例化”的原因。
 
-## 4. G1VelocityEnvCfg：八个字段组合出完整环境
+### 3.2 `list_envs` 的每一列从哪里来
 
-`env_cfg_entry_point` 指向的 `env_cfg.py` 是任务的组合中心。官方基类 `ManagerBasedRLEnvCfg` 规定了环境配置必须有哪些字段，本工程用八个文件各自定义一项职责，再由 `G1VelocityEnvCfg` 组合（摘自 `src/g1_locomotion/tasks/velocity/config/g1/env_cfg.py`，省略了导入和两个方法）：
+现在可以把第 3 章读过的任务列表和注册代码对上了。本机运行：
+
+```bash
+isaaclab list_envs --keyword G1Locomotion
+```
+
+输出（省略标题行）：
+
+```text
++--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
+| S. No. | Task Name                     | Entry Point                     | Config                                                          | RL Libraries |
++--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
+|   1    | G1Locomotion-Velocity-Flat-G1 | isaaclab.envs:ManagerBasedRLEnv | g1_locomotion.tasks.velocity.config.g1.env_cfg:G1VelocityEnvCfg | rsl_rl       |
++--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
+```
+
+逐列对照：
+
+| 列 | 来自注册代码的哪一处 | 对应的工程文件 |
+| --- | --- | --- |
+| `Task Name` | `id=TASK_ID` | `config/g1/__init__.py` |
+| `Entry Point` | `entry_point=` | 框架自带的 `ManagerBasedRLEnv`，工程里没有对应文件 |
+| `Config` | `kwargs["env_cfg_entry_point"]` 拼接后的字符串 | `config/g1/env_cfg.py` 中的 `G1VelocityEnvCfg` |
+| `RL Libraries` | `kwargs["rsl_rl_cfg_entry_point"]`：`list_envs` 逐个检查六个库的 `<库名>_cfg_entry_point` 键，本例只有 `rsl_rl` 这一个 | `config/g1/agents/rsl_rl_ppo_cfg.py` 中的 `G1PPORunnerCfg` |
+
+而这一行之所以能出现，是因为 `pyproject.toml` 登记了入口 `g1_locomotion.tasks`，导入它时执行了上面的 `gym.register`。
+
+### 3.3 与生成器模板的差别
+
+生成器给出的注册代码还多两样东西：`from . import agents`，以及 `kwargs` 中的 `"default_agent": "rsl_rl"`。本工程把算法配置入口写成 `f"{__name__}.agents.rsl_rl_ppo_cfg:..."`，不需要预先导入 `agents` 包；同时去掉了 `default_agent`。第 3 章讲过，没有登记默认库时，`train` 和 `play` 必须显式写 `--rl_library rsl_rl`，第 6 节的两个 shell 脚本替你写好了这一项。
+
+## 4. 配置组合：`G1VelocityEnvCfg`
+
+### 4.1 一份 Manager-based 环境配置要组织什么
+
+注册代码把 `Config` 列指向 `G1VelocityEnvCfg`。Manager-based 环境的全部任务内容都写在这个配置类里，那么它要组织哪些内容？
+
+答案由它的父类 `ManagerBasedRLEnvCfg` 规定。这是 Isaac Lab 官方的配置类，用 `@configclass` 装饰。`configclass` 是 Isaac Lab 的配置类装饰器，用法类似 Python 的 `dataclass`：类里写带默认值的字段，创建实例时得到一份可修改的配置对象，创建后自动调用 `__post_init__` 做补充设置。配置对象只是声明，写下 `rewards = RewardsCfg()` 不会计算任何奖励；环境类拿到配置后，才按各字段创建场景和管理器。
+
+`ManagerBasedRLEnvCfg` 规定了下面八个任务内容字段。框架按字段名读取配置，所以名字不能改。`scene` 用来创建场景，其余七个字段各交给一个对应的管理器处理：
+
+| 字段 | 通用职责 | 必填或省略时 |
+| --- | --- | --- |
+| `scene` | 场景：并行环境数，以及每个环境里有哪些机器人、物体、地形、传感器和灯光 | 必填 |
+| `commands` | 命令：给任务设定的目标，如目标速度、目标位姿；按规则采样并定期更换 | 可省略，默认 `None`，不生成命令 |
+| `actions` | 动作：策略输出的每一维怎样换算成对机器人的控制，如关节目标角或力 | 必填 |
+| `observations` | 观测：分组声明网络能读到哪些量，以及缩放、噪声、历史帧等处理 | 必填 |
+| `rewards` | 奖励：由哪些项组成、每项用什么函数和权重 | 必填 |
+| `terminations` | 终止：回合在什么条件下结束，包括超时截断和各种失败条件 | 必填 |
+| `events` | 事件：在启动时、回合重置时或按时间间隔对环境执行的操作，如设置初态、随机化物理属性、施加推扰 | 可省略，默认只有一项：重置时把场景恢复为场景配置中的默认状态 |
+| `curriculum` | 课程：根据训练表现调整任务难度的规则 | 可省略，默认 `None`，不调整难度 |
+
+这几类是并列的职责，彼此通过名字引用。例如奖励和观测要读命令，就写命令项的名字；动作和观测要读机器人，就写场景里机器人字段的名字。事件不只是重置，终止也不只是超时；生成器的 Stubbed 模板就没有命令和课程两个字段，需要时再加。
+
+除了这八个字段，父类还有一批运行参数，如 `decimation`（每个环境步包含几个物理步，必填）、`episode_length_s`（回合最大时长，必填）、`sim`（仿真设置）和 `seed`。
+
+### 4.2 本例的组合
+
+[env_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/env_cfg.py) 中的 `G1VelocityEnvCfg` 如下，这里省略了原文件的注释：
 
 ```python
 @configclass
 class G1VelocityEnvCfg(ManagerBasedRLEnvCfg):
-    # scene：配置环境数量、机器人、地形、传感器和灯光；FlatSceneCfg由本工程scene_cfg.py定义。
-    # num_envs=4096表示并行运行4096个环境，每个环境有一台G1。
-    # env_spacing是规则网格布局的原点间距(m)；本例使用生成地形，实际原点由地形块位置决定，不保证相隔2.5 m。
     scene: FlatSceneCfg = FlatSceneCfg(num_envs=4096, env_spacing=2.5)
-    commands: CommandsCfg = CommandsCfg()              # 目标：生成前后、侧向和转向目标速度。
-    actions: ActionsCfg = ActionsCfg()                 # 控制：将策略输出缩放、加默认角度偏置，得到关节目标角度。
-    observations: ObservationsCfg = ObservationsCfg()  # 输入：配置策略网络与价值网络读取哪些数据及如何处理。
-    rewards: RewardsCfg = RewardsCfg()                 # 评价：配置奖励函数、参数和权重。
-    terminations: TerminationsCfg = TerminationsCfg()  # 结束：配置超时、根部过低、倾斜过大的回合结束条件。
-    events: EventsCfg = EventsCfg()                    # 事件：配置启动随机化、回合重置和定时推扰。
-    curriculum: CurriculumCfg = CurriculumCfg()        # 课程：配置地形等级和目标速度范围如何随训练表现调整。
+    commands: CommandsCfg = CommandsCfg()
+    actions: ActionsCfg = ActionsCfg()
+    observations: ObservationsCfg = ObservationsCfg()
+    rewards: RewardsCfg = RewardsCfg()
+    terminations: TerminationsCfg = TerminationsCfg()
+    events: EventsCfg = EventsCfg()
+    curriculum: CurriculumCfg = CurriculumCfg()
+
+    def __post_init__(self):
+        self.seed = 42
+        self.decimation = 4
+        self.episode_length_s = 20.0
+        self.sim.dt = 0.005
+        self.sim.render_interval = self.decimation
+        self.sim.physics = PhysxCfg(gpu_max_rigid_patch_count=10 * 2**15)
+        self.sim.physics_material = self.scene.terrain.physics_material
+        self.sim.visualizer_cfgs = ViserVisualizerCfg()
+        self.ui_window_class_type = None
+        self.scene.terrain.terrain_generator.curriculum = self.curriculum.terrain is not None
+
+    def play_mode(self):
+        self.scene.num_envs = 32
+        self.scene.terrain.terrain_generator.num_rows = 2
+        self.scene.terrain.terrain_generator.num_cols = 10
+        self.commands.base_velocity.ranges = self.commands.base_velocity.limit_ranges
 ```
 
-先分清配置与运行对象：`@configclass` 装饰的类声明的是各字段的默认配置；调用 `G1VelocityEnvCfg()` 得到配置对象；运行命令按注册入口加载这个类、创建配置对象，之后才由框架据此创建场景和各管理器。写配置不等于创建了机器人或启动了仿真。字段名 `scene`、`commands` 等八个名字由基类规定，框架按字段名读取；字段的内容是本工程的选择，一项职责对应一个文件：
+八个字段都填了，每个字段的配置类从同目录的一个文件导入。这个文件本身只做组合，不写具体的奖励项或动作规则：
 
-| 字段 | 职责 | 定义文件 | 本工程内容 |
+| 字段 | 配置类 | 文件 | 本例内容 |
 | --- | --- | --- | --- |
-| `scene` | 环境里有什么、怎么布置 | `scene_cfg.py` | 平面地形、G1、高度射线与接触传感器、灯光，默认 4096 个并行环境 |
-| `commands` | 给机器人的目标怎样产生 | `commands_cfg.py` | 前后、侧向、转向目标速度的均匀采样范围与重采样周期 |
-| `actions` | 输入动作怎样变成控制目标 | `actions_cfg.py` | 29 维动作各乘 0.25、加默认关节角偏置，得到关节位置目标 |
-| `observations` | 策略和价值网络读什么 | `observations_cfg.py` | `policy` 与 `critic` 两组观测，含噪声与五帧历史 |
-| `rewards` | 一步行为怎样评分 | `rewards_cfg.py` | 跟踪、存活、步态、能耗等 19 项奖励及权重 |
-| `terminations` | 回合何时结束 | `terminations_cfg.py` | 超时截断、根部高度过低、倾斜过大 |
-| `events` | 指定时机执行的操作 | `events_cfg.py` | 启动物理随机化、重置初态采样、定时推扰 |
-| `curriculum` | 难度怎样变化 | `curriculum_cfg.py` | 地形等级课程与目标速度范围课程 |
+| `scene` | `FlatSceneCfg` | [scene_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/scene_cfg.py) | 4096 个并行环境；由地形生成器铺出的平地地图；每个环境一台 G1（资产配置来自 `assets/g1.py`）；躯干上的高度扫描器；全身刚体的接触传感器；一盏穹顶光 |
+| `commands` | `CommandsCfg` | [commands_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/commands_cfg.py) | 一个命令项 `base_velocity`：前后、侧向速度和转向角速度三个分量，每 10 s 重新采样 |
+| `actions` | `ActionsCfg` | [actions_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/actions_cfg.py) | 一个动作项 `joint_position`：29 维动作换算成 29 个关节的目标角 |
+| `observations` | `ObservationsCfg` | [observations_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/observations_cfg.py) | 两个观测组：`policy` 给策略网络，`critic` 给价值网络 |
+| `rewards` | `RewardsCfg` | [rewards_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/rewards_cfg.py) | 19 个奖励项，涵盖速度跟踪、存活、平稳、能耗、姿态和步态 |
+| `terminations` | `TerminationsCfg` | [terminations_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/terminations_cfg.py) | 3 个终止项：超时、根部过低、倾斜过大 |
+| `events` | `EventsCfg` | [events_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/events_cfg.py) | 6 个事件项：启动时随机化材质和躯干质量；重置时设置躯干外力（本例范围为 0，实际不施加）、整体初态和关节初态；每 5 s 推扰一次 |
+| `curriculum` | `CurriculumCfg` | [curriculum_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/curriculum_cfg.py) | 2 个课程项：地形等级、线速度命令范围 |
 
-类里省略的 `__post_init__()` 是配置对象创建后自动执行的收尾方法，设置各模块共用的参数：随机种子、物理步长 0.005 秒、每环境步 4 个物理步、回合上限 20 秒。种子和步长正是零动作运行开始时打印的那几行信息，可见打印的运行参数就来自这份配置。把跨模块的设置集中在一处，避免八个文件互相引用。
+`__post_init__` 在配置对象创建后设置各模块共用的参数：随机种子、第 3 章算过的仿真节奏（`dt=0.005`、`decimation=4`、回合 20 s）、PhysX 物理后端的接触缓冲容量、默认接触材质、默认查看器 Viser，以及地形生成器是否按课程组织。`play_mode` 是策略演示专用的修改：官方策略演示入口加载配置后调用它，把环境数改为 32、缩小地图，并把命令范围直接放到上限。之后命令行参数仍会覆盖其中的值，例如第 6 节的 `play.sh` 传入 `--num_envs 4`，最终就是 4 个环境。
 
-算法配置不在其中。`agents/rsl_rl_ppo_cfg.py` 定义的 `G1PPORunnerCfg` 继承 RSL-RL 的 `RslRlOnPolicyRunnerCfg`，管的是网络结构、PPO 参数、每轮采样步数和保存安排；它不参与环境步的计算，环境配置里也没有它的字段。两边通过注册声明里的 `rsl_rl_cfg_entry_point` 关联，各自独立修改互不影响：调奖励不用动算法配置，调学习率不用动环境规则。
+### 4.3 `agents/` 与环境配置相互独立
+
+算法配置 `G1PPORunnerCfg` 不在 `G1VelocityEnvCfg` 的字段里，而是单独放在 [agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py)。它声明 RSL-RL 怎样训练：每轮每个环境采样多少步、训练多少轮、多久保存一次检查点、策略网络和价值网络的结构、PPO 的更新参数。
+
+两份配置互不导入：`env_cfg.py` 不引用算法配置，`rsl_rl_ppo_cfg.py` 也不引用环境配置。把它们配成一对的，只有注册代码里的两个字符串入口。这样分开有实际好处：环境配置描述“任务是什么”，同一个任务可以交给不同的强化学习库训练，每个库各登记一个 `<库名>_cfg_entry_point`，环境配置一行不改；反过来，调整网络层数或学习率，也不会改变任务本身。
+
+两者之间只有一处按名字约定的衔接：算法配置的 `obs_groups = {"actor": ["policy"], "critic": ["critic"]}` 写的是观测配置里的组名。修改观测组名时，要同步修改这里。
 
 ## 5. 职责地图：要改什么，去哪个文件
 
-把前几节的关系压成一张地图。工程实际结构如下（路径从工程根写起，省略各 `__init__.py`）：
+把前面几节合起来，开发 G1 速度任务时的修改位置如下。路径相对于 `projects/g1_locomotion/src/g1_locomotion/`，`config/g1/` 指 `tasks/velocity/config/g1/`：
 
-```text
-projects/g1_locomotion/
-├── pyproject.toml                      # 包声明与任务入口
-├── scripts/                            # 运行入口与检查脚本
-│   ├── train.sh / train.py             # 训练：shell 与 Python 两级入口
-│   ├── play.sh / play.py               # 策略演示：同上
-│   ├── inspect_usd.py / inspect_robot.py    # 资产检查
-│   └── evaluate.py / evaluation_stats.py / check_model.py    # 专项评估与核对
-├── src/g1_locomotion/
-│   ├── assets/
-│   │   ├── g1.py                       # G1 资产配置
-│   │   └── data/g1_29dof/              # USD 模型与来源记录
-│   └── tasks/velocity/
-│       ├── mdp/                        # 本工程自定义任务函数
-│       │   ├── rewards.py
-│       │   └── curricula.py
-│       └── config/g1/
-│           ├── __init__.py             # 任务注册
-│           ├── env_cfg.py              # 组合与仿真节奏
-│           ├── scene_cfg.py
-│           ├── commands_cfg.py
-│           ├── actions_cfg.py
-│           ├── observations_cfg.py
-│           ├── rewards_cfg.py
-│           ├── terminations_cfg.py
-│           ├── events_cfg.py
-│           ├── curriculum_cfg.py
-│           └── agents/rsl_rl_ppo_cfg.py    # PPO 与网络
-└── tests/                              # 注册与核心逻辑测试
-```
-
-开发时的定位表：
-
-| 要改什么 | 去哪里 | 当前实现要点 |
+| 要改什么 | 文件 | 典型内容 |
 | --- | --- | --- |
-| 机器人模型、关节顺序、PD 增益、初始姿态 | `src/g1_locomotion/assets/g1.py` | 29 关节名、脚部刚体名、USD 路径与执行器参数；模型文件在 `assets/data/g1_29dof/` |
-| 场景：地形、传感器、灯光、并行环境数 | `tasks/velocity/config/g1/scene_cfg.py` | 平面地形、高度射线与接触传感器；`num_envs` 可被命令行覆盖 |
-| 目标：速度命令范围与重采样 | `commands_cfg.py` | 继承官方 `UniformVelocityCommandCfg`，增加范围上限 `limit_ranges` |
-| 控制：动作缩放、偏置、关节选择 | `actions_cfg.py` | `JointPositionActionCfg`，`scale=0.25`，偏置取默认关节角 |
-| 输入：观测项、噪声、历史 | `observations_cfg.py` | policy、critic 两组观测的处理顺序与五帧历史 |
-| 评分：奖励项、参数、权重 | `rewards_cfg.py` | 19 项 `RewardTermCfg`，函数多数来自官方，少数自定义 |
-| 结束：终止条件与阈值 | `terminations_cfg.py` | 超时、根部高度、倾斜角三项 |
-| 随机化：初态、物理参数、推扰 | `events_cfg.py` | startup、reset、interval 三种时机的事件项 |
-| 难度：课程规则 | `curriculum_cfg.py` | 地形等级与线速度范围两项课程 |
-| 算法：网络结构、PPO 参数、采样安排 | `agents/rsl_rl_ppo_cfg.py` | `G1PPORunnerCfg`，与环境配置相互独立 |
-| 仿真节奏与回合时长 | `env_cfg.py` 的 `__post_init__` | 物理步长、decimation、回合秒数、种子 |
-| 官方没有的任务函数 | `tasks/velocity/mdp/` | 只放必要的自定义实现 |
-| 支持新机器人 | `config/` 下新建目录 | 各自的配置文件与注册声明 |
+| 模型 | `assets/data/g1_29dof/` | USD 模型文件 |
+| 资产配置 | [assets/g1.py](../../projects/g1_locomotion/src/g1_locomotion/assets/g1.py) | 模型路径、关节名、默认关节角、PD 增益与力矩限制 |
+| 场景 | `config/g1/scene_cfg.py` | 地形、机器人放进场景的路径、传感器、灯光 |
+| 仿真节奏与后端 | `config/g1/env_cfg.py` 的 `__post_init__` | `sim.dt`、`decimation`、回合时长、物理后端设置、默认查看器 |
+| 并行环境数 | `config/g1/env_cfg.py` 的 `scene` 字段 | 默认 4096；运行时也可用 `--num_envs` 覆盖 |
+| 目标 | `config/g1/commands_cfg.py` | 速度命令的采样范围、重采样时间、站立比例 |
+| 控制 | `config/g1/actions_cfg.py` | 控制哪些关节、`scale`、偏置 |
+| 输入 | `config/g1/observations_cfg.py` | 观测项、缩放、噪声、历史帧 |
+| 评分 | `config/g1/rewards_cfg.py` | 奖励项、权重、参数 |
+| 结束 | `config/g1/terminations_cfg.py` | 超时与失败条件的阈值 |
+| 随机化 | `config/g1/events_cfg.py` | 物理属性随机化、初态采样、推扰 |
+| 难度 | `config/g1/curriculum_cfg.py` | 地形等级和命令范围的调整规则 |
+| 算法 | `config/g1/agents/rsl_rl_ppo_cfg.py` | 采样步数、训练轮数、网络结构、PPO 参数 |
+| 策略演示的配置差异 | `config/g1/env_cfg.py` 的 `play_mode` | 演示时的环境数、地图大小、命令范围 |
+| 任务 ID、配置入口 | `config/g1/__init__.py` | `gym.register` |
+| 包名、插件入口 | `projects/g1_locomotion/pyproject.toml` | 改完需要重新安装 |
 
-关于 `mdp/` 再说一句。配置项里的 `func` 需要指向具体的函数，能用官方实现就用官方的：多数观测、动作、终止、事件函数直接来自 `isaaclab.envs.mdp`，少数奖励来自官方速度任务家族 `isaaclab_tasks.core.velocity.mdp`。官方没有的才自己写，供配置选择的自定义函数本工程只有四个——`rewards.py` 里的 `gait_contact`（步态接触评分）、`swing_clearance`（抬脚评分）、`joint_power`（功率惩罚），以及 `curricula.py` 里的 `lin_vel_cmd_levels`（速度范围课程）；同文件里另有几个不进配置的纯辅助函数。它们是纯计算函数，由对应的配置文件选择并传参。
+表里只有最后一行需要重装，其余都是普通源码，改完下次运行即生效。
 
-## 6. scripts/：两级入口和日志去处
+观测、奖励、终止、事件和课程配置里的每一项，都通过 `func=` 引用一个函数来完成实际计算，例如奖励项 `alive = RewardTermCfg(func=mdp.is_alive, weight=0.15)`。配置决定用哪个函数、传什么参数、权重多少，函数只负责计算。动作和命令则直接选用官方的配置类，如 `JointPositionActionCfg`。这些函数和配置类有三个来源：
 
-配置在包里，运行入口在 `scripts/`。训练和策略演示（加载已保存的策略，每个环境步根据当前观测实时计算动作并运行仿真）各有一对入口，以训练为例（摘自 `scripts/train.sh` 与 `scripts/train.py`，两者都是完整文件）：
+| 来源 | 本例用到的例子 |
+| --- | --- |
+| Isaac Lab 通用 MDP 模块 `isaaclab.envs.mdp` | 动作配置类 `JointPositionActionCfg`、命令配置类 `UniformVelocityCommandCfg`，观测函数 `base_ang_vel`、奖励 `is_alive`、终止 `time_out`、事件 `push_by_setting_velocity` 等，占了绝大多数 |
+| 官方速度任务的函数 `isaaclab_tasks.core.velocity.mdp` | 奖励 `track_lin_vel_xy_yaw_frame_exp`、`feet_slide`，课程 `terrain_levels_vel` |
+| 本工程 `tasks/velocity/mdp/` | 奖励 `joint_power`、`gait_contact`、`swing_clearance`，课程 `lin_vel_cmd_levels` |
+
+本工程的原则是能用官方实现就用官方的，[mdp/](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/mdp/) 只放官方没有的函数，所以只有 [rewards.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/mdp/rewards.py) 和 [curricula.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/mdp/curricula.py) 两个文件。配置文件用 `from ... import mdp as task_mdp` 引用它们，与官方的 `mdp` 区分开。要新增一个官方没有的奖励，就在 `mdp/rewards.py` 里写函数，再到 `rewards_cfg.py` 里加一项引用它。
+
+文件之间还靠名字衔接，修改名字时要连带检查引用方：
+
+- 场景中的机器人字段名 `robot`：动作、命令配置中的 `asset_name="robot"`，以及各项函数参数中的 `SceneEntityCfg("robot")`，都按这个名字找机器人；
+- 命令项名 `base_velocity`：观测、奖励和课程按这个名字读取命令；
+- 奖励项名 `track_linear`：速度课程按这个名字读取跟踪成绩；
+- 观测组名 `policy`、`critic`：算法配置的 `obs_groups` 按这两个名字分配输入。
+
+## 6. `scripts/` 与运行输出
+
+### 6.1 训练与策略演示入口
+
+第 3 章说过，`isaaclab train` 和 `isaaclab play` 可以直接训练和演示。本工程在 [scripts/](../../projects/g1_locomotion/scripts/) 中为它们各准备了一对入口：shell 脚本保存常用参数，Python 脚本调用官方入口。[train.sh](../../projects/g1_locomotion/scripts/train.sh) 全文如下：
 
 ```bash
 #!/usr/bin/env bash
@@ -230,76 +383,69 @@ exec python "${SCRIPT_DIR}/train.py" \
     "$@"
 ```
 
+脚本做三件事。第一，设置 GPU：没有预先设置 `CUDA_VISIBLE_DEVICES` 时默认用 7 号卡，进程内编号为 `cuda:0`；要换卡，就在命令前写 `CUDA_VISIBLE_DEVICES=6`。第二，设置 `OMNI_KIT_ACCEPT_EULA=yes`，表示接受 NVIDIA 软件许可，这样启动时不会停下来等待确认。第三，用当前环境的 `python` 运行 `train.py`，并带上一组默认选项：RSL-RL、本例任务 ID、4096 个环境、50000 轮、不开查看器。`"$@"` 把你在命令末尾追加的参数接在默认选项之后，同一选项出现两次时以后一次为准，所以追加的参数会覆盖默认值。例如短跑检查流程：
+
+```bash
+bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke
+```
+
+[train.py](../../projects/g1_locomotion/scripts/train.py) 只有一个动作：
+
 ```python
-"""官方训练入口：按任务配置创建环境与算法，采样并更新策略；通过--task选择任务。"""
-
-import os
-from pathlib import Path
-
-from isaaclab_rl.entrypoints import run_train_cli
-
 if __name__ == "__main__":
     # 让官方日志归属工程；--checkpoint使用绝对路径。
     os.chdir(Path(__file__).resolve().parents[1])
     raise SystemExit(run_train_cli())
 ```
 
-两级各管一段。shell 层负责环境准备：按脚本自身位置定位入口（从任何目录运行都有效）、默认选物理 GPU 7（进程内编号为 `cuda:0`）、设置 `OMNI_KIT_ACCEPT_EULA=yes` 接受 NVIDIA 软件许可，并给出常用默认参数；追加在末尾的参数直接转交官方命令行，覆盖同名默认值，例如 `--num_envs 32` 就不再用 4096。Python 层只做两件事：把工作目录切到工程根，让日志落在工程内、`--checkpoint` 可以用绝对路径；然后调用官方训练入口 `run_train_cli`——创建环境、采样、更新策略的完整流程由官方入口执行，本工程不另写训练循环。`play.sh` 与 `play.py` 结构相同，调用官方 `run_play_cli`，默认加载本任务最新检查点、开 4 个并行环境并启用 Viser 浏览器查看。
+官方训练入口 `isaaclab_rl.entrypoints.run_train_cli` 把日志写到当前工作目录下的 `logs/`。`os.chdir` 先把工作目录切到工程根目录 `projects/g1_locomotion/`，于是无论从哪里启动，日志都落在工程里。也因为工作目录变了，`--checkpoint` 要写绝对路径或 `latest`，相对路径会按工程根目录解释。
 
-`scripts/` 里其余脚本不是训练入口，而是本工程的检查与评估工具：
+[play.sh](../../projects/g1_locomotion/scripts/play.sh) 和 [play.py](../../projects/g1_locomotion/scripts/play.py) 结构相同，调用的是官方策略演示入口 `run_play_cli`。策略演示指加载已保存的策略，根据当前观测实时计算动作并运行仿真。`play.sh` 的默认选项是 `--checkpoint latest`（本任务最新的检查点）、`--num_envs 4`、`--viz viser`。
+
+这两对脚本不另建环境、wrapper 或训练循环，环境构造和训练流程全部由官方入口完成。
+
+### 6.2 检查与评估脚本
+
+其余脚本承担资产检查和专项评估，这里只列职责：
 
 | 脚本 | 职责 |
 | --- | --- |
-| `inspect_usd.py` | 直接读取 USD 中的刚体、关节名称与连接关系，不启动仿真 |
-| `inspect_robot.py` | 固定基座加载 G1，改变一个关节的目标角，读取 PD 控制下的实际响应；自带简单场景与物理循环，不运行强化学习任务 |
-| `evaluate.py` | 在相同速度任务与条件下比较默认 PD、初始网络、训练后网络三种控制来源 |
-| `evaluation_stats.py` | 评估的统计口径：每个环境完成相同数量的完整回合，汇总速度误差、姿态与失败比例 |
-| `check_model.py` | 按清单核对模型文件的大小和哈希，再读取 USD 结构；不启动仿真 |
+| [inspect_usd.py](../../projects/g1_locomotion/scripts/inspect_usd.py) | 直接读取 USD 模型中的刚体、关节名称和连接关系，不启动物理仿真 |
+| [inspect_robot.py](../../projects/g1_locomotion/scripts/inspect_robot.py) | 加载 G1，改变一个关节（默认左膝）的目标角，读取 PD 控制下的实际运动；手动推进一个简单场景，不运行强化学习任务 |
+| [check_model.py](../../projects/g1_locomotion/scripts/check_model.py) | 按 `manifest.json` 核对模型文件的大小和 SHA256，再读取 USD 结构，不启动仿真 |
+| [evaluate.py](../../projects/g1_locomotion/scripts/evaluate.py) | 在相同任务和条件下，比较默认 PD、初始化网络和训练后网络三种模式（`--mode pd\|untrained\|trained`） |
+| [evaluation_stats.py](../../projects/g1_locomotion/scripts/evaluation_stats.py) | 评估用的统计：让每个环境完成相同数量的完整回合，汇总速度误差、姿态和失败比例 |
 
-训练输出统一落在工程内的日志目录：
+[tests/](../../projects/g1_locomotion/tests/) 下是不启动仿真的单元测试，用标准库 `unittest` 编写，检查任务注册、关节名、自定义奖励与速度课程的数值，以及评估统计。
+
+### 6.3 日志目录
+
+训练输出写在工程内的 `logs/rsl_rl/<实验名>/` 下。实验名来自算法配置的 `experiment_name = "g1_velocity"`，每次运行再建一个以启动时间命名的子目录，用 `--run_name` 时把名字接在时间后面。本机的一个样例运行目录如下（路径和文件名是本机样例，你的会不同）：
 
 ```text
-projects/g1_locomotion/logs/rsl_rl/g1_velocity/<时间戳>[_run_name]/
-├── model_数字.pt       # 训练检查点
-├── params/            # 环境和算法配置快照
-├── run.json           # 运行元数据，供检查点发现等流程使用
-├── events.out.tfevents.*  # TensorBoard 日志
-├── exported/          # 策略演示时导出的 JIT/ONNX 网络
-└── videos/
-    ├── train/         # 训练录制的 MP4
-    └── play/          # 策略演示录制的 MP4
+projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-15_11-04-04_tutorial_ch15/
+├── model_0.pt, model_2.pt          # 检查点：第 N 轮的网络和优化器状态
+├── params/
+│   ├── env.yaml                    # 本次运行实际使用的环境配置快照
+│   └── agent.yaml                  # 本次运行实际使用的算法配置快照
+├── run.json                        # 运行元数据，策略演示和续训查找检查点时使用
+├── events.out.tfevents.*           # TensorBoard 训练曲线
+├── git/                            # 代码仓库状态记录（本例为 IsaacLab.diff）
+└── exported/                       # 策略演示时导出的网络：policy.pt（JIT）、policy.onnx
 ```
 
-目录名由实验名 `g1_velocity`、时间戳和可选的运行名组成，`--run_name` 用于区分实验。`params/` 与 `run.json` 记录本次运行实际使用的配置，检查点迁移时要连同它们一起复制。日志、权重、视频和导出网络都被 `.gitignore` 排除，不入版本库。
-
-最后确认一次骨架链路。目的：验证工程从包声明、注册到配置组合的整条静态链路在当前环境里完整可用。从工作区根目录运行：
-
-```bash
-isaaclab list_envs --keyword G1Locomotion
-```
-
-预期输出仍是那张带边框的五列表，其中 `G1Locomotion-Velocity-Flat-G1` 占一行：`Entry Point` 指向框架环境类，`Config` 指向 `G1VelocityEnvCfg`，`RL Libraries` 含 `rsl_rl`——与第 3 节的注册声明逐项对应。任务出现在列表中，说明安装、入口声明和注册都生效。再结合可编辑安装的性质：修改第 5 节表里的任何配置文件后，直接重跑命令即可看到新行为，无需重新安装；只有动了 `pyproject.toml` 的元数据才需要重装。
+`params/` 记录的是命令行覆盖之后的最终配置，与源码里的默认值可能不同。迁移检查点时，要连同相邻的 `params/` 和 `run.json` 一起复制。`logs/` 已被工程的 `.gitignore` 排除，不进入版本库。
 
 ## 7. 练习
 
-1. 指出 `pyproject.toml` 中哪一行决定“官方命令能发现本工程注册的任务”。如果把整个工程目录移动到别处，之后必须重做哪些操作？普通源码修改呢？
-2. 注册声明里 `entry_point`、`env_cfg_entry_point`、`rsl_rl_cfg_entry_point` 三个字符串分别指向谁？要为另一台机器人添加一个同类任务，需要新建哪些文件？
-3. 把动作缩放从 0.25 改成 0.5、把回合上限从 20 秒改成 30 秒、把 PPO 每轮每个环境的采样步数改掉，分别应修改哪个文件？改完是否需要重装工程？
-4. 说明 `train.py` 里 `os.chdir` 到工程根的原因。若去掉这一行，训练日志目录会出现在哪里？
+1. 不运行，回答：如果把 `env_cfg.py` 中的类名 `G1VelocityEnvCfg` 改成 `G1FlatVelocityEnvCfg`，还要改哪个文件的哪一行？只改类名、不改那一行时，`isaaclab list_envs --keyword G1Locomotion` 能否照常列出任务？`zero_agent` 呢？说明理由。
+2. 下面四项修改分别去哪个文件，哪一项改完需要重新执行 `python -m pip install --no-deps -e projects/g1_locomotion`？（a）推扰间隔从 5 s 改为 8 s；（b）策略网络隐藏层改为 `[256, 128]`；（c）在 `pyproject.toml` 中把入口名 `g1_locomotion` 改成 `g1_tasks`；（d）环境步长从 0.02 s 改为 0.01 s。
+3. 执行 `bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --viz viser` 时，`--num_envs` 和 `--viz` 最终取什么值？为什么？日志写在哪个目录下？
+4. 第 1.1 节的生成命令得到的任务 ID 是 `G1Locomotion-Velocity-G1`。要把它改成本例的 `G1Locomotion-Velocity-Flat-G1`，需要改哪个文件的哪一行？改完要不要重新安装？改动后 `list_envs` 的哪些列会变、哪些不变？
+5. 假设要让同一个任务也能用 skrl 训练，需要新增什么文件、在注册代码里加什么？`G1VelocityEnvCfg` 需要改吗？
 
-参考要点：第 1 题 `g1_locomotion = "g1_locomotion.tasks"` 一行；移动目录或改包元数据后重装（带 `--no-deps -e`），普通修改即时生效；第 2 题分别指向框架环境类、本工程环境配置类、RSL-RL 算法配置类，新机器人需要在 `config/` 下新建目录并放入配置与注册；第 3 题依次是 `actions_cfg.py`、`env_cfg.py` 的 `__post_init__`、`agents/rsl_rl_ppo_cfg.py`，都不需要重装；第 4 题让日志与检查点落在工程内，去掉后落在启动命令时所在的目录。
+## 官方参考
 
-## 8. 完成标准
-
-- 能按顺序说清生成器、`pyproject.toml`、安装、注册、运行各自完成什么，以及“生成器只创建文件、安装让包可导入、注册随导入执行、命令才启动仿真”的先后关系。
-- 能解释任务入口组声明与注册声明的对应：三个字符串入口分别指向环境类、环境配置类和算法配置类，注册只登记入口。
-- 能列出 `G1VelocityEnvCfg` 八个字段的职责和对应的配置文件，并说明算法配置为什么独立在外。
-- 拿到“改模型、场景、目标、控制、输入、评分、结束、随机化、难度、算法”任一需求，能直接定位到文件；能说明 `mdp/` 只放必要的自定义函数。
-- 能说清 train/play 的 shell 与 Python 两级入口各自做什么、官方入口承担什么，并描述日志目录的结构。
-
-## 9. 官方参考资料
-
-| 官方资料 | 适合查阅的内容 |
-| --- | --- |
-| [Isaac Lab v3.0.0 模板生成器说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/developer-tools/template_generator.html) | External/Internal 的选择、初始内容与工作流选项、生成结果的说明 |
-| [Isaac Lab v3.0.0 官方源码](https://github.com/isaac-sim/IsaacLab/tree/v3.0.0) | 模板生成器实现、`pyproject.toml` 模板与任务入口约定的原文 |
+- [Isaac Lab v3.0.0 模板生成器：创建自己的工程或任务](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/developer-tools/template_generator.html)
+- [Isaac Lab v3.0.0 创建 Manager-based 强化学习环境](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/create_manager_rl_env.html)
+- [Isaac Lab v3.0.0 任务工作流：Direct 与 Manager-based](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/task_workflows.html)
