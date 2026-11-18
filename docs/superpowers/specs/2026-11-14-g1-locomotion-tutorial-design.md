@@ -137,6 +137,7 @@
 - 讲解对象：`assets/g1.py`、`assets/data/`、`scripts/inspect_usd.py`、`scripts/inspect_robot.py`。
 - 内容：USD 模型的来源与目录结构；`ArticulationCfg` 的 spawn、init_state（默认姿态、`JOINT_NAMES` 的顺序）、执行器分组与 PD 增益、力矩/速度限制；模型自带值、框架默认值与显式覆盖的区别；固定基座和浮动基座。
 - 运行：`inspect_usd`（不启动仿真）；`inspect_robot` 固定基座下给左膝加 0.2 rad 偏移，比较目标角与实际角。说明这项实验不能证明机器人能站立。
+- 从第 1 章移来（第 1 章只给 PD 公式和“目标不等于实际角”的结论）：隐式执行器（`ImplicitActuatorCfg`）的 PD 力矩由 PhysX 在求解中一并计算；实际角偏离目标的原因：负载（站立时体重和地面反力压弯膝盖，弹簧只在偏离时出力，所以稳态有偏差）、力矩上限、关节之间互相牵连。注意固定基座实验去掉了地面负载，负载的影响要说明清楚，不能拿固定基座结果代表站立情况。
 
 **第 6 章 组织场景与仿真节奏**
 - 讲解对象：`scene_cfg.py`，以及 `env_cfg.py` 的 `__post_init__`。
@@ -159,7 +160,7 @@
 
 **第 9 章 动作：从网络输出到关节目标**
 - 讲解对象：`actions_cfg.py`。
-- 内容：`JointPositionActionCfg` 的关节选择与顺序、scale=0.25、`use_default_offset`；原始动作 → 处理后目标 → 执行器 → 实际力矩的完整链路；clip 与执行器限制的区别；同一动作在 4 个物理步中保持不变。
+- 内容：`JointPositionActionCfg` 的关节选择与顺序、scale=0.25、`use_default_offset`；原始动作 → 处理后目标 → 执行器 → 实际力矩的完整链路；clip 与执行器限制的区别；同一动作在 4 个物理步中保持不变。从第 1 章移来：一个目标只保持一个环境步（0.02 s），关节可能来不及到达，也可能越过目标再被拉回。
 
 **第 10 章 观测：策略和价值网络看到什么**
 - 讲解对象：`observations_cfg.py`。
