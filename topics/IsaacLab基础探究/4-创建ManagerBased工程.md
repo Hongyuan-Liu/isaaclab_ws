@@ -1,6 +1,6 @@
 # 创建 Manager-based 工程
 
-前两章里，我们输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
+第 2、3 章里，我们输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
 
 讲解的对象就是 `g1_locomotion` 工程本身，顺序如下。第 1 节说明工程骨架从哪来：Isaac Lab 官方生成器能生成什么，本工程在此基础上保留了什么、改了什么。骨架有了，还要让 Python 和 Isaac Lab 认识这个包，这是第 2 节 `pyproject.toml` 的职责。Isaac Lab 找到包以后，要靠第 3 节的 `gym.register` 知道包里有哪个任务、用哪个环境类和哪份配置。第 4 节打开这份配置 `G1VelocityEnvCfg`，看它怎样把场景、命令、动作等八类内容组合起来，以及算法配置为什么单独放。第 5 节把前面的内容整理成一张职责地图，回答“要改什么去哪里”。第 6 节说明 `scripts/` 下训练和策略演示脚本的职责，以及运行结果写到哪里。
 
@@ -232,7 +232,7 @@ isaaclab list_envs --keyword G1Locomotion
 
 注册代码把 `Config` 列指向 `G1VelocityEnvCfg`。Manager-based 环境的全部任务内容都写在这个配置类里，那么它要组织哪些内容？
 
-答案由它的父类 `ManagerBasedRLEnvCfg` 规定。这是 Isaac Lab 官方的配置类，用 `@configclass` 装饰。`configclass` 是 Isaac Lab 的配置类装饰器，用法类似 Python 的 `dataclass`：类里写带默认值的字段，创建实例时得到一份可修改的配置对象，创建后自动调用 `__post_init__` 做补充设置。配置对象只是声明，写下 `rewards = RewardsCfg()` 不会计算任何奖励；环境类拿到配置后，才按各字段创建场景和管理器。
+答案由它的父类 `ManagerBasedRLEnvCfg` 规定。这是 Isaac Lab 官方的配置类，用 `@configclass` 装饰。第 1 章见过的 `@configclass` 用法类似 Python 的 `dataclass`：类里写带默认值的字段，创建实例时得到一份可修改的配置对象，创建后自动调用 `__post_init__` 做补充设置。配置对象只是声明（第 1 章），环境类拿到配置后，才按各字段创建场景和管理器。
 
 `ManagerBasedRLEnvCfg` 规定了下面八个任务内容字段。框架按字段名读取配置，所以名字不能改。`scene` 用来创建场景，其余七个字段各交给一个对应的管理器处理：
 
@@ -307,7 +307,7 @@ class G1VelocityEnvCfg(ManagerBasedRLEnvCfg):
 
 算法配置 `G1PPORunnerCfg` 不在 `G1VelocityEnvCfg` 的字段里，而是单独放在 [agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py)。它声明 RSL-RL 怎样训练：每轮每个环境采样多少步、训练多少轮、多久保存一次检查点、策略网络和价值网络的结构、PPO 的更新参数。
 
-两份配置互不导入：`env_cfg.py` 不引用算法配置，`rsl_rl_ppo_cfg.py` 也不引用环境配置。把它们配成一对的，只有注册代码里的两个字符串入口。这样分开有实际好处：环境配置描述“任务是什么”，同一个任务可以交给不同的强化学习库训练，每个库各登记一个 `<库名>_cfg_entry_point`，环境配置一行不改；反过来，调整网络层数或学习率，也不会改变任务本身。
+两份配置互不导入：`env_cfg.py` 不引用算法配置，`rsl_rl_ppo_cfg.py` 也不引用环境配置。把它们配成一对的，只有注册代码里的两个字符串入口。因此同一个任务可以交给不同的强化学习库训练，每个库各登记一个 `<库名>_cfg_entry_point`，环境配置一行不改；反过来，调整网络层数或学习率，也不会改动环境配置。
 
 两者之间只有一处按名字约定的衔接：算法配置的 `obs_groups = {"actor": ["policy"], "critic": ["critic"]}` 写的是观测配置里的组名。修改观测组名时，要同步修改这里。
 
@@ -379,7 +379,7 @@ exec python "${SCRIPT_DIR}/train.py" \
     "$@"
 ```
 
-脚本做三件事。第一，设置 GPU：没有预先设置 `CUDA_VISIBLE_DEVICES` 时默认用 7 号卡，进程内编号为 `cuda:0`；要换卡，就在命令前写 `CUDA_VISIBLE_DEVICES=6`。第二，设置 `OMNI_KIT_ACCEPT_EULA=yes`，表示接受 NVIDIA 软件许可，这样启动时不会停下来等待确认。第三，用当前环境的 `python` 运行 `train.py`，并带上一组默认选项：RSL-RL、本例任务 ID、4096 个环境、50000 轮、不开查看器。`"$@"` 把你在命令末尾追加的参数接在默认选项之后，同一选项出现两次时以后一次为准，所以追加的参数会覆盖默认值。例如短跑检查流程：
+脚本做三件事。第一，设置 GPU：没有预先设置 `CUDA_VISIBLE_DEVICES` 时默认用 7 号卡，进程内编号为 `cuda:0`；要换卡，就在命令前写 `CUDA_VISIBLE_DEVICES=6`。第二，设置 `OMNI_KIT_ACCEPT_EULA=yes`（接受 NVIDIA 软件许可）。第三，用当前环境的 `python` 运行 `train.py`，并带上一组默认选项：RSL-RL、本例任务 ID、4096 个环境、50000 轮、不开查看器。`"$@"` 把你在命令末尾追加的参数接在默认选项之后，同一选项出现两次时以后一次为准，所以追加的参数会覆盖默认值。例如短跑检查流程：
 
 ```bash
 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke
@@ -396,7 +396,7 @@ if __name__ == "__main__":
 
 官方训练入口 `isaaclab_rl.entrypoints.run_train_cli` 把日志写到当前工作目录下的 `logs/`。`os.chdir` 先把工作目录切到工程根目录 `projects/g1_locomotion/`，于是无论从哪里启动，日志都落在工程里。也因为工作目录变了，`--checkpoint` 要写绝对路径或 `latest`，相对路径会按工程根目录解释。
 
-[play.sh](../../projects/g1_locomotion/scripts/play.sh) 和 [play.py](../../projects/g1_locomotion/scripts/play.py) 结构相同，调用的是官方策略演示入口 `run_play_cli`。策略演示指加载已保存的策略，根据当前观测实时计算动作并运行仿真。`play.sh` 的默认选项是 `--checkpoint latest`（本任务最新的检查点）、`--num_envs 4`、`--viz viser`。
+[play.sh](../../projects/g1_locomotion/scripts/play.sh) 和 [play.py](../../projects/g1_locomotion/scripts/play.py) 结构相同，调用的是官方策略演示入口 `run_play_cli`。`play.sh` 的默认选项是 `--checkpoint latest`（本任务最新的检查点）、`--num_envs 4`、`--viz viser`。
 
 这两对脚本不另建环境、wrapper 或训练循环，环境构造和训练流程全部由官方入口完成。
 
