@@ -416,10 +416,10 @@ if __name__ == "__main__":
 
 ### 6.3 日志目录
 
-训练输出写在工程内的 `logs/rsl_rl/<实验名>/` 下。实验名来自算法配置的 `experiment_name = "g1_velocity"`，每次运行再建一个以启动时间命名的子目录，用 `--run_name` 时把名字接在时间后面；`run_name` 是任意字符串，只用来区分运行。下面以一次 `--run_name smoke` 运行为例，路径和文件名都是本机样例，你的会不同：
+训练输出写在工程内的 `logs/rsl_rl/<实验名>/` 下。实验名来自算法配置的 `experiment_name = "g1_velocity"`，每次运行再建一个以启动时间命名的子目录，用 `--run_name` 时把名字接在时间后面；`run_name` 是任意字符串，只用来区分运行。时间格式为 `年-月-日_时-分-秒`，例如 `2026-11-18_08-00-02`。下面是一次 `--run_name smoke` 运行的目录结构，检查点轮数等文件名随运行而不同：
 
 ```text
-projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-15_11-04-04_smoke/
+projects/g1_locomotion/logs/rsl_rl/g1_velocity/<启动时间>_smoke/
 ├── model_0.pt, model_2.pt          # 检查点：第 N 轮的网络和优化器状态
 ├── params/
 │   ├── env.yaml                    # 本次运行实际使用的环境配置快照
