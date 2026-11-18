@@ -1,194 +1,280 @@
-# 搭建与检查 Isaac Lab 环境：一个进程要找到什么
+# 搭建与检查 Isaac Lab 环境
 
-前一章认识了仿真、任务和学习的分工。要让这套分工真正跑起来，启动训练的那个 Python 进程必须同时找到四样东西：Isaac Sim 提供的仿真运行时、Isaac Lab 框架、RSL-RL 学习库，以及本工作区的 G1 任务包 `g1_locomotion`。它们谁依赖谁？按什么顺序安装？装完又用什么确认？
+要在 Ubuntu 上训练 G1 速度跟踪，需要一个 Python 环境同时装好四层软件：Isaac Sim 负责物理和渲染运行时，Isaac Lab 负责环境与任务框架，PyTorch 和 RSL-RL 负责张量计算与强化学习，`g1_locomotion` 工程提供 G1 的速度任务。本文把它们装进同一个名为 `isaaclab-3.0` 的 Conda 环境，最后用四项检查确认：解释器对、版本对、GPU 能算、Isaac Lab 能找到 G1 任务。
 
-本文先给出组件与版本的总表，看清依赖方向；再沿首次安装的顺序走一遍：创建环境、安装 Isaac Sim、安装 Isaac Lab。随后说明本工作区怎样用 Git 子模块把源码固定在 v3.0.0，以及任务包为什么以可编辑方式、并且带 `--no-deps` 安装。第 5 节回答一个实际会踩到的问题：为什么直接调用环境里的 Python 会缺图形库。第 6 节解释 `pip check` 报告的两处冲突为什么不用修。最后一节用三条检查确认整条链路可用。
+先说明本机的情况。工作区这台服务器的 `isaaclab-3.0` 环境已经装好，安装记录保存在 `~/.isaaclab/install_profile.yaml`。文中的六步安装命令用于在新机器上复现，它们对照 Isaac Lab v3.0.0 的安装器源码、官方安装说明和这份安装记录核对过，但没有在本机重新执行；重装会重新解析整套依赖，可能改动已经固定的版本。第 4 节的检查命令和输出摘录来自本机实际运行。
 
-本机的这套环境已经装好并通过验证；文中的安装命令供你在新机器上复现，不需要在本工作区重复执行。每条命令的来源和含义在首次出现处解释。
+路径是这样的：第 1 节先列出要装出哪些组件、各自版本；第 2 节确认机器满足条件，并弄清驱动、PyTorch 和 Isaac Sim 的版本由谁决定；第 3 节按顺序执行六步安装，每一步说明命令来自哪个工具、选项是什么、装完多了什么；第 4 节逐项检查。所有命令从工作区根目录执行。
 
-## 1. 一个进程要找到哪些东西
+## 1. 要装出什么
 
-先看总表。这些版本是本机实际安装并验证过的组合，后面各节按它展开：
+下表是装完后的环境组成，版本是本机实测值。表中“由哪一步装入”对应第 3 节的步骤编号。
 
-| 组件 | 负责什么 | 本机版本 |
+| 组件 | 负责什么 | 本机版本 | 由哪一步装入 |
+| --- | --- | --- | --- |
+| Ubuntu | 操作系统；Isaac Sim 的 Linux 包要求 GLIBC 2.35 及以上 | 22.04.5 LTS，GLIBC 2.35 | 安装前已有 |
+| NVIDIA 驱动 | 让程序使用 GPU；决定能运行的最高 CUDA 版本 | 580.173.02（支持 CUDA 13.0） | 安装前已有 |
+| Conda 环境 `isaaclab-3.0` | 隔离的 Python 解释器和包目录 | Python 3.12.16 | 第 1、2 步 |
+| Isaac Sim（`isaacsim`） | 物理引擎 PhysX、USD 场景、渲染，以及承载它们的 Omniverse Kit 应用运行时 | 6.2.0.0 | 第 3 步 |
+| Isaac Lab 源码 | 框架源码仓库，固定在官方标签 | v3.0.0（提交 e3f7d9ff） | 第 4 步 |
+| Isaac Lab 核心包 | `isaaclab`、`isaaclab_tasks`、`isaaclab_rl` 等 12 个包，提供环境与任务框架、官方任务和学习库接口 | `isaaclab` 28.0.0，`isaaclab_rl` 1.5.1 等 | 第 5 步 |
+| PyTorch | 张量计算与神经网络；CUDA 13.0 构建 | torch 2.11.0+cu130，torchvision 0.26.0+cu130 | 第 5 步自动安装 |
+| Warp、Newton | GPU 计算内核库，以及 Isaac Lab 3.0 的另一套物理引擎，随核心依赖安装 | warp-lang 1.17.0，newton 1.6.1 | 第 5 步自动安装 |
+| RSL-RL（`rsl-rl-lib`） | PPO 算法与训练循环 | 5.5.1 | 第 5 步 `rl[rsl-rl]` |
+| Viser 与 `isaaclab-visualizers` | 浏览器三维查看器及 Isaac Lab 的查看器接口 | viser 1.1.1，isaaclab-visualizers 2.1.0 | 第 5 步 `visualizer[viser]` |
+| `g1_locomotion` | 本例工程：G1 资产与速度任务 | 0.1.0（可编辑安装） | 第 6 步 |
+
+这张表里有两种“版本”容易混在一起。`isaaclab` 28.0.0 是 Python 包自己的版本号，v3.0.0 是整个 Isaac Lab 仓库的发布标签；说“Isaac Lab 3.0”指的是后者。同样，Isaac Sim 6.2.0.0 是 pip 包版本，也就是官方说的 Isaac Sim 6.2。
+
+## 2. 安装前：机器条件与版本对应
+
+### 2.1 机器要满足什么
+
+Isaac Lab v3.0.0 官方安装说明给出的要求如下，右列是本机情况：
+
+| 项目 | 官方要求 | 本机 |
 | --- | --- | --- |
-| Python 解释器（Conda 环境 `isaaclab-3.0`） | 提供独立的解释器与包环境 | 3.12.16 |
-| Isaac Sim（pip 包 `isaacsim`） | 仿真运行时：PhysX 物理、Kit 应用运行时与渲染 | 6.2.0.0 |
-| Isaac Lab 发行标签 | 框架源码的整体版本 | v3.0.0（提交 `e3f7d9ff`） |
-| `isaaclab` 核心包 | 框架核心：配置体系、资产与环境组织 | 28.0.0 |
-| `isaaclab-physx` | PhysX 后端的资产与仿真适配 | 8.0.0 |
-| `isaaclab-rl` | 与学习库的对接层 | 1.5.1 |
-| PyTorch（`torch`） | 张量计算与策略网络 | 2.11.0+cu130 |
-| TorchVision（`torchvision`） | 视觉相关工具 | 0.26.0+cu130 |
-| RSL-RL（`rsl-rl-lib`） | 强化学习算法实现，本例用其中的 PPO | 5.5.1 |
-| `g1_locomotion` | 本工作区的 G1 速度跟踪任务包 | 0.1.0 |
+| 操作系统 | Ubuntu 22.04 及以上（x86_64）；Isaac Sim 的 Linux 包需要 GLIBC 2.35+ | Ubuntu 22.04.5，GLIBC 2.35 |
+| Python | 3.12 | 3.12.16 |
+| GPU | 支持 CUDA 的 NVIDIA GPU；默认的 CUDA 13 软件栈要求 Turing 或更新架构（计算能力 7.5+）；使用 Isaac Sim 时需要受支持的 RTX GPU | 8 张 RTX 3090（Ampere 架构，24 GB 显存） |
+| NVIDIA 驱动 | Linux 下 580.65.06 及以上 | 580.173.02 |
+| 内存与显存 | 使用 Isaac Sim 的 x86_64 工作站建议至少 32 GB 内存、16 GB 显存；实际需求随任务、并行环境数和相机负载变化 | 376 GB 内存 |
 
-这些组件不是平铺的一堆包，依赖方向决定了安装顺序：Isaac Lab 的子包构建在 Isaac Sim 运行时之上，PyTorch 和 RSL-RL 是学习一侧的依赖，`g1_locomotion` 只依赖 Isaac Lab 的子包、不自带 Isaac Sim。所以必须先有 Python 环境，再装 Isaac Sim，然后装 Isaac Lab，最后装任务包。
+### 2.2 用 `nvidia-smi` 看驱动
 
-还要注意版本的两层含义：Isaac Lab 各子包**分别发布版本号**（`isaaclab` 是 28.0.0，`isaaclab-physx` 是 8.0.0），不能只看某一个子包的数字判断发行标签；整体版本以 Git 标签 v3.0.0 为准。Isaac Sim 的版本也随 Isaac Lab 标签确定，确认方法见第 2.2 节。
+驱动版本和 GPU 状态用 `nvidia-smi` 查看。它是 NVIDIA 驱动自带的命令行工具，不需要激活任何 Python 环境，直接运行即可：
 
-本文记录的安装发生在一台 Linux 服务器上，机器情况如下：
+```bash
+nvidia-smi
+```
 
-| 项目 | 本机情况 |
-| --- | --- |
-| 操作系统 | Ubuntu 22.04.5 LTS（x86_64），内核 5.15 |
-| GLIBC | 2.35 |
-| GPU | 8×NVIDIA GeForce RTX 3090 |
-| 驱动 | 595.99.02（驱动支持 CUDA 13.2） |
+本机输出的第一行信息如下（GPU 列表较长，只摘表头）：
 
-`nvidia-smi` 是 NVIDIA 驱动提供的状态工具，显示物理 GPU 编号、显存、驱动版本和负载。安装前先运行它，确认驱动与 GPU 可见、驱动版本满足要求。它显示的 CUDA 版本是**驱动支持**的版本；PyTorch 实际使用的是自己的 CUDA 构建版本（本机为 13.0），两者可以不同，不必强求一致。
+```text
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
+```
 
-选择 Conda 作安装方式，是因为它提供独立的 Python 解释器和依赖隔离，与系统 Python 互不影响。**Git 克隆只取得源码文件**，不会自动安装任何 Python 包或 Isaac Sim 运行时，所以源码和运行时要分别安装——这正是下一节的内容。
+`Driver Version` 要和 2.1 节的驱动要求比较。`CUDA Version: 13.0` 容易误读，它的意思是“这个驱动最高能运行 CUDA 13.0 编译的程序”，不表示机器上装了 CUDA 13.0 工具包。
 
-## 2. 首次安装：先环境、再 Isaac Sim、后 Isaac Lab
+PyTorch 的 CUDA 版本是另一回事。pip 安装的 PyTorch 自带编译时使用的 CUDA 运行库，版本写在包名后缀里：`torch 2.11.0+cu130` 表示用 CUDA 13.0 构建。它能否运行，取决于驱动支持的 CUDA 版本是否不低于 13.0，与系统里另装的 CUDA 工具包无关；本机 `/usr/local` 下装着 CUDA 12.x 工具包，并不妨碍运行 cu130 构建的 PyTorch。所以安装前只需确认一件事：`nvidia-smi` 报告的 CUDA 版本不低于 13.0。
 
-三个步骤各解决一个问题：先有一个干净的 Python 环境，再往里放进仿真运行时，最后让框架和学习库都指向这个环境。
+`nvidia-smi` 的 GPU 列表还显示每张卡的显存占用和利用率。本机有 8 张卡，运行 GPU 任务前先看一眼负载，选空闲的卡。
 
-### 2.1 创建并激活 Conda 环境
+### 2.3 Isaac Sim 的版本由 Isaac Lab 标签决定
 
-`conda create` 创建新环境，`-n` 指定名称，`python=3.12` 指定解释器版本；`conda activate` 把当前 shell 切换到该环境，此后 `python` 和 `pip` 都指到环境内部：
+先选 Isaac Lab 版本，再按它装 Isaac Sim，顺序不能反过来。Isaac Lab 每个发布标签都固定了配套的 Isaac Sim 和 PyTorch 版本：v3.0.0 支持 Isaac Sim 6.2.0，Isaac Sim 5.1 及更早版本不受支持；GPU 训练栈固定为 PyTorch 2.11.0、torchvision 0.26.0 的 CUDA 13.0 构建。本例用 v3.0.0，因此第 3 步装 `isaacsim==6.2.0.0`，PyTorch 则交给第 5 步的安装器按固定版本安装。
+
+## 3. 六步安装
+
+完整命令如下。它们按依赖顺序排列：先有 Python 环境，再装仿真运行时，然后取得框架源码并安装框架，最后装本例工程。
 
 ```bash
 conda create -n isaaclab-3.0 python=3.12
 conda activate isaaclab-3.0
+pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
+git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
+IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
+python -m pip install --no-deps -e projects/g1_locomotion
 ```
 
-后续所有安装命令都在激活后的环境中执行。解释器路径与包版本留到第 7 节统一检查。
+这条路线对应官方安装说明中的“在 Python 环境中用 pip 安装 Isaac Sim”方式，环境管理选 Conda。官方还提供 uv 自动配置、Docker 等方式；本工作区已有的环境就是按 Conda 路线装的，所以沿用它。下面逐步说明。
 
-### 2.2 安装 Isaac Sim：版本由 Isaac Lab 标签决定
-
-**先确定版本，再安装。** Isaac Sim 的版本必须与 Isaac Lab 版本对应，不能随意选：打开[官方安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html)，页首徽章和安装命令标明了该 Isaac Lab 版本支持的 Isaac Sim 版本。Isaac Lab v3.0.0 对应 **Isaac Sim 6.2.0.0**（官方明确 5.1 及更早版本不支持）。换用其他 Isaac Lab 标签时，按同样方式重新确认，不要沿用本文数字。
-
-用 pip 安装，并添加 NVIDIA 的包索引获取相关依赖：
+### 第 1 步：创建 Conda 环境
 
 ```bash
-python -m pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
+conda create -n isaaclab-3.0 python=3.12
 ```
 
-`[all,extscache]` 是安装选项：`all` 选择完整功能依赖，`extscache` 额外安装扩展缓存。`--extra-index-url` 让 pip 同时到 NVIDIA 的包索引查找驱动 Isaac Sim 所需的包。采用 pip 方式后，不需要再下载独立的 Isaac Sim 安装包或建立 `_isaac_sim` 链接。
+`conda` 来自 Miniconda 或 Anaconda，要先装好其中之一。`create` 新建一个独立环境，环境里有自己的 Python 解释器和包目录，和系统 Python 互不影响。`-n isaaclab-3.0` 给环境起名，之后的激活命令和本教程所有命令都用这个名字。`python=3.12` 指定解释器版本：Isaac Lab 3.0 要求 Python 3.12，本例工程也声明只接受 3.12（`>=3.12,<3.13`）。
 
-首次启动 Isaac Sim 需要接受 NVIDIA 软件许可。无交互的环境（例如 SSH 脚本）可以设置 `OMNI_KIT_ACCEPT_EULA=yes` 表示接受；本工作区的训练和演示脚本都带了这个设置。
+执行后得到一个空环境，本机位于 `/home/liuhongyuan/miniconda3/envs/isaaclab-3.0`。
 
-### 2.3 安装 Isaac Lab 源码与学习依赖
+### 第 2 步：激活环境
 
-取得 Isaac Lab v3.0.0 源码。可以直接克隆官方仓库并检出标签：
+```bash
+conda activate isaaclab-3.0
+```
+
+激活做两件事：把环境的 `bin/` 目录放到 `PATH` 最前面，使 `python`、`pip` 以及后面装出的 `isaaclab` 命令都指向这个环境；然后执行环境里 `etc/conda/activate.d/` 目录下的激活钩子脚本。之后的每一步，以及以后每次打开新终端运行本教程命令，都要先激活。
+
+> **本机注：激活钩子注入 `.runtime/` 图形库。** 本机环境的 `activate.d/` 里有一个本地钩子 `zz_isaaclab3_runtime.sh`。它把工作区 `.runtime/` 下的 Vulkan 加载器、EGL/OpenGL 分发库和 NVIDIA 用户态图形库加到 `LD_LIBRARY_PATH` 前面，设置 `VK_ICD_FILENAMES`、`VK_DRIVER_FILES`、`__EGL_VENDOR_LIBRARY_FILENAMES` 指向其中的驱动描述文件，并设置 `ISAACLAB_PATH`；退出环境时 `deactivate.d/` 里的同名脚本恢复原值。这是为这台无桌面服务器补充的图形运行库，不是官方安装器生成的，`.runtime/` 也不进 Git。它带来一个使用上的要求：只有经过 `conda activate`，这些路径才会注入；直接用绝对路径调用 `envs/isaaclab-3.0/bin/python` 会跳过钩子，这些变量不会被设置，启动 Isaac Sim 时就找不到这套图形库。新机器按官方流程装好驱动即可，没有这一步，只有遇到 Vulkan 或 EGL 初始化缺库时才需要类似补充。
+
+### 第 3 步：安装 Isaac Sim
+
+```bash
+pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
+```
+
+Isaac Sim 以 pip 包的形式发布在 NVIDIA 自己的软件源上，所以要用 `--extra-index-url https://pypi.nvidia.com` 在默认的 PyPI 之外再加这个源。方括号里是附加组件：`all` 装入 Isaac Sim 的全部组件包，`extscache` 附带一批预先缓存的 Kit 扩展。`==6.2.0.0` 精确固定版本，理由见 2.3 节。整串用双引号括起来，防止 shell 把方括号当成通配符。
+
+为什么要单独装这一步？第 5 步的 Isaac Lab 安装器只有在安装选项里显式写了 `isaacsim` 时才会装 Isaac Sim，本例的选项里没有它，所以按官方 pip 路线先装好。
+
+装完后，环境里有了物理、USD 和渲染运行时，但还没有 Isaac Lab。Isaac Sim 第一次启动时会要求接受 NVIDIA Omniverse 软件许可协议；在脚本或 SSH 这类无法交互确认的场合，运行时设置环境变量 `OMNI_KIT_ACCEPT_EULA=yes`，表示接受这份 NVIDIA 软件许可。官方说明还提醒，首次启动可能要花十分钟以上准备扩展。
+
+### 第 4 步：取得 Isaac Lab 源码
 
 ```bash
 git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
 ```
 
-本工作区用 Git 子模块把源码固定在 `IsaacLab/` 目录（见第 3 节）；源码放在哪个目录由你决定，下文以 `IsaacLab/` 为例。
+`git clone` 把官方仓库复制到当前目录下的 `IsaacLab/`。在工作区根目录执行，源码就落在 `IsaacLab/`，与 `projects/` 并列，后两步的相对路径都依赖这个位置。`--branch v3.0.0` 检出发布标签 v3.0.0，而不是仍在变化的主分支。
 
-进入源码目录，运行官方安装入口 `isaaclab.sh`：
+> **背景：工作区用子模块固定 v3.0.0。** 本工作区的仓库把 `IsaacLab/` 登记为 Git 子模块，记录的是一个确定的提交 e3f7d9ff，也就是标签 v3.0.0。如果新机器是从本工作区仓库开始的，`IsaacLab/` 目录已经登记好，只是内容为空，这时不用 `git clone`，而是在工作区根目录执行 `git submodule update --init --recursive`：它按记录的提交取回源码，结果与上面的 `git clone --branch v3.0.0` 相同。不要加 `--remote`，那会把子模块移到远程分支的最新提交，离开 v3.0.0。第 4 节会检查源码确实停在这个标签上。
 
-```bash
-cd IsaacLab
-./isaaclab.sh -i 'rl[rsl-rl]'
-```
-
-`-i` 是 `--install` 的简写。它把 Isaac Lab 的**全部核心子包**（`isaaclab`、`isaaclab-physx`、`isaaclab-rl`、`isaaclab-tasks` 等十二个）可编辑安装到当前激活的环境，并安装表中 CUDA 13.0 版的 PyTorch 及公共依赖；Isaac Sim 已在上一步装好，不会重装。引号里的 `'rl[rsl-rl]'` 是额外依赖选择器，安装强化学习一侧的 RSL-RL 库。含方括号的选择器要加引号，避免 shell 对方括号做特殊处理；官方帮助也明确给出了这一写法。
-
-`isaaclab.sh` 在 v3.0.0 仍可用，但官方已标记它将在后续版本移除（脚本运行时会打印相应提示），新版官方文档推荐 `uv` 工作流。本文沿用本机实际使用的入口。安装完成后，再固定四个依赖版本：
+### 第 5 步：安装 Isaac Lab 及所需功能
 
 ```bash
-python -m pip install numba==0.64.0 llvmlite==0.46.0 click==8.3.3 huggingface-hub==1.16.1
+IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
 ```
 
-这些版本与本机的已验证组合一致，避免 pip 在后续安装中自行选择不匹配的版本。另外两处 `fsspec` 和 `urllib3` 的版本覆盖放到第 6 节单独解释，因为它们涉及 `pip check` 的冲突提示。
+`isaaclab.sh` 是 Isaac Lab 仓库根目录下的 shell 入口。它先找 Python：Conda 环境已激活时使用 `$CONDA_PREFIX/bin/python`，然后把参数交给 Isaac Lab 自带的命令行程序。v3.0.0 中这个脚本会先打印一条警告，说它已被弃用、将在 3.1 移除，建议改用 `uv run isaaclab`；在本例的 Conda 路线下它仍然可用，看到这条警告不影响安装。
 
-## 3. 子模块：把源码固定在 v3.0.0
+`--install`（短写 `-i`）的值是逗号分隔的安装项，可以用 `IsaacLab/isaaclab.sh --help` 查看完整说明。无论写什么，12 个核心包总会安装；逗号分隔的各项再决定额外装什么：
 
-本工作区的 `IsaacLab/` 不是一份普通拷贝，而是唯一的 Git 子模块，固定在官方标签 v3.0.0 对应的提交 `e3f7d9ff`。子模块的意义是：主仓库记录"此时应使用哪个提交"，克隆主仓库时可以按记录精确还原框架源码，保证教程中的 API 与命令和本地源码一致。
+| 选项及本例取值 | 作用 |
+| --- | --- |
+| `rl[rsl-rl]` | 安装强化学习库的依赖。方括号选择具体的库，可选 `rsl-rl`、`skrl`、`sb3`、`rl-games`；本例只用 RSL-RL。不写方括号时装全部四个 |
+| `visualizer[viser]` | 安装查看器依赖。可选 `kit`、`rerun`、`viser`；本例在 SSH 下用浏览器查看，只装 Viser。Kit 查看器由 Isaac Sim 提供，不需要额外安装 |
+| 不给值（`-i`） | 等于 `all`：核心包，加可选子包 `mimic`、`teleop`，加全部学习库和查看器依赖 |
+| `core` | 只装核心包，不装任何额外功能 |
 
-克隆主仓库后，若 `IsaacLab/` 目录为空，在工作区根目录执行：
+方括号在 bash 里有通配符含义，所以整串要用单引号括起来。
 
-```bash
-git submodule update --init --recursive
-```
+这一步做的事比“装几个包”多。按 v3.0.0 安装器源码，它依次：
 
-注意**不要加 `--remote`**：那会拉取子模块远程分支的最新提交，破坏固定版本。同理，本工作区不擅自升级 Isaac Lab 标签；教程中所有接口和行为都以这份本地源码为准。
+1. 检查系统里有没有 `cmake`；没有就用 `sudo apt-get` 安装 `cmake` 和 `build-essential`，这时会要求输入 sudo 密码。也可以按官方说明，事先手动执行 `sudo apt install cmake build-essential`。
+2. 升级 pip，并把 `setuptools` 限制在 82.0.0 以下。
+3. 安装固定版本的 PyTorch：如果当前的 torch 不是 `2.11.0+cu130`，先卸载已有的 torch、torchvision、torchaudio，再从 `https://download.pytorch.org/whl/cu130` 安装 torch 2.11.0 和 torchvision 0.26.0。这就是第 1 节说 PyTorch“自动安装”的含义，不需要另写一条 PyTorch 安装命令。
+4. 逐个以可编辑方式安装 12 个核心包，然后安装它们共同需要的第三方依赖。
+5. 安装 `rl[rsl-rl]`、`visualizer[viser]` 对应的依赖，并把 Newton 固定到 1.6.1、再确认一次 PyTorch 版本。
 
-## 4. 可编辑安装与 `--no-deps`：任务包怎样进入环境
+装完后环境里多了 Isaac Lab 的全部核心包，以及一个新命令 `isaaclab`。这个命令由 `isaaclab` 包注册，是 Isaac Lab 3.0 的官方命令行入口，第 4 节会用它列出任务。
 
-任务包 `g1_locomotion` 的安装命令是：
+> **背景：可编辑安装。** 普通安装把包的文件复制进环境的 `site-packages`；可编辑安装只在环境里登记源码目录的位置，`import isaaclab` 时直接读取 `IsaacLab/source/isaaclab/` 下的源码。因此修改源码立即生效，不用重装；反过来，移动源码目录后登记的位置就失效了，必须重新安装。第 6 步的工程也采用这种方式。
+
+### 第 6 步：安装本例工程
 
 ```bash
 python -m pip install --no-deps -e projects/g1_locomotion
 ```
 
-两个选项各解决一个问题。
+`python -m pip` 用当前环境的解释器运行 pip，确保包装进 `isaaclab-3.0`，而不是 `PATH` 上别的 pip。`-e` 表示可编辑安装，含义见上一步的背景注。`projects/g1_locomotion` 是工程目录，其中的 `pyproject.toml` 描述包名、版本和依赖。
 
-`-e`（`--editable`）是**可编辑安装**：pip 不把代码复制进环境的 site-packages，只记录一条指向源码目录的引用；`import g1_locomotion` 时直接加载 `projects/g1_locomotion` 里的源码。因此普通的源码修改（改配置、改函数）立即生效，无需重装。两种情况需要重新执行安装：移动了源码目录，或修改了包元数据（例如 `pyproject.toml` 里的入口声明）。第 2.3 节的 `isaaclab.sh -i` 对框架子包用的也是可编辑安装。
+安装后，Python 能导入 `g1_locomotion`，Isaac Lab 也能通过工程在 `pyproject.toml` 中登记的插件入口（entry point，一种让别的程序按约定名称发现本包的元数据）找到它提供的任务，第 4 节的最后一项检查就验证这一点。修改工程里的普通源码不需要重装；移动工程目录或修改 `pyproject.toml` 中的包元数据（例如插件入口）后，要重新执行这条命令。
 
-`--no-deps` 的意思是**只安装本包，不解析它的依赖列表**。这个工程的 `pyproject.toml` 声明了 `isaaclab-dev` 等依赖；如果让 pip 正常解析，它会去检查并可能升级整套 Isaac Lab 与 Isaac Sim 依赖，破坏已经装好并验证过的版本组合。加 `--no-deps` 的前提是依赖已经在环境里——第 2 节的安装保证了这一点。移动目录、改入口声明后重装时同样要带上它。
+> **背景：为什么必须加 `--no-deps`。** 工程的 `pyproject.toml` 把依赖写成 `isaaclab-dev`，即 Isaac Lab 仓库根目录这个项目，并通过 uv 专用的 `[tool.uv.sources]` 指向本地的 `IsaacLab/`。pip 不读取 uv 的这段配置，不加 `--no-deps` 时，它会按包名到软件源里查找 `isaaclab-dev` 并解析整套依赖，可能改动第 3、5 步已经固定好的 Isaac Sim、PyTorch 等版本。这些依赖前面都已装好，`--no-deps` 让 pip 只登记本工程，不碰其他包。
 
-## 5. 激活钩子与 `.runtime/`：为什么不能直接调用环境里的 Python
+## 4. 检查环境
 
-一个实际会踩到的问题：`conda activate isaaclab-3.0` 之后一切正常；但如果跳过激活，直接运行 `/home/用户名/miniconda3/envs/isaaclab-3.0/bin/python` 启动仿真，进程会找不到 Vulkan、EGL 等图形库而启动失败。环境里明明装了 Isaac Sim，为什么还缺库？
+装完要确认四件事：用的是哪个解释器，关键包版本是否与第 1 节一致，PyTorch 能否在 GPU 上计算，Isaac Lab 能否找到 G1 任务。这四项都不启动仿真，所以合格只说明环境装对了，不能证明 Isaac Sim 能创建场景、推进物理或渲染画面。
 
-因为 Isaac Sim 的渲染路径需要 Vulkan、EGL 图形库和与驱动匹配的 NVIDIA 驱动库，而 pip 装进 Conda 环境的 Isaac Sim 包不包含这些库。本工作区把它们放在工作区的 `.runtime/` 目录下：`ubuntu22/` 是 Ubuntu 22.04 的系统图形库副本，`nvidia-595.99.02/` 是与本机驱动匹配的 NVIDIA 驱动库和 Vulkan/EGL 描述文件。进程要找到它们，靠的是几个环境变量；设置这些变量的，是激活时自动执行的**钩子脚本**。
+先激活环境：
 
-Conda 激活环境时会执行 `envs/isaaclab-3.0/etc/conda/activate.d/` 目录下的脚本。本机的钩子（`zz_isaaclab3_runtime.sh`，路径为本机样例）导出以下变量：
+```bash
+conda activate isaaclab-3.0
+```
 
-| 变量 | 指向 | 作用 |
-| --- | --- | --- |
-| `LD_LIBRARY_PATH` | `.runtime/ubuntu22/...` 与 `.runtime/nvidia-595.99.02/lib` 两个目录 | 动态库搜索路径，进程据此找到图形与驱动库 |
-| `VK_ICD_FILENAMES`、`VK_DRIVER_FILES` | `.runtime/nvidia-595.99.02/nvidia_icd.json` | Vulkan 加载哪份驱动描述 |
-| `__EGL_VENDOR_LIBRARY_FILENAMES` | `.runtime/nvidia-595.99.02/10_nvidia.json` | EGL 选择哪个厂商实现 |
-| `ISAACLAB_PATH` | 工作区 `IsaacLab/` 目录 | Isaac Lab 源码位置 |
+### 4.1 解释器与 Python 版本
 
-脚本开头用 `_ISAACLAB3_RUNTIME_ACTIVE` 变量做守卫：已设置就跳过，避免重复激活时把路径叠加多份。`.runtime/` 目录为本机所有、不入 Git，其余机器需要按各自系统与驱动版本准备对应内容。
+`which` 是 shell 自带的命令，打印某个命令实际对应的文件路径；`python --version` 打印解释器版本：
 
-这就是本套教程所有命令都从 `conda activate isaaclab-3.0` 开始的原因：激活不只切换解释器，还把图形库路径接进进程。
+```bash
+which python
+python --version
+```
 
-## 6. `pip check` 的两处"冲突"是有意覆盖
+本机输出：
 
-`pip check` 是 pip 自带的一致性检查，逐条比对已装包声明的版本约束。在本环境运行，会稳定输出两条：
+```text
+/home/liuhongyuan/miniconda3/envs/isaaclab-3.0/bin/python
+Python 3.12.16
+```
+
+应看到路径位于 `envs/isaaclab-3.0/` 下，版本为 3.12。这证明环境已激活，后面的 `python` 和 `pip` 都作用于这个环境。如果路径是 `/usr/bin/python` 或别的环境，说明没有激活，后续检查都没有意义。它不证明包装得对，那是下一项的事。
+
+### 4.2 关键包版本与源码标签
+
+`python -m pip list` 列出环境中所有已安装的包，`grep -iE` 按正则表达式筛出关心的几项：
+
+```bash
+python -m pip list | grep -iE "^(isaacsim|isaaclab|isaaclab-visualizers|rsl-rl-lib|torch|viser|g1_locomotion) "
+```
+
+本机输出：
+
+```text
+g1_locomotion                   0.1.0                   /mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/projects/g1_locomotion
+isaaclab                        28.0.0                  /mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/IsaacLab/source/isaaclab
+isaaclab-visualizers            2.1.0                   /mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/IsaacLab/source/isaaclab_visualizers
+isaacsim                        6.2.0.0
+rsl-rl-lib                      5.5.1
+torch                           2.11.0+cu130
+viser                           1.1.1
+```
+
+逐项对照第 1 节的版本表。第三列只在可编辑安装的包上出现，显示登记的源码目录：`isaaclab` 指向工作区的 `IsaacLab/source/isaaclab`，`g1_locomotion` 指向 `projects/g1_locomotion`，说明它们读取的就是工作区里的源码。`torch` 的后缀必须是 `+cu130`；如果是没有后缀的版本或别的 CUDA 后缀，说明 PyTorch 被其他安装覆盖了。
+
+包版本对，不等于源码在 v3.0.0。`git -C IsaacLab` 让 git 在 `IsaacLab/` 目录里执行，`describe --tags` 打印当前提交对应的标签：
+
+```bash
+git -C IsaacLab describe --tags
+```
+
+本机输出 `v3.0.0`。如果输出带有 `-数字-g哈希` 之类的后缀，说明源码已经离开标签提交。
+
+最后用 `python -m pip check` 检查已装包之间的依赖声明是否互相满足：
+
+```bash
+python -m pip check
+```
+
+本机输出两行冲突：
 
 ```text
 isaacsim-core 6.2.0.0 has requirement fsspec==2026.2.0, but you have fsspec 2026.9.0.
 isaacsim-kernel 6.2.0.0 has requirement urllib3==2.7.0, but you have urllib3 2.8.0.
 ```
 
-即 Isaac Sim 要求 `fsspec==2026.2.0`、`urllib3==2.7.0`，环境里实际是 `fsspec 2026.9.0` 和 `urllib3 2.8.0`。这不是装错了：Isaac Lab 官方的依赖声明对这两个包做了**有意覆盖**，要求高于 Isaac Sim 固定的版本；本机的实际版本也落在官方覆盖声明的范围内。这套版本组合已通过安装时的验证（物理冒烟测试与短训练）。
+> **背景：这两行冲突是有意的，不要“修复”。** Isaac Sim 6.2 的两个子包把 `fsspec` 和 `urllib3` 钉在旧版本上，而 Isaac Lab v3.0.0 在依赖声明里有意覆盖了它们：PyTorch 2.11 要求 `fsspec>=2026.6.0`，`urllib3` 的旧版本存在安全漏洞，所以要求 `>=2.8.0`。`pip check` 只比对声明，不知道这层覆盖，于是报冲突。按提示降级反而会破坏 PyTorch 的要求或引回漏洞。除这两行以外的冲突才需要追查。
 
-所以看到这两条提示不需要"修复"：不要为了消除它们重新解析或降级依赖，那会改变已验证的组合，引入的风险远大于提示本身。除此之外若 `pip check` 还报出其他冲突，才值得排查。
+### 4.3 CUDA 计算
 
-## 7. 装好了吗：三项检查
-
-安装完成后，从工作区根目录激活环境，用三条命令确认进程能找到全部四类组件。以下同时给出本机的实际输出要点，供对照。
-
-**一、确认解释器。** `python -c` 执行引号内的 Python 语句；这里打印解释器路径和版本：
+这一项确认 PyTorch 能真正在 GPU 上执行计算。先运行 `nvidia-smi` 看负载，本例选空闲的 7 号卡：
 
 ```bash
-conda activate isaaclab-3.0
-python -c "import sys; print(sys.executable); print(sys.version)"
+nvidia-smi
+CUDA_VISIBLE_DEVICES=7 python -c "
+import torch
+print(torch.__version__, torch.version.cuda, torch.cuda.is_available())
+print(torch.cuda.device_count(), torch.cuda.get_device_name(0))
+x = torch.ones(1000, 1000, device='cuda:0')
+print((x @ x).sum().item())
+"
 ```
+
+`CUDA_VISIBLE_DEVICES=7` 是写在命令前的环境变量，只对这一条命令生效。CUDA 读取它后，进程只能看到物理上的 7 号 GPU，并在进程内把它编号为 `cuda:0`，所以代码里写 `cuda:0`。`python -c` 直接执行引号里的几行代码：打印 PyTorch 版本、它构建时的 CUDA 版本、CUDA 是否可用，然后打印可见的 GPU 数和名称，最后在 GPU 上创建 1000×1000 的全 1 矩阵，自乘后求和。
 
 本机输出：
 
 ```text
-/home/用户名/miniconda3/envs/isaaclab-3.0/bin/python
-3.12.16 ...
+2.11.0+cu130 13.0 True
+1 NVIDIA GeForce RTX 3090
+1000000000.0
 ```
 
-路径在 `envs/isaaclab-3.0/bin/` 下，说明 `python` 确实指向 Conda 环境内部，而不是系统解释器；版本与第 1 节表格一致。
+逐行看：`13.0` 是 PyTorch 构建用的 CUDA 版本，不高于驱动支持的 13.0，`True` 表示驱动和 PyTorch 配合正常；可见 GPU 只有 1 张，说明 `CUDA_VISIBLE_DEVICES` 生效。最后一行可以手算：全 1 矩阵自乘，每个元素都是 1000 个 1×1 之和，等于 1000；100 万个元素再求和，得到 10⁹。结果完全吻合，说明计算真的在 GPU 上完成且结果正确。
 
-**二、确认包安装位置。** `python -m pip show` 打印已装包的版本与位置信息：
+这项检查只覆盖 PyTorch 的 CUDA 计算，不涉及 PhysX 物理和 Vulkan 渲染，它们由 Isaac Sim 在仿真启动时初始化。
 
-```bash
-python -m pip show isaacsim isaaclab isaaclab-physx isaaclab-rl torch rsl-rl-lib g1_locomotion
-```
+### 4.4 Isaac Lab 找到 G1 任务
 
-逐项核对三点。第一，各包的 `Version` 与第 1 节表格一致。第二，Isaac Lab 各子包与 `g1_locomotion` 都有 `Editable project location` 一行：`isaaclab` 等指向 `IsaacLab/source/` 下的对应目录，`g1_locomotion` 指向 `projects/g1_locomotion`——这正是第 4 节可编辑安装留下的记录，import 加载的就是这些源码。第三，`isaacsim`、`torch`、`rsl-rl-lib` 没有 `Editable project location`，它们是普通安装，包内容在 site-packages 中；`Location` 字段是安装元数据的位置，与源码路径是两回事。
-
-**三、确认命令入口能找到任务。** `isaaclab` 是 Isaac Lab 安装后提供的官方命令入口，用于发现任务、训练和策略演示（加载已保存的策略，按当前观测实时计算动作并运行仿真），`--help` 查看全部子命令。`list_envs` 子命令列出当前进程能发现的全部任务，`--keyword` 按名称过滤：
+最后确认工程已经接入 Isaac Lab。用的是第 5 步装出的 `isaaclab` 命令，它的子命令 `list_envs` 列出已注册的任务，`--keyword` 只保留任务 ID 中包含指定字符串的行。可以先用 `isaaclab list_envs --help` 看选项说明。
 
 ```bash
 isaaclab list_envs --keyword G1Locomotion
 ```
 
-本机输出是一张带边框的五列表：
+这个子命令只导入任务包、读取注册信息，不启动 Isaac Sim，本机约 3 秒完成，所以不需要选择 GPU，也不需要 `OMNI_KIT_ACCEPT_EULA`。本机输出：
 
 ```text
 +-----------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -200,20 +286,18 @@ isaaclab list_envs --keyword G1Locomotion
 +--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
 ```
 
-表中唯一的任务行同时确认了两件事：`isaaclab` 命令入口可用；`g1_locomotion` 包已被正确安装并发现，其中的 G1 速度跟踪任务可以按 ID 引用。本节只需确认任务出现在列表中。
+应看到恰好一行，任务 ID 为 `G1Locomotion-Velocity-Flat-G1`。`Config` 列指向 `g1_locomotion` 包里的环境配置类，说明 Isaac Lab 是通过第 6 步登记的工程找到这个任务的；`RL Libraries` 列为 `rsl_rl`，说明任务同时登记了 RSL-RL 的算法配置。如果表格为空，先检查第 6 步是否执行过，以及执行后是否移动了工程目录。
 
-三项都通过，说明一个 Python 进程能找到仿真运行时、框架、学习库和任务包，本章的安装链条完整。至于训练能否在 GPU 上顺利跑起来，要由实际运行任务来回答，不属于安装检查的范围。
+这项检查证明的是“能找到”：任务已注册，配置入口的字符串写对了包和类名。它没有构造环境，因此不能证明配置能实例化、G1 模型能加载，或者物理能运行。
 
-## 8. 完成标准
+四项都合格，环境就搭好了：解释器是 `isaaclab-3.0` 的 Python 3.12，关键包版本与第 1 节一致，PyTorch 能在指定 GPU 上正确计算，Isaac Lab 能按 ID 找到 G1 速度任务。
 
-- 能按依赖方向说明安装顺序：创建并激活环境 → 按 Isaac Lab 标签确定并安装 Isaac Sim → 安装 Isaac Lab 源码与学习依赖 → 安装任务包。
-- 能解释可编辑安装和 `--no-deps` 分别避免什么问题，以及什么情况下需要重装。
-- 能解释为什么必须 `conda activate`，而不是直接调用环境里的解释器路径。
-- 能运行第 7 节的三项检查，并说清每项输出分别证明了什么。
+## 5. 练习
 
-## 9. 官方参考资料
+1. 在你自己的机器上运行 `nvidia-smi`，读出 `Driver Version` 和 `CUDA Version`，判断它能否运行 `torch 2.11.0+cu130`。如果 `CUDA Version` 显示 12.8，但机器上装着 CUDA 13 工具包，结论是什么？为什么？
+2. 不激活环境，在新终端里直接运行 `/home/liuhongyuan/miniconda3/envs/isaaclab-3.0/bin/python -c "import os; print(os.environ.get('VK_ICD_FILENAMES'))"`，再激活后运行 `python -c` 执行同一行代码。两次输出有什么不同？据此说明为什么本机运行前必须先 `conda activate isaaclab-3.0`。
+3. 不实际执行，回答：如果去掉第 6 步的 `--no-deps`，pip 会多做什么？第 1 节表中哪些已固定的版本可能因此改变，用第 4.2 节的哪条命令能发现？
 
-| 官方资料 | 适合查阅的内容 |
-| --- | --- |
-| [Isaac Lab v3.0.0 安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html) | 系统要求、Isaac Sim 版本对应、各安装方式与验证方法 |
-| [Isaac Lab v3.0.0 官方源码](https://github.com/isaac-sim/IsaacLab/tree/v3.0.0) | 本文所用安装入口和依赖配置的版本依据 |
+## 官方参考
+
+- [Isaac Lab v3.0.0 安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html)
