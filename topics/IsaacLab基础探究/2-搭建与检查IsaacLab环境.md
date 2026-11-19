@@ -41,28 +41,31 @@ Isaac Sim 的版本由 Isaac Lab 标签决定，所以先选 Isaac Lab 版本，
 
 ## 3. 六步安装
 
-```bash
-conda create -n isaaclab-3.0 python=3.12
-conda activate isaaclab-3.0
-pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
-git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
-IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
-python -m pip install --no-deps -e projects/g1_locomotion
-```
-
-这对应官方安装说明中“在 Python 环境中用 pip 安装 Isaac Sim”的路线，环境管理用 Conda。官方在这条路线里另列了一条 PyTorch 安装命令，第 5 步的安装器会装固定版本的 PyTorch，所以这里省略。
+下面六步对应官方安装说明中“在 Python 环境中用 pip 安装 Isaac Sim”的路线，环境管理用 Conda。官方在这条路线里另列了一条 PyTorch 安装命令，第 5 步的安装器会装固定版本的 PyTorch，所以这里省略。每一步先给命令，再说明。
 
 ### 第 1 步：创建 Conda 环境
 
-`conda create -n isaaclab-3.0 python=3.12` 新建一个独立环境，`-n` 指定名称，`python=3.12` 指定解释器版本：Isaac Lab 3.0 要求 3.12，本例工程声明只接受 `>=3.12,<3.13`。
+```bash
+conda create -n isaaclab-3.0 python=3.12
+```
+
+`conda create` 新建一个独立环境，`-n` 指定名称，`python=3.12` 指定解释器版本：Isaac Lab 3.0 要求 3.12，本例工程声明只接受 `>=3.12,<3.13`。
 
 ### 第 2 步：激活环境
 
-`conda activate isaaclab-3.0` 把环境的 `bin/` 放到 `PATH` 最前面，并执行 `etc/conda/activate.d/` 下的激活钩子。后续每一步，以及以后每次开新终端运行本教程的命令，都要先激活。
+```bash
+conda activate isaaclab-3.0
+```
+
+激活把环境的 `bin/` 放到 `PATH` 最前面，并执行 `etc/conda/activate.d/` 下的激活钩子。后续每一步，以及以后每次开新终端运行本教程的命令，都要先激活。
 
 > **注：工作区的激活钩子。** 本工作区的 Conda 环境里有一个本地钩子 `zz_isaaclab3_runtime.sh`，把工作区 `.runtime/` 下的 Vulkan、EGL/OpenGL 图形库加到 `LD_LIBRARY_PATH`，并设置 `VK_ICD_FILENAMES` 等变量。它只在 `conda activate` 时生效，直接用绝对路径调用环境里的 `python` 会跳过它，启动 Isaac Sim 就找不到图形库。这是为无桌面服务器补充的本地文件，不是官方安装器生成的；按官方流程装好驱动的机器不需要它。
 
 ### 第 3 步：安装 Isaac Sim
+
+```bash
+pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
+```
 
 Isaac Sim 的 pip 包发布在 NVIDIA 自己的源上，所以用 `--extra-index-url https://pypi.nvidia.com` 在默认 PyPI 之外再加这个源。方括号里是附加组件：`all` 装全部组件包，`extscache` 附带预缓存的 Kit 扩展；`==6.2.0.0` 是 Isaac Lab v3.0.0 配套的版本，见第 2 节。整串用双引号括起来，防止 shell 把方括号当通配符。
 
@@ -72,11 +75,19 @@ Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本�
 
 ### 第 4 步：取得 Isaac Lab 源码
 
+```bash
+git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
+```
+
 `git clone` 把官方仓库复制到当前目录下的 `IsaacLab/`，`--branch v3.0.0` 检出发布标签而不是主分支。在工作区根目录执行，源码落在 `IsaacLab/`，后两步的相对路径依赖这个位置。
 
 > **本工作区：** `IsaacLab/` 已登记为 Git 子模块，固定在提交 e3f7d9ff（即 v3.0.0）。如果你是克隆本工作区仓库得到的代码，不用 `git clone`，在根目录执行 `git submodule update --init --recursive` 即可，结果相同。不要加 `--remote`，它会把子模块移到远程分支的最新提交，离开 v3.0.0。
 
 ### 第 5 步：安装 Isaac Lab 及所需功能
+
+```bash
+IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
+```
 
 `isaaclab.sh` 是仓库根目录下的 shell 入口，Conda 环境已激活时使用 `$CONDA_PREFIX/bin/python`。v3.0.0 中它会先打印一条警告，说自己已弃用、将在 3.1 移除，建议改用 `uv run isaaclab`；在本例的 Conda 路线下仍可用，警告不影响安装。
 
@@ -101,6 +112,10 @@ Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本�
 > **可编辑安装：** 普通安装把包文件复制进 `site-packages`；可编辑安装只登记源码目录，`import isaaclab` 直接读 `IsaacLab/source/isaaclab/` 下的源码。修改源码立即生效，不用重装；移动源码目录后登记失效，必须重装。第 6 步的工程也这样安装。
 
 ### 第 6 步：安装本例工程
+
+```bash
+python -m pip install --no-deps -e projects/g1_locomotion
+```
 
 `python -m pip` 用当前环境的解释器运行 pip，确保装进 `isaaclab-3.0`；`-e` 是可编辑安装。安装后 Python 能导入 `g1_locomotion`，Isaac Lab 也能通过工程 `pyproject.toml` 里登记的插件入口（让别的程序按约定名称发现本包的元数据）找到它提供的任务。修改普通源码不需要重装；移动工程目录或修改 `pyproject.toml` 的包元数据（如插件入口）后，要重新执行这条命令。
 
