@@ -112,7 +112,7 @@
   uv run isaaclab list_envs
   ```
 
-  依据：官方文档把 External 工程标为 recommended，uv 路线也是 recommended；加依赖用 `uv add`（写进 `pyproject.toml`），不会被冲掉。**为什么不臃肿**（已实测）：uv 用硬链接安装，同一文件系统上再建一个含 Isaac Sim 的环境约 15 秒、独占 0.04 GB（环境 25 GB 几乎全和缓存共用）；缓存和工程不在同一文件系统（如 `/tmp`）时退回复制，每个环境 25 GB。生成的工程默认不含 Isaac Sim，把 `isaacsim` 写进依赖后，`uv run` 不再需要 `--extra isaacsim`（漏写 `--extra` 时 uv 会卸掉 86 个包）。
+  依据：官方文档把 External 工程标为 recommended，uv 路线也是 recommended；加依赖用 `uv add`（写进 `pyproject.toml`），不会被冲掉。**为什么不臃肿**（已实测）：uv 用硬链接安装，同一文件系统上再建一个含 Isaac Sim 的环境约 15 秒、独占 0.04 GB（环境 25 GB 几乎全和缓存共用）；缓存和工程不在同一文件系统（如 `/tmp`）时退回复制，每个环境 25 GB。生成的工程默认不含 Isaac Sim，把 `isaacsim` 写进依赖后，`uv run` 不再需要 `--extra isaacsim`（漏写 `--extra` 时，不带该选项的 `uv sync` 会卸掉 86 个包；`uv run` 不会卸，已实测——`uv run` 是非精确同步）。
 - 此前方案及放弃原因：(1) 自写根 `pyproject.toml` 的 uv workspace——读者无法复现；(2) 根目录手动 `uv venv` + `uv sync --active` 官方锁文件——`uv sync` 是精确同步，后装的包会被冲掉，需要 `--inexact` 等说明，读者难懂，且与官方“一工程一环境”不一致。
 - 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`；要安装的软件只列 uv、Isaac Lab 源码、Python、Isaac Sim，其余随安装解析、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写。
 - 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用）、`.runtime/` 图形库和 Conda 激活钩子。

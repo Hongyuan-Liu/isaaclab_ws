@@ -105,7 +105,7 @@ dependencies = [
 ]
 ```
 
-`isaaclab-dev` 就是 Isaac Lab 源码仓库登记的包名，方括号里是它的可选依赖：`rsl-rl` 是 RSL-RL 训练库，`isaacsim` 是 Isaac Sim 6.2.0.0。它们都在 `IsaacLab/pyproject.toml` 里定义。把 `isaacsim` 写进依赖后，以后每次 `uv run` 都不用再补 `--extra isaacsim`；不写的话，漏掉 `--extra` 时 uv 会把 Isaac Sim 从环境里卸掉。
+`isaaclab-dev` 就是 Isaac Lab 源码仓库登记的包名，方括号里是它的可选依赖：`rsl-rl` 是 RSL-RL 训练库，`isaacsim` 是 Isaac Sim 6.2.0.0。它们都在 `IsaacLab/pyproject.toml` 里定义。把 `isaacsim` 写进依赖后，`uv sync` 和 `uv run` 都不用再补 `--extra isaacsim`。如果只把它当可选依赖，每次 `uv sync` 都要带上这个选项，漏写时 `uv sync` 会把 Isaac Sim 从环境里卸掉。
 
 ### 第 5 步：创建环境
 
