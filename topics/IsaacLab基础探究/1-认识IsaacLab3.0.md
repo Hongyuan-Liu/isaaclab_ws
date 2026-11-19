@@ -211,7 +211,7 @@ class ActionsCfg:
 三方分工落到具体软件上，本例的组合如下，版本均为本机实际安装的版本：
 
 - **操作系统与驱动**：Ubuntu 22.04，NVIDIA 驱动 580.173.02（支持 CUDA 13.0），本机 8 张 RTX 3090。
-- **Python 环境**：名为 `isaaclab-3.0` 的 Conda 环境，Python 3.12。
+- **Python 环境**：用 uv 在工作区根目录创建的 `.venv`，Python 3.12。
 - **仿真**：Isaac Sim 6.2，提供 PhysX 物理引擎、USD 场景、渲染及承载它们的 Omniverse Kit 运行时。
 - **任务框架**：Isaac Lab v3.0.0，以源码形式固定在工作区的 `IsaacLab/` 目录。
 - **学习**：PyTorch 2.11（CUDA 13.0 构建）负责网络运算，RSL-RL 5.5.1 提供 PPO 算法和训练循环。
@@ -228,7 +228,7 @@ class ActionsCfg:
 - **四元数顺序改为 (x, y, z, w)。** 2.x 是 (w, x, y, z)。本例 `g1.py` 中根部朝向写作 `rot=(0.0, 0.0, 0.0, 1.0)`，表示不旋转；按 2.x 的习惯读成 w=0 就错了。
 - **训练和策略演示使用统一的命令。** 2.x 要为每个学习库运行各自的脚本；3.0 安装后提供官方命令行工具 `isaaclab`，训练写成 `isaaclab train --rl_library rsl_rl --task <任务 ID>`，策略演示写成 `isaaclab play`，用 `--rl_library` 选择学习库。
 - **查看器独立选择。** 查看器用 `--viz` 单独选择，可选 Kit、Newton、Viser、Rerun，区别见附录 [A1](A1-选择查看器与录制方式.md)。
-- **推荐用 uv 管理环境。** 官方文档的例子多写成 `uv run isaaclab ...`；手动管理的环境仍可以用 `isaaclab.sh` 安装。本例沿用已经装好的 Conda 环境，命令直接写 `isaaclab ...`。
+- **推荐用 uv 管理环境。** 官方文档的例子多写成 `uv run isaaclab ...`，`isaaclab.sh` 安装器已被标为 legacy。本例用 uv 在工作区根目录创建 `.venv`，命令都写成 `uv run isaaclab ...`。
 
 ## 7. 物理与显示的分工
 
