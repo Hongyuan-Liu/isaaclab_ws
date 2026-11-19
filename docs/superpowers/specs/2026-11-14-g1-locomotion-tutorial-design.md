@@ -107,7 +107,7 @@
 
 **第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`）
 - 核心问题：怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境，怎样确认它能用？
-- 只讲源码环境 `IsaacLab/.venv`，**不讲外部工程**，不依赖本仓库的 `projects/`。结尾只用一句话交代：开发自己的任务时，工程会有自己的环境。
+- 只讲源码环境 `IsaacLab/.venv`，**不讲外部工程**，不依赖本仓库的 `projects/`。结尾第 6 节用一小段说明这个环境的用途：运行官方任务、学官方命令；自己的任务放在 `IsaacLab/` 之外的独立工程里，有自己的环境，`IsaacLab/` 保持官方原样（不点名后续章节）。
 - 内容：服务器配置与 `nvidia-smi`；要安装的软件与 Isaac Sim 版本的来源；安装四步（装 uv；`git clone --branch v3.0.0`；在 `IsaacLab/` 里 `uv sync --locked --extra all --extra isaacsim --extra video`，讲清默认依赖与可选依赖、`all` 不含 `isaacsim` 和 `video`、为何不用 `--all-extras`、`--locked` 的作用；激活或 `uv run` 两种运行方式，环境只建一次）；三层检查（`uv pip list | grep isaacsim`，有桌面时 `isaacsim`；`isaaclab list_envs` 139 项；`Isaac-Cartpole` 3 轮短训练）；补装依赖（补 Isaac Lab 可选功能要写全组合，否则 `uv sync` 会卸掉；第三方包临时用 `uv pip install`，`uv sync` 会卸，`--inexact` 保留；不要在 `IsaacLab/` 里 `uv add`）。
 - 已实测：在已有基础环境上补装全集用 4 分 19 秒，`.venv` 29 GB；RSL-RL 与 skrl 的 Cartpole 短训练、`--viz viser`、moviepy 导入都正常；`uv pip install` 的包 `uv run` 不动、`uv sync` 会卸、加 `--inexact` 保留；只写 `--extra wandb` 预演会卸 102 个包。没有在干净机器上从头走过首次约 30 分钟的下载；桌面启动 `isaacsim` 与 `--viz kit` 没有验证。
 - 此前方案及放弃原因：(1) 自写根 `pyproject.toml` 的 uv workspace，读者无法复现；(2) 根目录手动 `uv venv` 再 `uv sync --active`，后装的包会被冲掉，要靠 `--inexact` 等说明，读者难懂，也与官方“一个工程一个环境”不一致。

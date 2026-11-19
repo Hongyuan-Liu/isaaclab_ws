@@ -1,6 +1,6 @@
 # 搭建与检查 Isaac Lab 环境
 
-在一台 Ubuntu 服务器上用 uv 搭好 Isaac Lab 的运行环境，检查它能正常工作，再说明开发自己的任务时怎样建工程环境。
+在一台 Ubuntu 服务器上用 uv 搭好 Isaac Lab 的运行环境，检查它能正常工作，并说明以后怎样补装别的依赖。
 
 ## 1. 服务器配置
 
@@ -88,7 +88,7 @@ cd ..
 
 `--locked` 表示严格按 `uv.lock` 里的版本安装：锁文件与 `pyproject.toml` 一致时照常安装；不一致时直接报错，而不是悄悄重算版本、改写 `IsaacLab/uv.lock`。Isaac Lab 固定在 v3.0.0 标签，两者本来就一致，这个选项是一道保险。
 
-第一次安装要下载 PyTorch、Isaac Sim 等，本例用了约 30 分钟，`.venv` 约 29 GB，磁盘空间要留够。这些包都存进 uv 的全局缓存，以后别的环境再装就很快（见第 6 节）。
+第一次安装要下载 PyTorch、Isaac Sim 等，本例用了约 30 分钟，`.venv` 约 29 GB，磁盘空间要留够。这些包都存进 uv 的全局缓存（默认在 `~/.cache/uv`），以后再建别的环境时直接从缓存安装，不用重新下载。
 
 ### 第 4 步：运行命令
 
@@ -161,7 +161,7 @@ isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --num_envs 32 --max_ite
 | `--max_iterations 3` | 只训练 3 轮 |
 | `--viz none` | 不开查看器，适合没有桌面的服务器 |
 
-本例启动加训练约 80 秒（第一次运行因要下载扩展会更久）。命令退出码为 0，并且屏幕上依次打印 `Learning iteration 0/3`、`1/3`、`2/3`，最后出现 `Training time`，说明从启动仿真、构造环境、采样到策略更新的整条链路都能运行。训练只有 3 轮，奖励数值没有意义，不用看。
+本例启动加训练约 40 到 80 秒（第一次运行因要下载扩展会更久）。命令退出码为 0，并且屏幕上依次打印 `Learning iteration 0/3`、`1/3`、`2/3`，最后出现 `Training time`，说明从启动仿真、构造环境、采样到策略更新的整条链路都能运行。训练只有 3 轮，奖励数值没有意义，不用看。
 
 有远程桌面时，把 `--viz none` 换成 `--viz kit`，训练过程中会在 Isaac Sim 窗口里看到 32 个小车摆杆同时在动。
 
@@ -169,7 +169,7 @@ isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --num_envs 32 --max_ite
 
 ## 5. 安装其他依赖
 
-环境建好后，还要装别的东西，分三种情况。
+环境建好后，还要装别的东西，分两种情况。
 
 **Isaac Lab 列出的其他可选功能。** 在 `IsaacLab/` 里重新执行 `uv sync`，在原来的组合后面加上新的 `--extra`。例如要用 Weights & Biases 记录实验：
 
@@ -198,65 +198,11 @@ uv pip install 包名
 
 它只把包装进当前环境，不写进任何文件。之后 `uv run` 不会动它，但下一次执行 `uv sync` 时它会被当成多余的包卸掉；不想被卸，就给 `uv sync` 加上 `--inexact`。另外，不要在 `IsaacLab/` 里用 `uv add`：它会改写官方的 `pyproject.toml` 和 `uv.lock`，让 Isaac Lab 源码目录出现改动。
 
-**长期要用的包。** 放进自己的外部工程，用 `uv add` 写进工程的 `pyproject.toml`，见下一节。这样依赖有文件记录，重建环境时会自动装回来。
+## 6. 这个环境的用途
 
-## 6. 开发自己的任务：外部工程
-
-上面的环境只能运行官方自带的任务。要写自己的任务、奖励和资产，就要有自己的工程。官方推荐把它做成**外部工程**：放在 `IsaacLab/` 之外，是一个独立的 uv 工程，有自己的 `pyproject.toml`、`uv.lock` 和 `.venv`，**每个工程一个环境**。官方生成器把这种工程标为 “External (recommended)”。
-
-工程用 Isaac Lab 自带的生成器 `isaaclab --new` 创建。在工作区根目录、已激活环境的终端里：
-
-```bash
-isaaclab --new --non_interactive --project_path . --name my_project --author "你的名字"
-cd my_project
-```
-
-| 选项 | 含义 |
-| --- | --- |
-| `--non_interactive` | 不进入交互提问，用命令行参数生成；不带它时生成器逐项提问 |
-| `--project_path .` | 工程的父目录，这里是工作区根目录；不要放进 `IsaacLab/` 里 |
-| `--name my_project` | 工程名，必须是合法的 Python 包名 |
-| `--author` | 作者，写入 `pyproject.toml` 和许可证 |
-
-没有写出的选项取默认值：Cartpole 示例、Manager-based 单智能体工作流、RSL-RL 和 PPO。生成的工程里有一个能直接运行的示例任务，任务 ID 是 `MyProject-Balance-Cartpole`。生成器的全部选项见文末链接。
-
-工程目录里有三样东西：
-
-| 文件或目录 | 作用 |
-| --- | --- |
-| `pyproject.toml` | 声明这个工程要什么：依赖哪些包、怎样找到 Isaac Lab 源码（用相对路径指向 `IsaacLab/`，可编辑方式）、任务怎样注册 |
-| `uv.lock` | 把每个包的确切版本锁定下来（第一次 `uv sync` 时生成） |
-| `.venv/` | 这个工程自己的虚拟环境 |
-
-生成的工程默认只依赖 Isaac Lab 和 RSL-RL，不装 Isaac Sim（默认走 Newton 物理后端）。本教程用 Isaac Sim 的 PhysX 引擎，所以打开 `pyproject.toml`，把 `dependencies` 里的 Isaac Lab 一行改成：
-
-```toml
-dependencies = [
-    "isaaclab-dev[rsl-rl,isaacsim]",
-]
-```
-
-`isaaclab-dev` 是 Isaac Lab 源码仓库登记的包名，方括号里是它的可选依赖，含义同第 3 步的 `--extra`（`rsl-rl` 本来就是默认依赖，模板显式写上而已）。把 `isaacsim` 写进依赖后，`uv sync` 和 `uv run` 都不用再补 `--extra isaacsim`；如果只把它当可选依赖，每次 `uv sync` 都要带上这个选项，漏写时 `uv sync` 会把 Isaac Sim 从环境里卸掉。然后在工程目录里创建环境并运行：
-
-```bash
-uv sync
-uv run isaaclab list_envs
-```
-
-`uv sync` 创建工程自己的 `.venv`，把工程、`IsaacLab/` 源码和全部依赖装进去，并写出 `uv.lock`。`list_envs` 能看到 `MyProject-Balance-Cartpole` 这一行；在工程目录里执行时，表里只列出本工程的任务。需要新的 Python 包时，在工程目录里：
-
-```bash
-uv add 包名
-```
-
-它把包写进 `pyproject.toml` 的 `dependencies`，更新 `uv.lock`，并装进工程环境；去掉用 `uv remove 包名`。要 Isaac Lab 的其他可选功能，就把名字加进方括号，例如 `"isaaclab-dev[rsl-rl,isaacsim,viser,video]"`，再执行 `uv sync`。依赖都写在文件里，换一台机器 `uv sync` 一次就能装回同样的环境。
-
-**会不会很占磁盘？** 不会。uv 把包缓存在全局目录（默认 `~/.cache/uv`），安装时用硬链接而不是复制。本例在同一块磁盘上给工程建一个带 Isaac Sim 的环境，只用了十几秒，环境独占的磁盘约 0.04 GB，环境里约 25 GB 的文件和缓存共用同一份数据。**前提是缓存和工程在同一个文件系统上**，否则 uv 退回成复制，每个环境都是完整的 25 GB。
-
-后面第 3 章起使用的 `g1_locomotion` 就是这样一个外部工程，第 3 章会给它建环境。
+这个环境装的是 Isaac Lab 源码和它的依赖，用来运行 Isaac Lab 自带的官方任务、学习官方命令。开发自己的任务时，任务代码放在 `IsaacLab/` 之外的独立工程里，那个工程会有自己的环境，长期要用的第三方包也写进那个工程自己的依赖文件；`IsaacLab/` 本身保持官方原样，不往里写自己的代码，也不改它的依赖文件。
 
 ## 官方参考
 
 - [Isaac Lab v3.0.0 安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html)：官方对操作系统、GPU、驱动、内存等的要求
-- [Isaac Lab 工程生成器说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/developer-tools/template_generator.html)：`isaaclab --new` 的全部选项
 - [uv 官方文档](https://docs.astral.sh/uv/)
