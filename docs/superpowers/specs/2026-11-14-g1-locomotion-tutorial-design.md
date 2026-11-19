@@ -98,25 +98,21 @@
 
 **第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`，新写）
 - 核心问题：怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境？（与 README 一致）
-- 本章只讲通用的环境搭建，**不依赖本仓库的 `projects/`，也不安装 `g1_locomotion`**；读者要能只凭本章在自己的目录里搭出环境（用户要求）。主线（官方推荐，用户提出“像官方那样一个工程一个环境”后确认）：用 `isaaclab --new` 生成官方 External 工程，工程自己有 `pyproject.toml`、`uv.lock` 和 `.venv`；把 `isaacsim` 写进工程依赖后 `uv sync`，用 `uv run` 运行：
-
+- 本章只讲通用的环境搭建，**不依赖本仓库的 `projects/`，也不安装 `g1_locomotion`**；读者要能只凭本章在自己的目录里搭出环境（用户要求）。结构分两层（用户一步步追问后确定：先装源码环境，自己的工程是之后的事）：
+  1. **源码环境**（运行官方任务、做环境检查）：`git clone` 后在 `IsaacLab/` 里 `uv sync --locked --extra isaacsim --extra rsl-rl`，建 `IsaacLab/.venv`；激活后直接 `isaaclab …`，或在 `IsaacLab/` 里 `uv run`（环境只建一次，`uv run` 只检查，第二次约 0.09 秒）。从工作区根目录运行，日志落在根目录 `logs/`，不弄脏 `IsaacLab/`。
+  2. **外部工程**（开发自己的任务，官方 “External (recommended)”）：已激活环境时 `isaaclab --new --non_interactive --project_path . --name my_project --author …`，把依赖改成 `"isaaclab-dev[rsl-rl,isaacsim]"`，在工程里 `uv sync`、`uv run`，加依赖用 `uv add`。每个工程一个 `.venv` 和 `uv.lock`。
   ```bash
   curl -LsSf https://astral.sh/uv/install.sh | sh
   mkdir isaaclab_ws && cd isaaclab_ws
   git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
-  cd IsaacLab
-  uv run --locked isaaclab --new --non_interactive --project_path .. --name my_project --author "你的名字"
-  cd ../my_project
-  # 把 pyproject.toml 里的依赖改成 "isaaclab-dev[rsl-rl,isaacsim]"
-  uv sync
-  uv run isaaclab list_envs
+  cd IsaacLab && uv sync --locked --extra isaacsim --extra rsl-rl && cd ..
+  source IsaacLab/.venv/bin/activate
   ```
-
-  依据：官方文档把 External 工程标为 recommended，uv 路线也是 recommended；加依赖用 `uv add`（写进 `pyproject.toml`），不会被冲掉。**为什么不臃肿**（已实测）：uv 用硬链接安装，同一文件系统上再建一个含 Isaac Sim 的环境约 15 秒、独占 0.04 GB（环境 25 GB 几乎全和缓存共用）；缓存和工程不在同一文件系统（如 `/tmp`）时退回复制，每个环境 25 GB。生成的工程默认不含 Isaac Sim，把 `isaacsim` 写进依赖后，`uv run` 不再需要 `--extra isaacsim`（漏写 `--extra` 时，不带该选项的 `uv sync` 会卸掉 86 个包；`uv run` 不会卸，已实测——`uv run` 是非精确同步）。
+  **为什么不臃肿**（已实测）：uv 用硬链接安装，同一文件系统上再建一个含 Isaac Sim 的环境约 15 秒、独占 0.04 GB；缓存和工程不在同一文件系统（如 `/tmp`）时退回复制，每个环境 25 GB。`uv run` 是非精确同步，漏写 `--extra` 不会卸 Isaac Sim；不带该选项的 `uv sync` 会卸 86 个包，所以工程里把 `isaacsim` 直接写进 `dependencies`。
 - 此前方案及放弃原因：(1) 自写根 `pyproject.toml` 的 uv workspace——读者无法复现；(2) 根目录手动 `uv venv` + `uv sync --active` 官方锁文件——`uv sync` 是精确同步，后装的包会被冲掉，需要 `--inexact` 等说明，读者难懂，且与官方“一工程一环境”不一致。
 - 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`；要安装的软件只列 uv、Isaac Lab 源码、Python、Isaac Sim，其余随安装解析、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写。
 - 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用）、`.runtime/` 图形库和 Conda 激活钩子。
-- 检查（三层）：`uv pip list | grep isaacsim`（有远程桌面时可再 `uv run isaacsim`）；`uv run isaaclab list_envs`；用生成的示例任务做 3 轮短训练（`--rl_library rsl_rl --viz none`）。桌面启动 `isaacsim` 与 `--viz kit` 没有在无桌面的服务器上验证。
+- 检查（三层，在源码环境里）：`uv pip list | grep isaacsim`（有远程桌面时可再 `isaacsim`）；`isaaclab list_envs`（139 项）；`Isaac-Cartpole` 3 轮短训练（`--rl_library rsl_rl --viz none`）。桌面启动 `isaacsim` 与 `--viz kit` 没有在无桌面的服务器上验证。
 - 验证边界：生成、`uv sync`、`list_envs`、Cartpole 短训练、`uv add` 后环境不变等都已在本机实跑（见上）；没有在干净机器上从头走过一遍首次约 30 分钟的下载。
 
 **第 3 章 使用官方命令并认识任务工作流**（新写）
