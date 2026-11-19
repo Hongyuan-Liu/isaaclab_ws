@@ -37,7 +37,7 @@ Isaac Lab v3.0.0 决定了它依赖的其余软件版本，所以只需要选三
 | Isaac Lab 核心包、PyTorch、Warp、Newton、RSL-RL、Viser 等 | 跟随 Isaac Lab | 环境与任务框架、官方任务；张量计算（CUDA 13.0 构建的 PyTorch）；GPU 内核库与另一套物理引擎；PPO 训练；浏览器查看器 | 第 5 步自动安装 |
 | `g1_locomotion` | 0.1.0 | 本例工程：G1 资产与速度任务 | 第 6 步 |
 
-Isaac Sim 的版本由 Isaac Lab 标签决定，所以先选 Isaac Lab 版本，再按它装 Isaac Sim。这个对应关系有两处可查：官方安装说明中 Isaac Sim 一项写明 v3.0.0 对应 Isaac Sim 6.2；Isaac Lab 源码根目录的 `pyproject.toml` 里，`isaacsim` 可选依赖固定为 `isaacsim[all,extscache]==6.2.0.0`，也就是第 3 步命令里的那一串。换其他 Isaac Lab 版本时，到对应标签的这两处查配套的 Isaac Sim 版本。要区分两种版本号：`isaaclab` 包的版本（如 28.0.0）是 Python 包自己的版本号，v3.0.0 是整个仓库的发布标签，说“Isaac Lab 3.0”指后者；`isaacsim` 6.2.0.0 是 pip 包版本，即官方所说的 Isaac Sim 6.2。官方对系统、GPU、驱动、内存的要求见文末的安装说明。
+Isaac Sim 的版本由 Isaac Lab 标签决定，所以先选 Isaac Lab 版本，再按它装 Isaac Sim。这个对应关系有两处可查：官方安装说明中 Isaac Sim 一项写明 v3.0.0 对应 Isaac Sim 6.2；Isaac Lab 源码根目录的 `pyproject.toml` 里，`isaacsim` 可选依赖固定为 `isaacsim[all,extscache]==6.2.0.0`，也就是第 3 步命令里的那一串。换其他 Isaac Lab 版本时，到对应标签的这两处查配套的 Isaac Sim 版本。官方对系统、GPU、驱动、内存的要求见文末的安装说明。
 
 ## 3. 六步安装
 
@@ -148,7 +148,7 @@ torch                           2.11.0+cu130
 viser                           1.1.1
 ```
 
-`isaacsim` 应为 6.2.0.0，`torch` 的后缀必须是 `+cu130`，否则说明 PyTorch 被别的安装覆盖了；其余版本由 Isaac Lab 决定，不用逐项核对。第三列只出现在可编辑安装的包上，显示登记的源码目录，说明读取的是工作区里的源码。
+`isaacsim` 应为 6.2.0.0（Isaac Sim 6.2）；`isaaclab` 的 28.0.0 是这个 Python 包自己的版本号，不是 Isaac Lab 3.0 的版本，后者指仓库标签 v3.0.0；`torch` 的后缀必须是 `+cu130`，否则说明 PyTorch 被别的安装覆盖了；其余版本由 Isaac Lab 决定，不用逐项核对。第三列只出现在可编辑安装的包上，显示登记的源码目录，说明读取的是工作区里的源码。
 
 包版本对，不等于源码在 v3.0.0，再查源码标签：
 
