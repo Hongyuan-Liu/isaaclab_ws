@@ -2,8 +2,6 @@
 
 在一台 Ubuntu 服务器上创建 Conda 环境，依次装好 Isaac Sim、Isaac Lab 和本例工程，再用四项检查确认环境可用。命令都从工作区根目录执行。
 
-这台服务器上的 `isaaclab-3.0` 已经装好，记录在 `~/.isaaclab/install_profile.yaml`。六步安装命令按 v3.0.0 安装器源码和官方安装说明核对，没有在这台机器上重新执行（重装会重新解析依赖，可能改动已固定的版本）；第 4 节的检查命令和输出来自实际运行。
-
 ## 1. 服务器配置
 
 | 项目 | 配置 |
@@ -25,7 +23,7 @@ nvidia-smi
 | NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
 ```
 
-`CUDA Version: 13.0` 表示这个驱动最高能运行 CUDA 13.0 编译的程序，不表示装了 CUDA 13.0 工具包。pip 版 PyTorch 自带 CUDA 运行库，本例的 `torch 2.11.0+cu130` 是 CUDA 13.0 构建，只看驱动支持的 CUDA 版本，与系统里另装的 CUDA 工具包无关（这台服务器 `/usr/local` 下是 CUDA 12.x，不影响）。GPU 列表还显示各卡的显存占用，运行 GPU 任务前先看负载，选空闲的卡。
+`CUDA Version: 13.0` 表示这个驱动最高能运行 CUDA 13.0 编译的程序，不表示装了 CUDA 13.0 工具包。pip 版 PyTorch 自带 CUDA 运行库，本例的 `torch 2.11.0+cu130` 是 CUDA 13.0 构建，只看驱动支持的 CUDA 版本，与系统里另装的 CUDA 工具包无关（本例服务器 `/usr/local` 下是 CUDA 12.x，不影响）。GPU 列表还显示各卡的显存占用，运行 GPU 任务前先看负载，选空闲的卡。
 
 ## 2. 要安装的软件和版本
 
@@ -60,13 +58,13 @@ python -m pip install --no-deps -e projects/g1_locomotion
 
 ### 第 1 步：创建 Conda 环境
 
-`conda create -n isaaclab-3.0 python=3.12` 新建一个独立环境，`-n` 指定名称，`python=3.12` 指定解释器版本：Isaac Lab 3.0 要求 3.12，本例工程声明只接受 `>=3.12,<3.13`。本机的环境位于 `/home/liuhongyuan/miniconda3/envs/isaaclab-3.0`。
+`conda create -n isaaclab-3.0 python=3.12` 新建一个独立环境，`-n` 指定名称，`python=3.12` 指定解释器版本：Isaac Lab 3.0 要求 3.12，本例工程声明只接受 `>=3.12,<3.13`。
 
 ### 第 2 步：激活环境
 
 `conda activate isaaclab-3.0` 把环境的 `bin/` 放到 `PATH` 最前面，并执行 `etc/conda/activate.d/` 下的激活钩子。后续每一步，以及以后每次开新终端运行本教程的命令，都要先激活。
 
-> **本机注：** 本机 `activate.d/` 里有一个本地钩子 `zz_isaaclab3_runtime.sh`，把工作区 `.runtime/` 下的 Vulkan、EGL/OpenGL 图形库加到 `LD_LIBRARY_PATH`，并设置 `VK_ICD_FILENAMES` 等变量。它只在 `conda activate` 时生效，直接用绝对路径调用环境里的 `python` 会跳过它，启动 Isaac Sim 就找不到图形库。这是为这台无桌面服务器补充的本地文件，不是官方安装器生成的，新机器不需要。
+> **注：工作区的激活钩子。** 本工作区的 Conda 环境里有一个本地钩子 `zz_isaaclab3_runtime.sh`，把工作区 `.runtime/` 下的 Vulkan、EGL/OpenGL 图形库加到 `LD_LIBRARY_PATH`，并设置 `VK_ICD_FILENAMES` 等变量。它只在 `conda activate` 时生效，直接用绝对路径调用环境里的 `python` 会跳过它，启动 Isaac Sim 就找不到图形库。这是为无桌面服务器补充的本地文件，不是官方安装器生成的；按官方流程装好驱动的机器不需要它。
 
 ### 第 3 步：安装 Isaac Sim
 
@@ -80,7 +78,7 @@ Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本�
 
 `git clone` 把官方仓库复制到当前目录下的 `IsaacLab/`，`--branch v3.0.0` 检出发布标签而不是主分支。在工作区根目录执行，源码落在 `IsaacLab/`，后两步的相对路径依赖这个位置。
 
-> **本工作区：** `IsaacLab/` 已登记为 Git 子模块，固定在提交 e3f7d9ff（即 v3.0.0）。从本工作区仓库开始的新机器不用 `git clone`，在根目录执行 `git submodule update --init --recursive` 即可，结果相同。不要加 `--remote`，它会把子模块移到远程分支的最新提交，离开 v3.0.0。
+> **本工作区：** `IsaacLab/` 已登记为 Git 子模块，固定在提交 e3f7d9ff（即 v3.0.0）。如果你是克隆本工作区仓库得到的代码，不用 `git clone`，在根目录执行 `git submodule update --init --recursive` 即可，结果相同。不要加 `--remote`，它会把子模块移到远程分支的最新提交，离开 v3.0.0。
 
 ### 第 5 步：安装 Isaac Lab 及所需功能
 
@@ -179,17 +177,11 @@ isaacsim-kernel 6.2.0.0 has requirement urllib3==2.7.0, but you have urllib3 2.8
 
 > **这两行是有意的，不要“修复”。** Isaac Sim 6.2 的两个子包把 `fsspec` 和 `urllib3` 钉在旧版本，Isaac Lab v3.0.0 在根 `pyproject.toml` 的 `[tool.uv].override-dependencies` 里有意覆盖：`fsspec>=2026.6.0` 因为 PyTorch 2.11 需要，`urllib3>=2.8.0` 因为旧版本受一项安全公告影响。`pip check` 只比对声明，不知道这层覆盖。按提示降级反而违背这两条要求。
 
-新机器上的 `pip check` 输出可能不同：
-
-- 第 5 步不安装根项目 `isaaclab-dev` 本身，所以通常还会多一行“g1-locomotion 需要 `isaaclab-dev` 但未安装”。工程需要的包都已装好，这一行可以忽略。本机没有它，是因为另外登记过根项目。
-- `fsspec` 的覆盖只写在 uv 配置里，pip 路线不一定会升级它，这一行可能不出现。
-- 根项目核心依赖里直接写了 `urllib3>=2.8.0`，所以 `urllib3` 那一行仍会出现。
-
-除这几行以外的冲突才需要追查。
+除这两行以外，还可能多出一行“g1-locomotion 需要 `isaaclab-dev` 但未安装”：第 5 步不安装根项目 `isaaclab-dev` 本身。工程需要的包都已装好，这一行可以忽略。其余冲突才需要追查。
 
 ### 4.3 CUDA 计算
 
-先用 `nvidia-smi` 看负载，本例选空闲的 7 号卡：
+先用 `nvidia-smi` 看负载，选一张空闲的卡，本例用 7 号：
 
 ```bash
 CUDA_VISIBLE_DEVICES=7 python -c "
@@ -219,7 +211,7 @@ print((x @ x).sum().item())
 isaaclab list_envs --keyword G1Locomotion
 ```
 
-这个子命令只导入任务包、读取注册信息，不启动 Isaac Sim，本机约 3 秒完成，不需要选 GPU，也不需要 `OMNI_KIT_ACCEPT_EULA`。输出：
+这个子命令只导入任务包、读取注册信息，不启动 Isaac Sim，几秒内完成，不需要选 GPU，也不需要 `OMNI_KIT_ACCEPT_EULA`。输出：
 
 ```text
 +-----------------------------------------------------------------------------------------------------------------------------------------------------------+
