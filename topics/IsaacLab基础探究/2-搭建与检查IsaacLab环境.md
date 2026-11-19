@@ -4,13 +4,14 @@
 
 本机的 `isaaclab-3.0` 已装好，记录在 `~/.isaaclab/install_profile.yaml`。六步命令按 v3.0.0 安装器源码和官方安装说明核对，没有在本机重新执行（重装会重新解析依赖，可能改动已固定的版本）；第 4 节的检查命令和输出来自本机实际运行。
 
-## 1. 组件与版本
+## 1. 本机环境与组件
 
-版本是本机实测值；“由哪一步装入”指按第 3 节六步在新机器上安装时的来源。
+下表是本机装成后的环境。它只说明这一组配置装得成、跑得通，不是最低要求，也没有测试过更低的配置；官方对机器的要求见文末的安装说明。“由哪一步装入”指按第 3 节六步在新机器上安装时的来源。
 
-| 组件 | 负责什么 | 本机版本 | 由哪一步装入 |
+| 组件 | 负责什么 | 本机 | 由哪一步装入 |
 | --- | --- | --- | --- |
-| Ubuntu | 操作系统 | 22.04.5 LTS，GLIBC 2.35 | 安装前已有 |
+| 操作系统 | 运行 Isaac Sim 和 Python 环境的系统 | Ubuntu 22.04.5 LTS（x86_64），GLIBC 2.35 | 安装前已有 |
+| GPU 与内存 | 物理仿真和网络训练的算力 | 8 张 RTX 3090（24 GB 显存），376 GB 内存 | 安装前已有 |
 | NVIDIA 驱动 | 让程序使用 GPU，决定能运行的最高 CUDA 版本 | 580.173.02（支持 CUDA 13.0） | 安装前已有 |
 | Conda 环境 `isaaclab-3.0` | 隔离的 Python 解释器和包目录 | Python 3.12.16 | 第 1、2 步 |
 | Isaac Sim（`isaacsim`） | PhysX 物理引擎、USD 场景、渲染，以及承载它们的 Omniverse Kit 运行时 | 6.2.0.0 | 第 3 步 |
@@ -24,21 +25,9 @@
 
 注意两种版本：`isaaclab` 28.0.0 是 Python 包自己的版本号，v3.0.0 是整个仓库的发布标签，说“Isaac Lab 3.0”指后者；`isaacsim` 6.2.0.0 是 pip 包版本，即官方所说的 Isaac Sim 6.2。
 
-## 2. 安装前确认
+## 2. 驱动与版本对应
 
-### 2.1 机器要求
-
-Isaac Lab v3.0.0 官方安装说明的要求，右列是本机：
-
-| 项目 | 官方要求 | 本机 |
-| --- | --- | --- |
-| 操作系统 | Ubuntu 22.04 及以上（x86_64），GLIBC 2.35+ | Ubuntu 22.04.5，GLIBC 2.35 |
-| Python | 3.12 | 3.12.16 |
-| GPU | 支持 CUDA 的 NVIDIA GPU，Turing 及更新架构（计算能力 7.5+）；使用 Isaac Sim 需受支持的 RTX GPU | 8 张 RTX 3090（Ampere，24 GB） |
-| NVIDIA 驱动 | Linux 下 580.65.06 及以上 | 580.173.02 |
-| 内存与显存 | 建议至少 32 GB 内存、16 GB 显存，随任务规模增加 | 376 GB 内存 |
-
-### 2.2 查看驱动
+### 2.1 查看驱动
 
 ```bash
 nvidia-smi
@@ -50,11 +39,11 @@ nvidia-smi
 | NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
 ```
 
-`Driver Version` 对照上表的驱动要求。`CUDA Version: 13.0` 表示这个驱动最高能运行 CUDA 13.0 编译的程序，不表示装了 CUDA 13.0 工具包。pip 版 PyTorch 自带 CUDA 运行库，`torch 2.11.0+cu130` 只要求这个数字不低于 13.0，与系统里另装的 CUDA 工具包无关（本机 `/usr/local` 下是 CUDA 12.x，不影响）。GPU 列表还显示各卡的显存占用，本机有 8 张卡，运行 GPU 任务前先看负载，选空闲的卡。
+`CUDA Version: 13.0` 表示这个驱动最高能运行 CUDA 13.0 编译的程序，不表示装了 CUDA 13.0 工具包。pip 版 PyTorch 自带 CUDA 运行库，本例的 `torch 2.11.0+cu130` 是 CUDA 13.0 构建，要求驱动支持的 CUDA 版本不低于 13.0，本机满足；它与系统里另装的 CUDA 工具包无关（本机 `/usr/local` 下是 CUDA 12.x，不影响）。GPU 列表还显示各卡的显存占用，本机有 8 张卡，运行 GPU 任务前先看负载，选空闲的卡。
 
-### 2.3 Isaac Sim 版本由 Isaac Lab 标签决定
+### 2.2 Isaac Sim 版本由 Isaac Lab 标签决定
 
-先选 Isaac Lab 版本，再按它装 Isaac Sim。v3.0.0 支持 Isaac Sim 6.2.0，不支持 5.1 及更早版本；GPU 训练栈固定为 PyTorch 2.11.0、torchvision 0.26.0 的 CUDA 13.0 构建。所以第 3 步装 `isaacsim==6.2.0.0`，PyTorch 由第 5 步的安装器按固定版本安装。
+先选 Isaac Lab 版本，再按它装 Isaac Sim。Isaac Lab v3.0.0 配套 Isaac Sim 6.2.0，GPU 训练栈固定为 PyTorch 2.11.0、torchvision 0.26.0 的 CUDA 13.0 构建。所以第 3 步装 `isaacsim==6.2.0.0`，PyTorch 由第 5 步的安装器按固定版本安装。
 
 ## 3. 六步安装
 
@@ -81,7 +70,7 @@ python -m pip install --no-deps -e projects/g1_locomotion
 
 ### 第 3 步：安装 Isaac Sim
 
-Isaac Sim 的 pip 包发布在 NVIDIA 自己的源上，所以用 `--extra-index-url https://pypi.nvidia.com` 在默认 PyPI 之外再加这个源。方括号里是附加组件：`all` 装全部组件包，`extscache` 附带预缓存的 Kit 扩展；`==6.2.0.0` 固定版本，理由见 2.3 节。整串用双引号括起来，防止 shell 把方括号当通配符。
+Isaac Sim 的 pip 包发布在 NVIDIA 自己的源上，所以用 `--extra-index-url https://pypi.nvidia.com` 在默认 PyPI 之外再加这个源。方括号里是附加组件：`all` 装全部组件包，`extscache` 附带预缓存的 Kit 扩展；`==6.2.0.0` 固定版本，理由见 2.2 节。整串用双引号括起来，防止 shell 把方括号当通配符。
 
 要单独装这一步，是因为第 5 步的安装器只有在选项里显式写了 `isaacsim` 才会装它。
 
@@ -250,4 +239,4 @@ isaaclab list_envs --keyword G1Locomotion
 
 ## 官方参考
 
-- [Isaac Lab v3.0.0 安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html)
+- [Isaac Lab v3.0.0 安装说明](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html)：官方对操作系统、GPU、驱动、内存等的要求
