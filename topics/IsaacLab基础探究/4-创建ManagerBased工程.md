@@ -104,7 +104,7 @@ projects/g1_locomotion/
 
 | 位置 | 生成器给出的 | 本工程 | 原因 |
 | --- | --- | --- | --- |
-| `pyproject.toml`、`src/` 布局、`tasks/__init__.py` | 模板内容；依赖按所选学习库写成 `isaaclab-dev[rsl-rl]` | 保留，只把依赖扩成 `isaaclab-dev[isaacsim,rsl-rl,viser,video]`（第 2 章第 5 节的做法，再加上查看器和录视频要用的两项）；`tasks/__init__.py` 一字未改 | 安装和注册的机制不需要改 |
+| `pyproject.toml`、`src/` 布局、`tasks/__init__.py` | 模板内容；依赖按所选学习库写成 `isaaclab-dev[rsl-rl]` | 保留，只把依赖扩成 `isaaclab-dev[isaacsim,rsl-rl,viser,video]`（第 2 章第 6 节的做法，再加上查看器和录视频要用的两项）；`tasks/__init__.py` 一字未改 | 安装和注册的机制不需要改 |
 | 任务 ID | `G1Locomotion-Velocity-G1`，由“工程名-任务族-机器人”拼成 | `G1Locomotion-Velocity-Flat-G1` | 在 ID 中注明是平地任务 |
 | 环境配置 | 全部写在 `env_cfg.py` 一个文件里，没有命令和课程 | `env_cfg.py` 只负责组合，每类配置单独一个文件，增加了命令和课程 | 速度任务的每类配置都较长，按职责拆开便于单独阅读和修改 |
 | `mdp/` | 四个占位文件 | 只有 `rewards.py`、`curricula.py` | 其余功能都能用官方实现（第 5 节） |

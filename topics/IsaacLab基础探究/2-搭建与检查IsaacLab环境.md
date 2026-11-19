@@ -36,6 +36,7 @@ Isaac Lab v3.0.0 决定了它依赖的其余软件版本。我们只选定 Isaac
 | Python | 3.12 | 解释器，由 uv 自动下载 | 第 3 步 |
 | Isaac Sim（`isaacsim`） | 6.2.0.0 | PhysX 物理引擎、USD 场景、渲染，以及承载它们的 Omniverse Kit 运行时 | 第 3 步 |
 | Isaac Lab 核心包、PyTorch、Warp、Newton、RSL-RL 等 | 跟随 Isaac Lab | 环境与任务框架；张量计算（CUDA 13.0 构建的 PyTorch）；GPU 内核库与另一套物理引擎；PPO 训练 | 第 3 步 |
+| 查看器、录视频工具、其他训练库等 | 跟随 Isaac Lab | Viser 与 Rerun 查看器；moviepy；skrl、Stable-Baselines3、rl_games；不依赖 Isaac Sim 的 ovphysx、ovrtx | 第 3 步 |
 
 Isaac Sim 的版本由 Isaac Lab 标签决定，这个对应关系有两处可查：官方安装说明中 Isaac Sim 一项写明 v3.0.0 对应 Isaac Sim 6.2；Isaac Lab 源码根目录的 `pyproject.toml` 里，`isaacsim` 可选依赖固定为 `isaacsim[all,extscache]==6.2.0.0`。换其他 Isaac Lab 版本时，到对应标签的这两处查配套的 Isaac Sim 版本。官方对系统、GPU、驱动、内存的要求见文末的安装说明。
 
@@ -64,16 +65,30 @@ git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
 
 ```bash
 cd IsaacLab
-uv sync --locked --extra isaacsim
+uv sync --locked --extra all --extra isaacsim --extra video
 cd ..
 ```
 
-`uv sync` 读取 `IsaacLab/` 里自带的 `pyproject.toml` 和 `uv.lock`，在 `IsaacLab/.venv` 里创建虚拟环境，并安装 Isaac Lab 源码（可编辑方式）和全部依赖。选项的含义：
+`uv sync` 读取 `IsaacLab/` 里自带的 `pyproject.toml` 和 `uv.lock`，在 `IsaacLab/.venv` 里创建虚拟环境，并安装 Isaac Lab 源码（可编辑方式）和依赖。
 
-- `--locked`：严格按锁文件里的版本安装；如果锁文件与 `pyproject.toml` 不一致，就报错，而不是悄悄改写锁文件。
-- `--extra`：选择要安装的可选依赖。`IsaacLab/pyproject.toml` 把依赖分成两类：默认依赖（Isaac Lab 核心包、PyTorch、Warp、Newton、RSL-RL 等）总是会装；可选依赖只有用 `--extra 名字` 选了才装，它们定义在 `[project.optional-dependencies]` 里，如 `isaacsim`、`viser`（浏览器查看器）、`video`（录视频用的 moviepy）、`skrl` 等其他训练库。这里只选 `isaacsim`，也就是 Isaac Sim 6.2.0.0。不选它就没有 PhysX，只能用默认的 Newton 物理后端。`all` 不是“全部”，只是几项的组合，不含 `isaacsim`。
+`IsaacLab/pyproject.toml` 把依赖分成两类：
 
-第一次安装要下载 PyTorch 和 Isaac Sim，本例用了约 30 分钟，`.venv` 约 25 GB，磁盘空间要留够；这些包都存进 uv 的全局缓存，以后别的环境再装就很快（见第 5 节）。
+- **默认依赖**：Isaac Lab 各核心包、PyTorch、Warp、Newton、Gymnasium、TensorBoard、RSL-RL 等，不写任何选项也会装。
+- **可选依赖**：定义在 `[project.optional-dependencies]` 里，每一项要用 `--extra 名字` 点名才装。
+
+这条命令点了三项：
+
+| 选项 | 装什么 |
+| --- | --- |
+| `--extra all` | 官方准备的常用组合：训练库 skrl、Stable-Baselines3、rl_games、RSL-RL，查看器 Viser 和 Rerun，以及不依赖 Isaac Sim 的 PhysX 和 RTX 渲染（`ovphysx`、`ovrtx`） |
+| `--extra isaacsim` | Isaac Sim 6.2.0.0。不装它就没有 Isaac Sim 的 PhysX，只能用默认的 Newton 物理后端 |
+| `--extra video` | 录视频用的 moviepy |
+
+`all` 的意思是“常用组合”，不是“全部”，它不含 `isaacsim` 和 `video`，所以要另外写上。uv 还有一个 `--all-extras`，会把所有可选依赖一项不落地装上，包括遥操作、模仿学习、分布式训练等专门功能，要多装约 140 个包，其中有的还要从 GitHub 下载，一般用不到，不推荐。
+
+`--locked` 表示严格按 `uv.lock` 里的版本安装：锁文件与 `pyproject.toml` 一致时照常安装；不一致时直接报错，而不是悄悄重算版本、改写 `IsaacLab/uv.lock`。Isaac Lab 固定在 v3.0.0 标签，两者本来就一致，这个选项是一道保险。
+
+第一次安装要下载 PyTorch、Isaac Sim 等，本例用了约 30 分钟，`.venv` 约 29 GB，磁盘空间要留够。这些包都存进 uv 的全局缓存，以后别的环境再装就很快（见第 6 节）。
 
 ### 第 4 步：运行命令
 
@@ -152,7 +167,40 @@ isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --num_envs 32 --max_ite
 
 训练会在当前目录（工作区根目录）下生成 `logs/rsl_rl/cartpole/<时间戳>/`，里面是检查点和配置，检查完可以删掉。
 
-## 5. 开发自己的任务：外部工程
+## 5. 安装其他依赖
+
+环境建好后，还要装别的东西，分三种情况。
+
+**Isaac Lab 列出的其他可选功能。** 在 `IsaacLab/` 里重新执行 `uv sync`，在原来的组合后面加上新的 `--extra`。例如要用 Weights & Biases 记录实验：
+
+```bash
+cd IsaacLab
+uv sync --locked --extra all --extra isaacsim --extra video --extra wandb
+cd ..
+```
+
+`uv sync` 会让环境和这次给的组合**完全一致**：组合里没有的可选依赖会被卸掉。所以每次都要把完整组合写全。本例预演过：上面这条完整命令只多装 `wandb` 一个包；只写 `uv sync --locked --extra wandb`，则会卸掉 102 个包，Isaac Sim 也在其中。可选依赖的完整列表在 `IsaacLab/pyproject.toml` 的 `[project.optional-dependencies]` 里，除了上面用到的几项，常见的还有：
+
+| 名字 | 作用 |
+| --- | --- |
+| `wandb` | 用 Weights & Biases 记录训练过程 |
+| `torchrl` | 训练库 TorchRL |
+| `skrl-jax` | skrl 的 JAX 后端 |
+| `mimic` | 模仿学习的数据生成（含 robomimic） |
+| `teleop` | 遥操作和演示录制 |
+| `importers` | 把 URDF、MJCF 等格式的机器人模型导入成 USD |
+
+**Isaac Lab 没有列出的第三方包，临时试用。** 在已激活的终端里用 `uv pip install`：
+
+```bash
+uv pip install 包名
+```
+
+它只把包装进当前环境，不写进任何文件。之后 `uv run` 不会动它，但下一次执行 `uv sync` 时它会被当成多余的包卸掉；不想被卸，就给 `uv sync` 加上 `--inexact`。另外，不要在 `IsaacLab/` 里用 `uv add`：它会改写官方的 `pyproject.toml` 和 `uv.lock`，让 Isaac Lab 源码目录出现改动。
+
+**长期要用的包。** 放进自己的外部工程，用 `uv add` 写进工程的 `pyproject.toml`，见下一节。这样依赖有文件记录，重建环境时会自动装回来。
+
+## 6. 开发自己的任务：外部工程
 
 上面的环境只能运行官方自带的任务。要写自己的任务、奖励和资产，就要有自己的工程。官方推荐把它做成**外部工程**：放在 `IsaacLab/` 之外，是一个独立的 uv 工程，有自己的 `pyproject.toml`、`uv.lock` 和 `.venv`，**每个工程一个环境**。官方生成器把这种工程标为 “External (recommended)”。
 
@@ -195,7 +243,13 @@ uv sync
 uv run isaaclab list_envs
 ```
 
-`uv sync` 创建工程自己的 `.venv`，把工程、`IsaacLab/` 源码和全部依赖装进去，并写出 `uv.lock`。`list_envs` 能看到 `MyProject-Balance-Cartpole` 这一行；在工程目录里执行时，表里只列出本工程的任务。需要新的 Python 包时，在工程目录里 `uv add 包名`，它写进 `pyproject.toml` 并更新 `uv.lock`；长期要用的包不要用 `uv pip install`，它不写进任何文件，下次 `uv sync` 会把它清掉。
+`uv sync` 创建工程自己的 `.venv`，把工程、`IsaacLab/` 源码和全部依赖装进去，并写出 `uv.lock`。`list_envs` 能看到 `MyProject-Balance-Cartpole` 这一行；在工程目录里执行时，表里只列出本工程的任务。需要新的 Python 包时，在工程目录里：
+
+```bash
+uv add 包名
+```
+
+它把包写进 `pyproject.toml` 的 `dependencies`，更新 `uv.lock`，并装进工程环境；去掉用 `uv remove 包名`。要 Isaac Lab 的其他可选功能，就把名字加进方括号，例如 `"isaaclab-dev[rsl-rl,isaacsim,viser,video]"`，再执行 `uv sync`。依赖都写在文件里，换一台机器 `uv sync` 一次就能装回同样的环境。
 
 **会不会很占磁盘？** 不会。uv 把包缓存在全局目录（默认 `~/.cache/uv`），安装时用硬链接而不是复制。本例在同一块磁盘上给工程建一个带 Isaac Sim 的环境，只用了十几秒，环境独占的磁盘约 0.04 GB，环境里约 25 GB 的文件和缓存共用同一份数据。**前提是缓存和工程在同一个文件系统上**，否则 uv 退回成复制，每个环境都是完整的 25 GB。
 
