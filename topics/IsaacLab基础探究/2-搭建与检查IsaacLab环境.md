@@ -69,7 +69,7 @@ uv sync
 `uv sync` 读取工作区根目录的 [pyproject.toml](../../pyproject.toml)，在同一目录创建 `.venv`，并按它安装全部依赖。这份配置主要做三件事：
 
 - 把 `projects/*` 登记为 workspace 成员，所有工程共用这一个环境；以后新增工程，在 `dependencies` 里加上它的包名即可。
-- `dependencies` 写明要装什么：`isaaclab-dev[isaacsim,rsl-rl,viser]` 引入 Isaac Lab 核心包（来自 `IsaacLab/`，可编辑安装）、Isaac Sim、PyTorch、Warp、Newton、RSL-RL 和 Viser，再加上本例工程 `g1_locomotion`。
+- `dependencies` 写明要装什么：`isaaclab-dev[isaacsim,rsl-rl,viser,video]` 引入 Isaac Lab 核心包（来自 `IsaacLab/`，可编辑安装）、Isaac Sim、PyTorch、Warp、Newton、RSL-RL、Viser 和录制视频用的 moviepy，再加上本例工程 `g1_locomotion`。
 - `[tool.uv]` 部分固定 Python 版本范围、PyTorch 的 CUDA 13.0 下载源和一批覆盖版本，与 Isaac Lab v3.0.0 自己的配置保持一致。
 
 安装完成后，根目录多出 `.venv/`（环境本身，不提交 Git）和 `uv.lock`（锁定的全部依赖版本，要提交）。第一次安装要下载 PyTorch 和 Isaac Sim，本例用了约 30 分钟，`.venv` 约 25 GB，磁盘空间要留够。之后修改工程的 `pyproject.toml`（例如插件入口），下一次 `uv run` 会自动更新环境，不需要手动重装。

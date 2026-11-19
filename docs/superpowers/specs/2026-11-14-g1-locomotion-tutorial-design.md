@@ -106,7 +106,7 @@
   uv sync
   ```
 
-  根目录 `pyproject.toml` 是 uv workspace 根：成员为 `projects/*`，必选依赖 `isaaclab-dev[isaacsim,rsl-rl,viser]` 和 `g1_locomotion`，`[tool.uv]` 的覆盖版本、PyTorch cu130 源与 Isaac Lab v3.0.0 自己的配置保持一致；生成 `.venv`（不提交）和 `uv.lock`（提交）。之后用 `uv run` 运行命令，或 `source .venv/bin/activate`。
+  根目录 `pyproject.toml` 是 uv workspace 根：成员为 `projects/*`，必选依赖 `isaaclab-dev[isaacsim,rsl-rl,viser,video]`（video 供附录 A1 录制视频，取代原来的 `.runtime/video-python` 隔离目录）和 `g1_locomotion`，`[tool.uv]` 的覆盖版本、PyTorch cu130 源与 Isaac Lab v3.0.0 自己的配置保持一致；生成 `.venv`（不提交）和 `uv.lock`（提交）。之后用 `uv run` 运行命令，或 `source .venv/bin/activate`。
 - 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`（驱动支持的 CUDA 版本与 PyTorch 构建版本的区别）；要安装的软件只列 uv、Isaac Lab 源码、Python、Isaac Sim 和本例工程，PyTorch、RSL-RL、Viser、Warp、Newton、Isaac Lab 核心包都随安装按 Isaac Lab 的配置装入、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写，不交代本机是否已装好。
 - 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用，3.1 移除）、`pip install --no-deps`（uv 能解析 `isaaclab-dev`）、`.runtime/` 图形库和 Conda 激活钩子（实测无画面运行不需要）。uv 的 `.venv` 里没有 `pip`。
 - 检查：暂不写。用户尚未确定环境检查的方式，此前的四项检查（解释器、包版本与 `pip check`、CUDA 计算、`list_envs`）已从正文移除，待用户决定后再补。
