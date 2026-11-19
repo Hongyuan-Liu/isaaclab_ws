@@ -39,7 +39,7 @@
 
 - **写作规范**：遵守 `topics/专题编写规范.md`，以讲课的口吻、由问题推动叙述（"站着讲授"）。第 6 节列出的规范修改先落地，之后的写作以修改后的规范为准。
 - **事实来源**：接口和行为以本地 `IsaacLab/`（v3.0.0，e3f7d9ff）源码为准；正文的外部链接只用官方公开文档和宇树官方模型库。
-- **环境**：命令从工作区根目录执行，先激活本例工程自己的 `projects/g1_locomotion/.venv`；GPU 默认物理卡 7（进程内 `cuda:0`）。
+- **环境**：命令从工作区根目录执行；第 2、3 章用 `IsaacLab/.venv`，第 4 章起用本例工程自己的 `projects/g1_locomotion/.venv`；GPU 默认物理卡 7（进程内 `cuda:0`）。
 - **文件组织**：正文为 `topics/IsaacLab基础探究/<序号>-<主题>.md`，不建子目录；导航只放在该组的 `README.md`。
 - **章节独立**：按规范要求，正文不跳转到其他专题、工程 docs 或框架源码路径；工程文件可以用代码链接引用。
 
@@ -89,48 +89,49 @@
 
 ### 基础篇
 
-**第 1 章 认识 Isaac Lab 3.0**（`1-认识IsaacLab3.0.md`，新写）
+> **2026-11-19 基础篇重新规划（用户确认）。** 环境方案改过三次后，1—4 章出现了重复讲解（外部工程在第 2、4 章各讲一次，`pyproject.toml` 在第 2、3、4 章，两种写法在第 1、3 章）、两套环境来回切换、向后预告和错误的章节引用。重新划分的原则：**每章只做一件事，前一章是后一章的前提，后一章不要求读者回头补。** 用户的四项决定：G1 第一次出现在第 4 章，第 3 章只用官方任务；第 4 章改名为“创建外部工程并接入 G1 任务”；允许“第 N 章讲过”这类回头引用，删掉所有向后预告（已写进编写规范）；第 4 章和附录 A2 的练习删除。
+
+| 章 | 只做这件事 | 用哪个环境 |
+| --- | --- | --- |
+| 1 | 概念，不运行 | 无 |
+| 2 | 建 `IsaacLab/.venv`，检查，补装依赖 | `IsaacLab/.venv` |
+| 3 | 用官方任务（Cartpole）学官方命令 | `IsaacLab/.venv`，不切换 |
+| 4 | 外部工程的全部内容，接入并运行 G1 | 从本章开头换成 `projects/g1_locomotion/.venv` |
+
+**第 1 章 认识 Isaac Lab 3.0**（`1-认识IsaacLab3.0.md`）
 - 核心问题：已有 G1 模型，要让它跟踪速度，仿真、任务和学习各自负责什么？
-- 内容：Isaac Lab 的使用范围（强化学习、模仿学习等工作流，本教程为何选强化学习速度跟踪）；三方分工；从手写仿真循环到框架执行（先区分两种写法通用的模型、资产配置、场景配置、任务配置、算法配置、权重，再对照 Direct 与 Manager-based 两种任务逻辑写法，最后看本例用 Manager-based 怎样承接原来的手写工作）；一次交互的五类数据；并行环境；本例的运行组合与 3.0 的主要变化；物理与显示的分工；官方参考资料。本章不设练习。
-- 写法：讲课口吻，由问题推动；以段落为主，只在确实需要逐项对照时用表；不提前出现后续章节的细节（如课程采样范围）；3.0 与 2.x 的差异写成几条要点。
-- 必须讲到（后续章节会引用）：左膝 0.3 + 0.25 × 1 = 0.55 rad 作为“配置 ≠ 响应”的锚点；五类数据（命令、观测、动作、奖励、结束信息）；并行环境“相同模型与规则、各自保存状态”的定义。
-- 不需要运行。
+- 内容：Isaac Lab 的使用范围（强化学习、模仿学习等，本教程为何选强化学习速度跟踪）；三方分工；六样东西（模型、资产配置、场景配置、环境配置、算法配置、权重）；Direct 与 Manager-based 两种任务逻辑写法（**全书唯一讲概念的地方**）；本例用 Manager-based 怎样承接 Isaac Gym 里手写的工作；五类数据；左膝 0.3 + 0.25 × 1 = 0.55 rad（配置决定目标，物理决定响应）；并行环境；3.0 相对 2.x 的主要变化；物理与显示的分工。
+- 删去：6.1 的软件版本清单（版本属于第 2 章）；6.2 里“推荐用 uv”一条；所有向后预告（“第 3 章再讲”“第 5 章再讲”等）。
+- 待核实：第 7 节说本例默认查看器是 Viser，但不带 `--viz` 运行 G1 的 `zero_agent` 时启动的是 Newton 查看器。改稿前先实测，按结果写。
+- 不运行，不设练习。
 
-**第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`，新写）
-- 核心问题：怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境？（与 README 一致）
-- 本章只讲通用的环境搭建，**不依赖本仓库的 `projects/`，也不安装 `g1_locomotion`**；读者要能只凭本章在自己的目录里搭出环境（用户要求）。结构分两层（用户一步步追问后确定：先装源码环境，自己的工程是之后的事）：
-  1. **源码环境**（运行官方任务、做环境检查）：`git clone` 后在 `IsaacLab/` 里 `uv sync --locked --extra all --extra isaacsim --extra video`，建 `IsaacLab/.venv`；激活后直接 `isaaclab …`，或在 `IsaacLab/` 里 `uv run`（环境只建一次，`uv run` 只检查，第二次约 0.09 秒）。从工作区根目录运行，日志落在根目录 `logs/`，不弄脏 `IsaacLab/`。
-  安装用 `--extra all --extra isaacsim --extra video`（`all` 是常用组合，不含 isaacsim 与 video；不用 `--all-extras`，它多装约 140 个包、含 GitHub 依赖）。已实测：在已有基础环境上多装 18 个包、4 分 19 秒，`.venv` 29 GB（独占 0.11 GB）；`list_envs` 139 项，RSL-RL 与 skrl 的 Cartpole 短训练、`--viz viser`、moviepy 导入均正常。第 5 节“安装其他依赖”：补可选功能要写全组合重跑 `uv sync`（只写 `--extra wandb` 预演会卸 102 个包）；第三方包临时用 `uv pip install`（`uv run` 不动，`uv sync` 会卸，`--inexact` 保留，均已实测）；不要在 `IsaacLab/` 里 `uv add`；长期依赖放外部工程 `uv add`。
-  2. **外部工程**（开发自己的任务，官方 “External (recommended)”）：已激活环境时 `isaaclab --new --non_interactive --project_path . --name my_project --author …`，把依赖改成 `"isaaclab-dev[rsl-rl,isaacsim]"`，在工程里 `uv sync`、`uv run`，加依赖用 `uv add`。每个工程一个 `.venv` 和 `uv.lock`。
-  ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  mkdir isaaclab_ws && cd isaaclab_ws
-  git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
-  cd IsaacLab && uv sync --locked --extra all --extra isaacsim --extra video && cd ..
-  source IsaacLab/.venv/bin/activate
-  ```
-  **为什么不臃肿**（已实测）：uv 用硬链接安装，同一文件系统上再建一个含 Isaac Sim 的环境约 15 秒、独占 0.04 GB；缓存和工程不在同一文件系统（如 `/tmp`）时退回复制，每个环境 25 GB。`uv run` 是非精确同步，漏写 `--extra` 不会卸 Isaac Sim；不带该选项的 `uv sync` 会卸 86 个包，所以工程里把 `isaacsim` 直接写进 `dependencies`。
-- 此前方案及放弃原因：(1) 自写根 `pyproject.toml` 的 uv workspace——读者无法复现；(2) 根目录手动 `uv venv` + `uv sync --active` 官方锁文件——`uv sync` 是精确同步，后装的包会被冲掉，需要 `--inexact` 等说明，读者难懂，且与官方“一工程一环境”不一致。
-- 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`；要安装的软件只列 uv、Isaac Lab 源码、Python、Isaac Sim，其余随安装解析、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写。
-- 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用）、`.runtime/` 图形库和 Conda 激活钩子。
-- 检查（三层，在源码环境里）：`uv pip list | grep isaacsim`（有远程桌面时可再 `isaacsim`）；`isaaclab list_envs`（139 项）；`Isaac-Cartpole` 3 轮短训练（`--rl_library rsl_rl --viz none`）。桌面启动 `isaacsim` 与 `--viz kit` 没有在无桌面的服务器上验证。
-- 验证边界：生成、`uv sync`、`list_envs`、Cartpole 短训练、`uv add` 后环境不变等都已在本机实跑（见上）；没有在干净机器上从头走过一遍首次约 30 分钟的下载。
+**第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`）
+- 核心问题：怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境，怎样确认它能用？
+- 只讲源码环境 `IsaacLab/.venv`，**不讲外部工程**，不依赖本仓库的 `projects/`。结尾只用一句话交代：开发自己的任务时，工程会有自己的环境。
+- 内容：服务器配置与 `nvidia-smi`；要安装的软件与 Isaac Sim 版本的来源；安装四步（装 uv；`git clone --branch v3.0.0`；在 `IsaacLab/` 里 `uv sync --locked --extra all --extra isaacsim --extra video`，讲清默认依赖与可选依赖、`all` 不含 `isaacsim` 和 `video`、为何不用 `--all-extras`、`--locked` 的作用；激活或 `uv run` 两种运行方式，环境只建一次）；三层检查（`uv pip list | grep isaacsim`，有桌面时 `isaacsim`；`isaaclab list_envs` 139 项；`Isaac-Cartpole` 3 轮短训练）；补装依赖（补 Isaac Lab 可选功能要写全组合，否则 `uv sync` 会卸掉；第三方包临时用 `uv pip install`，`uv sync` 会卸，`--inexact` 保留；不要在 `IsaacLab/` 里 `uv add`）。
+- 已实测：在已有基础环境上补装全集用 4 分 19 秒，`.venv` 29 GB；RSL-RL 与 skrl 的 Cartpole 短训练、`--viz viser`、moviepy 导入都正常；`uv pip install` 的包 `uv run` 不动、`uv sync` 会卸、加 `--inexact` 保留；只写 `--extra wandb` 预演会卸 102 个包。没有在干净机器上从头走过首次约 30 分钟的下载；桌面启动 `isaacsim` 与 `--viz kit` 没有验证。
+- 此前方案及放弃原因：(1) 自写根 `pyproject.toml` 的 uv workspace，读者无法复现；(2) 根目录手动 `uv venv` 再 `uv sync --active`，后装的包会被冲掉，要靠 `--inexact` 等说明，读者难懂，也与官方“一个工程一个环境”不一致。
+- 不再使用：Conda、`isaaclab.sh`（v3.0.0 已标为 legacy）、`.runtime/` 图形库。
 
-**第 3 章 使用官方命令并认识任务工作流**（新写）
-- 核心问题：怎样按任务 ID 运行环境，由谁提供动作？
-- 内容：`isaaclab` CLI 及其帮助；**给本例工程 `g1_locomotion` 建环境**（工程目录里 `uv sync`，工程的 `pyproject.toml` 已含 isaacsim、rsl-rl、viser、video 依赖；激活 `projects/g1_locomotion/.venv`，用 `list_envs` 确认；工程在第一次用到它的本章建环境，不放在第 2 章）；`list_envs` 输出的五列（序号、任务 ID、入口、环境配置入口、学习库）各是什么含义，以及在工程目录下不加 `--keyword` 时只列本工程任务；`zero_agent` 的命令选项与运行（只读输出的最后几行：构造完成、Gym 空间形状（4, 480）、（4, 495）、（4, 29）、正常结束）；零动作在 G1 中的含义（目标为默认关节角，不是平衡控制器），`max_steps` 与仿真时间的关系只在选项表中带一句，不展开内部机制；`zero_agent`/`random_agent`/`train`/`play` 分别由谁产生动作；Manager-based 与 Direct 的分工（用官方 Cartpole 两个任务对照）。
-- 运行：一次 4 环境、20 步的零动作，并解读输出。本章不设练习。
+**第 3 章 使用官方命令并认识任务工作流**（`3-使用官方命令并认识任务工作流.md`）
+- 核心问题：怎样按任务 ID 运行环境，每一步的动作由谁产生？
+- 只用第 2 章的 `IsaacLab/.venv` 和官方任务，**不出现 G1，不建工程环境**。
+- 内容：`isaaclab` 的子命令与帮助；`list_envs` 的五列（用 `Isaac-Cartpole` 一行讲）和过滤选项；用 `zero_agent` 运行 Cartpole，读观测和动作的形状；`zero_agent`、`random_agent`、`train`、`play` 的动作来源对比（`train`、`play` 用 Cartpole 实际各跑一次短的）；只凭 `Entry Point` 列判断任务用哪种写法（`Isaac-Cartpole` 对 `Isaac-Cartpole-Direct`），两种写法的概念引用第 1 章，不重讲。
+- 运行前实测 Cartpole 的 `zero_agent` 输出形状和 `play` 的行为，按实测写。不设练习。
 
-**第 4 章 创建 Manager-based 工程**（新写，方案 B）
-- 核心问题：一个外部工程怎样变成可以按 ID 运行的任务，开发时要改什么去哪里改？
+**第 4 章 创建外部工程并接入 G1 任务**（新文件名 `4-创建外部工程并接入G1任务.md`，替换 `4-创建ManagerBased工程.md`，同步所有链接）
+- 核心问题：自己的任务放在哪里、怎样有自己的环境、怎样变成能按 ID 运行的任务，开发时要改什么去哪里改？
 - 内容：
-  1. 骨架从哪来：官方生成器的 External、`src` 布局模板，一小节说明它生成了什么。
-  2. `pyproject.toml`：包元数据、`[project.entry-points."isaaclab.tasks"]`、可编辑安装。
-  3. 注册：`tasks/velocity/config/g1/__init__.py` 中的 `gym.register`，`entry_point` 和两个字符串入口（`env_cfg_entry_point`、`rsl_rl_cfg_entry_point`）。只讲使用关系，不追踪框架内部的加载链（留给第 7 章）。
-  4. 配置组合：`G1VelocityEnvCfg` 的字段表（scene、commands、actions、observations、rewards、terminations、events、curriculum）及对应文件，`__post_init__` 只点到为止；`agents/` 与环境配置相互独立。
-  5. 职责地图：要改模型、场景、目标、控制、输入、评分、结束、随机化、难度、算法时分别去哪个文件；`mdp/` 只放必要的自定义函数，其余用官方实现。
-  6. `scripts/`：train/play 的 shell 与 Python 入口；检查与评估脚本列出职责，详细内容留给后续章节；日志目录结构。
-- 运行：不强制。最多一次 `isaaclab list_envs --keyword G1Locomotion`，确认注册生效。
+  1. 外部工程是什么：官方推荐 External，放在 `IsaacLab/` 之外，每个工程一个环境。用生成器 `isaaclab --new` 生成一个演示工程，看它给出的骨架。
+  2. `pyproject.toml`：包元数据、依赖 `isaaclab-dev[...]`（把 `isaacsim` 写进依赖的原因）、`[tool.uv.sources]` 指向 `IsaacLab/`、插件入口 `[project.entry-points."isaaclab.tasks"]`。
+  3. 工程环境：在工程目录里 `uv sync` 建 `.venv`，`uv add` 加依赖，为什么不臃肿（缓存加硬链接，缓存与工程须在同一文件系统；实测再建一个约 15 秒、独占 0.04 GB）；从本章起换用工程环境的原因。
+  4. 本例工程 `g1_locomotion`：在生成器骨架基础上保留了什么、改了什么；给它建环境并激活；`list_envs --keyword G1Locomotion` 逐列对到工程文件。
+  5. 注册：`gym.register`，`entry_point` 与两个字符串入口。
+  6. 配置组合：`G1VelocityEnvCfg` 的八个字段及对应文件；`agents/` 与环境配置相互独立。
+  7. 职责地图：要改什么去哪个文件，哪一项改完要重新 `uv sync`。
+  8. 运行 G1：`zero_agent` 4 环境 20 步，读 (4, 480)、(4, 495)、(4, 29)；零动作的目标是默认关节角（左膝 0.3 rad），不是平衡控制器。
+  9. `scripts/` 与日志目录。
+- 不设练习。
 
 ### 资产与场景篇
 

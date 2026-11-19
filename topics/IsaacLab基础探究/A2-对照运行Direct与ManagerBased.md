@@ -146,12 +146,8 @@ isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct --help
 
 这里的两条帮助命令不执行训练。选择相同学习库不意味着两种任务的配置和网络权重自动兼容。
 
-## 6. 练习
-
-把小车动作的缩放从100改成50，先指出两种实现各要改哪里的配置、实际由谁消费，再说明动作1的新单位和值。不必为了比较工作流去改官方子模块；在自建工程中复制任务并用新ID注册后再改。
-
-若只想新增一个可复用奖励，Manager-based通常新增函数并配置`RewardTermCfg`；Direct通常在奖励方法中显式组织计算。应按任务复杂度、已有组件和维护需求选择，不能仅凭文件数量判断优劣。
-
 只有两项任务都完成指定步数，才能判定本附录的运行检查通过；源码对照本身不能证明仿真已经运行。
 
-官方概念与实现对照可查阅 [Direct 与 Manager-based 工作流](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/task_workflows.html)。
+## 官方参考
+
+- [Direct 与 Manager-based 工作流](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/task_workflows.html)

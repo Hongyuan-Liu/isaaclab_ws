@@ -2,16 +2,16 @@
 
 这套教程以工作区中的 Isaac Lab v3.0.0 和 `projects/g1_locomotion/` 工程为唯一主线。从一份宇树 G1 29 自由度模型出发，最终要回答一个能用数据检验的问题：给出目标速度后，机器人能否保持平衡并跟上命令？读完应能熟练使用 Isaac Lab 的官方命令、Manager-based 工作流和配置体系，并清楚工程里每个文件负责什么、每项配置怎样生效。
 
-命令默认从工作区根目录执行，先激活本例工程的 `.venv`（第 3 章）。尚未写完的章节只列标题。
+命令默认从工作区根目录执行，并已激活环境：第 2、3 章用 `IsaacLab/.venv`，第 4 章起用本例工程的 `projects/g1_locomotion/.venv`。尚未写完的章节只列标题。
 
 ## 基础篇（1—4）
 
 | 章 | 你要解决的问题 | 用什么判断理解了 |
 | --- | --- | --- |
-| [1　认识 Isaac Lab 3.0](1-认识IsaacLab3.0.md) | 已有 G1 模型，要让它跟踪速度，仿真、任务和学习各自负责什么？ | 能说出 Isaac Lab 除强化学习外还支持模仿学习等工作流，本教程为什么以强化学习的 G1 速度跟踪为例；能说出 Manager-based 与 Direct 两种写法的任务逻辑各写在哪里、各适合什么情况；能把摩擦计算、目标速度更换、网络层数、倒地判定、参数更新分别归到仿真、任务或学习，并指出模型、资产配置、场景配置、环境配置、算法配置和权重各在哪里，区分显式设置、模型自带属性、框架默认值三种参数来源和命令覆盖；能从 `g1.py` 和 `actions_cfg.py` 算出左膝动作 1 的目标角 0.3 + 0.25 × 1 = 0.55 rad，并说出目标角为什么不等于实际角；能说出命令、观测、动作、奖励、结束信息各由谁产生、谁使用，结束信息为什么分失败终止与超时截断两个标志，物理与显示为什么分离、关闭查看器为什么不影响学习，以及 4096 个并行环境共享什么、各自保存什么 |
-| [2　搭建与检查 Isaac Lab 环境](2-搭建与检查IsaacLab环境.md) | 怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境？ | 能说出安装各步做什么（装 uv、取得 Isaac Lab 源码、在 `IsaacLab/` 里 `uv sync --locked --extra …` 建环境、激活或 `uv run` 运行），说出 `--locked`、`--extra` 的作用，知道环境只建一次、`uv run` 之后只检查不重建；能说出开发自己的任务要建外部工程（`isaaclab --new`，把 `isaacsim` 写进依赖，`uv sync`），官方推荐每个工程一个 uv 环境，为什么不臃肿（缓存加硬链接，缓存与工程要在同一文件系统），加依赖用 `uv add` 而不是 `uv pip install`；Isaac Sim、PyTorch、RSL-RL 等为什么不用自己选版本；能用三条检查（`uv pip list`、`isaaclab list_envs`、Cartpole 短训练）判断环境是否可用，并说出各自验证了什么 |
-| [3　使用官方命令并认识任务工作流](3-使用官方命令并认识任务工作流.md) | 怎样按任务 ID 运行环境，由谁提供动作？ | 能给本例工程建环境（工程目录里 `uv sync`）并激活，用 `list_envs` 确认 G1 任务已注册，能读出 `list_envs` 五列的含义，说出零动作让 G1 各关节以默认角为目标（左膝 0.3 rad）而不是转到 0 rad，算出 4 环境 20 步零动作是 0.4 s 仿真时间、动作形状 (4, 29)，分别说出 `zero_agent`、`random_agent`、`train`、`play` 的动作来源；能只凭 `Entry Point` 列判断任务用的是 Manager-based（`isaaclab.envs:ManagerBasedRLEnv`）还是 Direct（任务自己的环境类），并说出在工程目录里和在工作区根目录里不加过滤时分别列出什么 |
-| [4　创建 Manager-based 工程](4-创建ManagerBased工程.md) | 一个外部工程怎样变成可以按 ID 运行的任务，开发时要改什么去哪里改？ | 能把 `list_envs` 输出的 G1 任务一行逐列追溯到 `pyproject.toml` 的插件入口、`config/g1/__init__.py` 的 `gym.register` 和 `env_cfg.py` 的 `G1VelocityEnvCfg`；说出 `G1VelocityEnvCfg` 八个字段各对应哪个 `*_cfg.py`，算法配置为什么放在独立的 `agents/`；对“改推扰间隔、改网络隐藏层、改任务 ID、改插件入口”分别指出要改的文件，并判断哪一项改完必须重新同步环境（`uv sync`）；说出 `play.sh --num_envs 4` 与 `play_mode` 的 32 个环境哪个生效、日志落在 `logs/rsl_rl/g1_velocity/<时间戳>[_run_name]/`、`params/` 保存的是覆盖后的配置 |
+| [1　认识 Isaac Lab 3.0](1-认识IsaacLab3.0.md) | 已有 G1 模型，要让它跟踪速度，仿真、任务和学习各自负责什么？ | 能说出 Isaac Lab 除强化学习外还支持模仿学习等工作流，本教程为什么以强化学习的 G1 速度跟踪为例；能说出 Manager-based 与 Direct 两种写法的任务逻辑各写在哪里、各适合什么情况；能把摩擦计算、目标速度更换、网络层数、倒地判定、参数更新分别归到仿真、任务或学习，并指出模型、资产配置、场景配置、环境配置、算法配置和权重各是什么，区分显式设置、模型自带属性、框架默认值三种参数来源和命令覆盖；能算出左膝动作 1 的目标角 0.3 + 0.25 × 1 = 0.55 rad，并说出目标角为什么不等于实际角；能说出五类数据各由谁产生、谁使用，结束信息为什么分失败终止与超时截断，物理与显示为什么分离，以及 4096 个并行环境共享什么、各自保存什么 |
+| [2　搭建与检查 Isaac Lab 环境](2-搭建与检查IsaacLab环境.md) | 怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境，怎样确认它能用？ | 能说出安装各步做什么（装 uv、取得 Isaac Lab 源码、在 `IsaacLab/` 里 `uv sync --locked --extra all --extra isaacsim --extra video` 建环境、激活或 `uv run` 运行），区分默认依赖与可选依赖，说出 `all` 为什么不含 `isaacsim` 和 `video`、`--locked` 的作用，知道环境只建一次；能用三层检查（`uv pip list`、`isaaclab list_envs`、Cartpole 短训练）判断环境是否可用并说出各自验证了什么；补装可选功能时为什么要写全组合，`uv pip install` 装的包什么时候会被卸掉 |
+| [3　使用官方命令并认识任务工作流](3-使用官方命令并认识任务工作流.md) | 怎样按任务 ID 运行环境，每一步的动作由谁产生？ | 能用 `--help` 找到子命令和它们的选项；能读出 `list_envs` 五列的含义和过滤选项的作用；能运行 Cartpole 的 `zero_agent` 并读出观测、动作的形状；能分别说出 `zero_agent`、`random_agent`、`train`、`play` 的动作来源；能只凭 `Entry Point` 列判断任务用的是 Manager-based（`isaaclab.envs:ManagerBasedRLEnv`）还是 Direct（任务自己的环境类） |
+| [4　创建外部工程并接入 G1 任务](4-创建外部工程并接入G1任务.md) | 自己的任务放在哪里、怎样有自己的环境、怎样变成能按 ID 运行的任务，开发时要改什么去哪里改？ | 能说出外部工程是什么、为什么官方推荐每个工程一个环境且不臃肿（缓存加硬链接，缓存与工程须在同一文件系统）；能给 `g1_locomotion` 建环境，用 `uv add` 加依赖；能把 `list_envs` 输出的 G1 任务一行逐列追溯到 `pyproject.toml` 的插件入口、`gym.register` 和 `G1VelocityEnvCfg`；说出八个配置字段各对应哪个文件，算法配置为什么独立；对一项修改需求指出要改的文件、是否要重新 `uv sync`；能运行 G1 的 `zero_agent`，读出 (4, 480)、(4, 495)、(4, 29)，并说出零动作的目标是默认关节角而不是 0 rad |
 
 ## 资产与场景篇（5—6）
 

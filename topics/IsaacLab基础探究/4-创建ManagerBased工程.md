@@ -434,14 +434,6 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/<启动时间>_smoke/
 
 `params/` 记录的是命令行覆盖之后的最终配置，与源码里的默认值可能不同。迁移检查点时，要连同相邻的 `params/` 和 `run.json` 一起复制。`logs/` 已被工程的 `.gitignore` 排除，不进入版本库。
 
-## 7. 练习
-
-1. 不运行，回答：如果把 `env_cfg.py` 中的类名 `G1VelocityEnvCfg` 改成 `G1FlatVelocityEnvCfg`，还要改哪个文件的哪一行？只改类名、不改那一行时，`isaaclab list_envs --keyword G1Locomotion` 能否照常列出任务？`zero_agent` 呢？说明理由。
-2. 下面四项修改分别去哪个文件，哪一项改完需要在工程目录里重新执行 `uv sync`？（a）推扰间隔从 5 s 改为 8 s；（b）策略网络隐藏层改为 `[256, 128]`；（c）在 `pyproject.toml` 中把入口名 `g1_locomotion` 改成 `g1_tasks`；（d）环境步长从 0.02 s 改为 0.01 s。
-3. 执行 `bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --viz viser` 时，`--num_envs` 和 `--viz` 最终取什么值？为什么？日志写在哪个目录下？
-4. 第 1.1 节的生成命令得到的任务 ID 是 `G1Locomotion-Velocity-G1`。要把它改成本例的 `G1Locomotion-Velocity-Flat-G1`，需要改哪个文件的哪一行？改完要不要重新同步环境？改动后 `list_envs` 的哪些列会变、哪些不变？
-5. 假设要让同一个任务也能用 skrl 训练，需要新增什么文件、在注册代码里加什么？`G1VelocityEnvCfg` 需要改吗？
-
 ## 官方参考
 
 - [Isaac Lab v3.0.0 模板生成器：创建自己的工程或任务](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/developer-tools/template_generator.html)
