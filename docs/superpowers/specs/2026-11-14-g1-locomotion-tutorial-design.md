@@ -98,22 +98,19 @@
 
 **第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`，新写）
 - 核心问题：怎样在 Ubuntu 上安装 G1 工程所需的环境？（与 README 一致）
-- 主线按用户给定的安装流程，环境名统一为 `isaaclab-3.0`：
+- 主线用 uv 在工作区根目录创建一个共享环境（用户决定：官方推荐 uv，工程已按 uv 配置，后续多个工程共用一个 `.venv`）：
 
   ```bash
-  conda create -n isaaclab-3.0 python=3.12
-  conda activate isaaclab-3.0
-  pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
+  curl -LsSf https://astral.sh/uv/install.sh | sh
   git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
-  IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
-  pip install --no-deps -e projects/g1_locomotion
+  uv sync
   ```
 
-  `visualizer[viser]` 是官方安装选项（`isaaclab.sh` 帮助列出 `visualizer[kit|rerun|viser]`），本机已装 viser 1.1.1。`install_profile.yaml` 中的兼容性固定命令（numba/llvmlite/click/huggingface-hub）不写入主线，仅当检查失败时再议。
-- 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`（驱动支持的 CUDA 版本与 PyTorch 构建版本的区别）；要安装的软件只列 Python、Isaac Sim、Isaac Lab 三个选定版本和本例工程，PyTorch、RSL-RL、Viser、Warp、Newton、Isaac Lab 核心包都由第 5 步随 Isaac Lab 装入、版本跟随，不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定。文档按“开发者照着做”的口吻写，不交代本机是否已装好。
-- 背景知识以短注形式放在首次出现处，不单独成节：工程包可编辑安装且带 `--no-deps` 的原因；Conda 激活钩子注入 `.runtime/` 图形库（直接调用环境内 Python 会缺库）；`pip check` 报 `fsspec`/`urllib3` 冲突属于有意覆盖。
+  根目录 `pyproject.toml` 是 uv workspace 根：成员为 `projects/*`，必选依赖 `isaaclab-dev[isaacsim,rsl-rl,viser]` 和 `g1_locomotion`，`[tool.uv]` 的覆盖版本、PyTorch cu130 源与 Isaac Lab v3.0.0 自己的配置保持一致；生成 `.venv`（不提交）和 `uv.lock`（提交）。之后用 `uv run` 运行命令，或 `source .venv/bin/activate`。
+- 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`（驱动支持的 CUDA 版本与 PyTorch 构建版本的区别）；要安装的软件只列 uv、Isaac Lab 源码、Python、Isaac Sim 和本例工程，PyTorch、RSL-RL、Viser、Warp、Newton、Isaac Lab 核心包都随安装按 Isaac Lab 的配置装入、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写，不交代本机是否已装好。
+- 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用，3.1 移除）、`pip install --no-deps`（uv 能解析 `isaaclab-dev`）、`.runtime/` 图形库和 Conda 激活钩子（实测无画面运行不需要）。uv 的 `.venv` 里没有 `pip`。
 - 检查：暂不写。用户尚未确定环境检查的方式，此前的四项检查（解释器、包版本与 `pip check`、CUDA 计算、`list_envs`）已从正文移除，待用户决定后再补。
-- 验证边界：本机不允许重装或重新解析依赖，安装命令只对照 `install_profile.yaml`、本地源码和官方 v3.0.0 安装说明核对；检查命令在现有环境中实跑。
+- 验证边界：uv 路线已在本机实跑：`uv lock`/`uv sync`（446 个包，约 30 分钟，`.venv` 约 25 GB）；`list_envs` 从根目录列出 140 个任务；4 环境 20 步零动作；32 环境 3 轮短训练；`play.sh` 的 Viser 启动。安装命令的第 1、2 步（装 uv、克隆源码）没有在干净机器上重做。
 
 **第 3 章 使用官方命令并认识任务工作流**（新写）
 - 核心问题：怎样按任务 ID 运行环境，由谁提供动作？
