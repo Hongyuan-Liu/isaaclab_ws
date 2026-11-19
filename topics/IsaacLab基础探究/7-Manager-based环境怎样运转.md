@@ -28,7 +28,7 @@ with launch_simulation(env_cfg, args_cli):            # ③ 启动仿真程序
 | ④ | Gymnasium 的 `gym.make` | 按注册的 `entry_point` 构造环境类，把配置对象传进去 |
 | ⑤⑥ | 环境对象自己 | 第 2—4 节的内容 |
 
-训练、策略演示的入口也走同样的①—④，只是多解析一份算法配置，之后交给学习库。
+训练、策略演示的入口也要经过这四步，差别在于多解析一份算法配置，具名选项在启动仿真之后才写进配置，最后把环境交给学习库。
 
 ### 1.1 解析配置：注册表里的字符串变成配置对象
 
@@ -51,7 +51,7 @@ with launch_simulation(env_cfg, args_cli):            # ③ 启动仿真程序
 
 第二种写法不带 `--`，直接追加在命令末尾。Hydra 是 Isaac Lab 用来处理这类覆盖的配置库，`env.` 开头的改环境配置，`agent.` 开头的改算法配置。
 
-两种覆盖都发生在配置对象创建之后，也就是 `__post_init__` 执行之后。这一点容易被忽略：覆盖只改你指定的那个字段，`__post_init__` 里由它推导出的其他字段不会跟着重新计算。本例的 `render_interval` 就是在 `__post_init__` 里按 `decimation` 设的。用一次短运行看看：
+两种覆盖都发生在配置对象创建之后，也就是 `__post_init__` 执行之后。要注意的是：覆盖只改你指定的那个字段，`__post_init__` 里由它推导出的其他字段不会跟着重新计算。本例的 `render_interval` 就是在 `__post_init__` 里按 `decimation` 设的。用一次短运行看看：
 
 ```bash
 OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 \
