@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 直接使用本工程 .venv 里的 Python（环境的建立见教程第 2、3 章），不需要先激活环境，从任何目录启动都可以。
+# 直接使用本工程 .venv 里的 Python（环境的建立见教程第 4 章），不需要先激活环境，从任何目录启动都可以。
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-7}"
