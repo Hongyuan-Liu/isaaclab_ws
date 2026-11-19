@@ -310,13 +310,81 @@ def cover13(png_dir):
     save(fig, "13-00-封面", png_dir)
 
 
+# ---------- 第 14—17 章 ----------
+
+def cover14(png_dir):
+    fig, ax = frame(14, "PPO 与 RSL-RL 配置", "一次训练迭代里谁采数据、怎样更新网络",
+                    [("24 步 × 4096", SIM), ("512-256-128", TASK), ("clip 0.2", LEARN)])
+    layers = [6, 9, 7, 5, 4]
+    xs = np.linspace(9.3, 15.0, len(layers))
+    pts = []
+    for x, n in zip(xs, layers):
+        ys = np.linspace(3.0 - 0.42 * (n - 1) / 2, 3.0 + 0.42 * (n - 1) / 2, n)
+        pts.append([(x, y) for y in ys])
+    for a, b in zip(pts[:-1], pts[1:]):
+        for p in a:
+            for q in b:
+                ax.plot([p[0], q[0]], [p[1], q[1]], color=GRID, lw=0.6, zorder=1)
+    for i, col in enumerate(pts):
+        c = SIM if i == 0 else (GOLD if i == len(pts) - 1 else PALE)
+        for p in col:
+            ax.add_patch(matplotlib.patches.Circle(p, 0.12, fc=c, ec="none", zorder=3))
+    text(ax, xs[0], 0.9, "观测 480", 12, SIM, "bold")
+    text(ax, xs[-1], 0.9, "动作 29", 12, GOLD, "bold")
+    save(fig, "14-00-封面", png_dir)
+
+
+def cover15(png_dir):
+    fig, ax = frame(15, "训练链路：从命令到 learn", "一条训练命令之后，每一步由谁执行",
+                    [("train.sh", SIM), ("run_train_cli", TASK), ("OnPolicyRunner", LEARN)])
+    names = ["train.sh", "train.py", "run_train_cli", "RSL-RL 后端", "runner.learn"]
+    for i, n in enumerate(names):
+        y = 5.0 - i * 1.0
+        x = 9.3 + i * 0.55
+        rbox(ax, x, y - 0.32, 4.0, 0.64, CARD, GOLD if i == 4 else "#3a5a88", lw=1.4, r=0.12, z=3)
+        raw_text(ax, x + 2.0, y, n, 13, "white", "bold", family=MONO if i < 3 or i == 4 else None, z=5)
+        if i < 4:
+            arrow(ax, (x + 0.4, y - 0.34), (x + 0.95, y - 0.66), color=GOLD, lw=1.8, ms=14)
+    save(fig, "15-00-封面", png_dir)
+
+
+def cover16(png_dir):
+    fig, ax = frame(16, "策略演示与导出", "加载检查点运行，导出可在仿真外使用的网络",
+                    [("play", SIM), ("TorchScript", TASK), ("ONNX", LEARN)])
+    rbox(ax, 9.2, 2.0, 2.6, 2.0, CARD, "#3a5a88", lw=1.4, r=0.14, z=3)
+    raw_text(ax, 10.5, 3.25, "model_300.pt", 12, "white", "bold", family=MONO, z=5)
+    text(ax, 10.5, 2.65, "检查点", 12, SOFT, z=5)
+    arrow(ax, (11.95, 3.0), (12.75, 3.0), color=GOLD, lw=2.5, ms=20)
+    for i, (n, c) in enumerate([("policy.pt", TASK), ("policy.onnx", LEARN)]):
+        y = 3.75 - i * 1.5
+        rbox(ax, 12.9, y - 0.45, 2.7, 0.9, c, r=0.14, z=3)
+        raw_text(ax, 14.25, y, n, 13, "white", "bold", family=MONO, z=5)
+    text(ax, 12.4, 0.8, "输入 480 维观测 → 输出 29 维动作", 12, SOFT)
+    save(fig, "16-00-封面", png_dir)
+
+
+def cover17(png_dir):
+    fig, ax = frame(17, "评估：G1 是否学会了速度跟踪", "用可比的数据回答“学会没有”",
+                    [("相同回合配额", SIM), ("三种模式", TASK), ("速度误差 · 失败比例", LEARN)])
+    vals = [(1.22, "默认 PD"), (1.30, "初始网络"), (20.0, "第 300 次迭代")]
+    for i, (v, n) in enumerate(vals):
+        x = 9.8 + i * 1.9
+        c = SIM if i == 2 else "#4d6f9e"
+        rbox(ax, x, 0.9, 1.2, v * 0.2, c, r=0.06, z=3)
+        text(ax, x + 0.6, 0.9 + v * 0.2 + 0.25, f"{v:g} s", 13, PALE, "bold")
+        text(ax, x + 0.6, 0.55, n, 12, SOFT)
+    ax.plot([9.5, 15.4], [0.9, 0.9], color=SOFT, lw=1)
+    text(ax, 9.5, 5.55, "平均回合时长：命令前进 0.5 m/s，各 20 个完整回合", 12, SOFT, ha="left")
+    save(fig, "17-00-封面", png_dir)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--png", default="", help="同时导出 PNG 预览到此目录")
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (cover2, cover3, cover4, cover5, cover6, cover7, cover8, cover9, cover10, cover11, cover12, cover13):
+    for f in (cover2, cover3, cover4, cover5, cover6, cover7, cover8, cover9, cover10, cover11, cover12, cover13, cover14, cover15, cover16, cover17):
         f(args.png)
 
 
