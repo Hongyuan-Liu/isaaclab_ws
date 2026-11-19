@@ -9,15 +9,18 @@
 
 ## 环境与工程安装
 
-以下服务器端命令均从工作区根目录执行，先激活根目录的`.venv`（环境的建立见教程第2章）。生成器只创建工程文件。首次接入工程，或修改任务入口等包元数据后，需要安装本工程包：
+以下服务器端命令均从工作区根目录执行，先激活本工程的`.venv`（教程第2、3章）。生成器只创建工程文件。首次使用，或修改依赖、任务入口等包元数据后，在工程目录里同步一次环境：
 
 ```bash
-uv pip install --no-deps -e projects/g1_locomotion
+cd projects/g1_locomotion
+uv sync          # 创建或更新本工程自己的 .venv
+cd ../..
+source projects/g1_locomotion/.venv/bin/activate
 ```
 
-`uv pip install`装进当前激活的环境；`--no-deps`不重新处理依赖（工程依赖的`isaaclab-dev`不在PyPI上，Isaac Lab已在第2章装好）；`-e`以可编辑方式直接使用工程源码，普通代码修改无需重装。日常运行只需激活环境。
+`uv sync`按本工程`pyproject.toml`创建`.venv`并写出`uv.lock`；依赖里的`isaaclab-dev`是Isaac Lab源码仓库，通过`[tool.uv.sources]`的相对路径`../../IsaacLab`找到，所以`IsaacLab/`子模块要先取出。工程以可编辑方式安装，普通代码修改无需重新同步。日常运行只需激活环境。
 
-[scripts/train.sh](scripts/train.sh)和[scripts/play.sh](scripts/play.sh)保存常用命令，分别调用官方`run_train_cli`和`run_play_cli`。脚本直接使用工作区根目录`.venv`里的Python，不需要先激活环境，也不安装依赖；在命令末尾追加官方参数，可覆盖同名选项。
+[scripts/train.sh](scripts/train.sh)和[scripts/play.sh](scripts/play.sh)保存常用命令，分别调用官方`run_train_cli`和`run_play_cli`。脚本直接使用本工程`.venv`里的Python，不需要先激活环境，也不安装依赖；在命令末尾追加官方参数，可覆盖同名选项。
 
 两脚本默认使用物理GPU7，对应进程内的`cuda:0`，并设置`OMNI_KIT_ACCEPT_EULA=yes`，表示接受NVIDIA软件许可、允许无交互启动。也可显式选择GPU，进程内仍使用`cuda:0`：
 

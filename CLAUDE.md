@@ -6,7 +6,7 @@ Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教�
 
 ## 硬约束
 
-- 环境是工作区根目录的虚拟环境 `.venv`：`uv venv` 创建，在 `IsaacLab/` 里用 `uv sync --active --locked --extra isaacsim --extra rsl-rl --extra viser --extra video` 按 Isaac Lab 自带的 `pyproject.toml` 和 `uv.lock` 安装，版本即官方锁定的版本（Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。命令先 `source .venv/bin/activate`（`train.sh`/`play.sh` 直接用 `.venv/bin/python`，无需激活）。`uv sync --active` 是精确同步，只在首次建环境时执行，补充功能要加 `--inexact`，也不要在工程目录里 `--active` 同步，否则会清掉后装的包（含 `g1_locomotion`）。`.venv` 里没有 `pip`，加包用 `uv pip install`，本工程用 `uv pip install --no-deps -e projects/g1_locomotion`。不要用 `uv run`（根目录没有 `pyproject.toml`，在 `IsaacLab/` 里它会改用 `IsaacLab/.venv`）。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用。
+- 环境按官方推荐的做法：**一个工程一个 uv 环境**。本工程的环境是 `projects/g1_locomotion/.venv`，由该目录里的 `uv sync` 按工程自己的 `pyproject.toml` 和 `uv.lock` 创建；依赖 `isaaclab-dev[isaacsim,rsl-rl,viser,video]` 通过 `[tool.uv.sources]` 的相对路径 `../../IsaacLab` 指向子模块（版本即 Isaac Lab 锁定的：Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。命令先 `source projects/g1_locomotion/.venv/bin/activate`，或在工程目录里用 `uv run`；`train.sh`/`play.sh` 直接用工程 `.venv/bin/python`，无需激活。加依赖用 `uv add`（写进 `pyproject.toml`），不要用 `uv pip install`，它不写文件，下次 `uv sync` 会被清掉。uv 缓存（`~/.cache/uv`）要和工程在同一文件系统，这样环境才是硬链接、几乎不占额外磁盘（在 `/tmp` 等别的文件系统上会整份复制 25 GB）。`.venv` 里没有 `pip`。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用；工作区根目录原来的共用 `.venv` 已弃用。
 - `IsaacLab/` 是唯一 Git 子模块，固定官方 `v3.0.0`（e3f7d9ff）；API 和命令以本地源码为准，不擅自升级。同步用 `git submodule update --init --recursive`，不用 `--remote`。
 - 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以本地宇树实现为功能基准（旧工作区 `/home/liuhongyuan/workspace/unitree_rl/unitree_rl_lab/`，只读参照），不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
 - 教程集中放在 `topics/IsaacLab基础探究/`，组内不为每篇建子目录；工程统一放 `projects/`，不复制 G1 工程或为每篇教程建工程（Cartpole 只是教程里的生成器示例，不保留工程）。
@@ -14,13 +14,13 @@ Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教�
 
 ## 常用命令
 
-所有命令从工作区根目录执行，先激活环境：`source .venv/bin/activate`。
+所有命令从工作区根目录执行，先激活环境：`source projects/g1_locomotion/.venv/bin/activate`。
 
 ```bash
-# 首次接入工程，或改了 pyproject.toml（如 entry points）后重新安装；普通源码修改无需重装。
-uv pip install --no-deps -e projects/g1_locomotion
+# 首次使用，或改了 pyproject.toml（依赖、entry points）后同步环境；普通源码修改无需同步。
+(cd projects/g1_locomotion && uv sync)
 
-# 测试：unittest 风格，不启动仿真。环境未装 pytest/ruff/pre-commit（pyproject 只声明了它们）。
+# 测试：unittest 风格，不启动仿真。`uv sync` 默认也装 dev 依赖组（pytest、ruff 等）。
 python -m unittest discover -s projects/g1_locomotion/tests
 python -m unittest discover -s projects/g1_locomotion/tests -p test_core.py      # 单个文件
 python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phase # 按名称匹配用例
@@ -76,5 +76,5 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python projects/g1_locomotion/sc
 - 重要接口讲清：功能、来源（官方/第三方/本例辅助）、输入的单位/坐标系/形状、默认含义、输出与副作用、调用时机，以及本例为何这样选；区分事实、示例选择、假设和未验证的结论。
 - 每个专题只有一套场景和物理流程；可视化是这套流程的可选功能，不用选项分发出另一套重复的初始化和物理循环。
 - 导入统一放在文件头部；优先用官方配置和默认实现；不为几行显示设置新增后端文件、子类或加载机制。机器人模型优先用本地官方支持、来源可查的现成资产，不自编几何、质量或惯性作主线模型。
-- 教程命令以工作区根目录为准，命令默认环境已激活，不额外写 `source …/activate` 或 `cd`。目录调整时同步更新导航、链接和命令。
+- 教程命令以工作区根目录为准，命令默认已激活本例工程的环境，不额外写 `source …/activate` 或 `cd`。目录调整时同步更新导航、链接和命令。
 - 先写教程与实现，再做与改动规模相称的最小验证，把结论补回文档；对比实验要有明确的问题、控制条件和结论。可视化改动要验证开、关两种情况，测试结束后停掉本次启动的服务。

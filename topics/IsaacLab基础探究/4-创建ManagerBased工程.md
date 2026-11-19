@@ -1,10 +1,10 @@
 # 创建 Manager-based 工程
 
-第 3 章里，我们把这个工程接入环境后，输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
+第 3 章里，我们给这个工程建好环境后，输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
 
 讲解的对象就是 `g1_locomotion` 工程本身，顺序如下。第 1 节说明工程骨架从哪来：Isaac Lab 官方生成器能生成什么，本工程在此基础上保留了什么、改了什么。骨架有了，还要让 Python 和 Isaac Lab 认识这个包，这是第 2 节 `pyproject.toml` 的职责。Isaac Lab 找到包以后，要靠第 3 节的 `gym.register` 知道包里有哪个任务、用哪个环境类和哪份配置。第 4 节打开这份配置 `G1VelocityEnvCfg`，看它怎样把场景、命令、动作等八类内容组合起来，以及算法配置为什么单独放。第 5 节把前面的内容整理成一张职责地图，回答“要改什么去哪里”。第 6 节说明 `scripts/` 下训练和策略演示脚本的职责，以及运行结果写到哪里。
 
-读完后，你应该能从 `list_envs` 输出的一行出发，逐列找到它在工程里的出处；拿到一项修改需求时，能直接指出要改哪个文件、改完是否需要重新安装。所有命令从工作区根目录执行，先激活第 2 章创建的环境。
+读完后，你应该能从 `list_envs` 输出的一行出发，逐列找到它在工程里的出处；拿到一项修改需求时，能直接指出要改哪个文件、改完是否需要重新同步环境。所有命令从工作区根目录执行，先激活第 3 章建好的工程环境。
 
 ## 1. 工程骨架从哪来
 
@@ -104,7 +104,7 @@ projects/g1_locomotion/
 
 | 位置 | 生成器给出的 | 本工程 | 原因 |
 | --- | --- | --- | --- |
-| `pyproject.toml`、`src/` 布局、`tasks/__init__.py` | 模板内容；依赖按所选学习库写成 `isaaclab-dev[rsl-rl]` | 保留，只把依赖从 `isaaclab-dev[rsl-rl]` 改为 `isaaclab-dev`（按第 2 章的方式安装 Isaac Lab，不用 extras）；`tasks/__init__.py` 一字未改 | 安装和注册的机制不需要改 |
+| `pyproject.toml`、`src/` 布局、`tasks/__init__.py` | 模板内容；依赖按所选学习库写成 `isaaclab-dev[rsl-rl]` | 保留，只把依赖扩成 `isaaclab-dev[isaacsim,rsl-rl,viser,video]`（第 2 章第 4 步的做法，再加上查看器和录视频要用的两项）；`tasks/__init__.py` 一字未改 | 安装和注册的机制不需要改 |
 | 任务 ID | `G1Locomotion-Velocity-G1`，由“工程名-任务族-机器人”拼成 | `G1Locomotion-Velocity-Flat-G1` | 在 ID 中注明是平地任务 |
 | 环境配置 | 全部写在 `env_cfg.py` 一个文件里，没有命令和课程 | `env_cfg.py` 只负责组合，每类配置单独一个文件，增加了命令和课程 | 速度任务的每类配置都较长，按职责拆开便于单独阅读和修改 |
 | `mdp/` | 四个占位文件 | 只有 `rewards.py`、`curricula.py` | 其余功能都能用官方实现（第 5 节） |
@@ -129,28 +129,29 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "isaaclab-dev",
+    # isaacsim：物理与渲染运行时；rsl-rl：训练库；viser：浏览器查看器；video：录制视频用的 moviepy。
+    "isaaclab-dev[isaacsim,rsl-rl,viser,video]",
 ]
 
 [project.entry-points."isaaclab.tasks"]
 g1_locomotion = "g1_locomotion.tasks"
 ```
 
-`[project]` 是 Python 打包标准规定的包元数据表。`name` 是安装后的包名，`version` 是版本号；`requires-python` 限定 Python 3.12；`dependencies` 只写了 Isaac Lab 仓库根项目的名字 `isaaclab-dev`。这个名字不在 PyPI 上，不能直接解析，所以第 3 章安装本工程时加了 `--no-deps`：依赖已经由第 2 章装好，不需要再解析。
+`[project]` 是 Python 打包标准规定的包元数据表。`name` 是安装后的包名，`version` 是版本号；`requires-python` 限定 Python 3.12；`dependencies` 写的是 Isaac Lab 仓库根项目的名字 `isaaclab-dev` 和四个可选依赖（第 2 章讲过它们的含义）。`isaaclab-dev` 不在 PyPI 上，uv 靠下面 `[tool.uv.sources]` 里的本地路径找到它。
 
 `[project.entry-points."isaaclab.tasks"]` 声明一个插件入口（entry point）。插件入口是包元数据的一部分，作用是让别的程序按约定的组名发现本包提供的功能。这里的组名是 `isaaclab.tasks`，由 Isaac Lab 规定；等号左边的 `g1_locomotion` 是入口名，只用来区分同组的多个入口；右边的 `g1_locomotion.tasks` 是要导入的模块。
 
 它和任务的关系是：官方命令在按任务 ID 查找任务之前，先导入 `isaaclab.tasks` 组里登记的全部模块。导入 `g1_locomotion.tasks` 会执行工程里的注册代码，任务 ID 就进入了注册表。所以 Isaac Lab 不扫描磁盘目录，也不需要知道工程放在哪里，它只认环境里登记过的入口。
 
-插件入口是安装时登记在环境里的，这一点决定了什么时候要重新安装。普通源码改完即生效，因为工程是可编辑安装；但包名、版本和插件入口是登记在环境里的副本。修改 `pyproject.toml` 里的这些元数据之后，环境里登记的仍是旧信息，必须重新执行第 3 章的 `uv pip install --no-deps -e projects/g1_locomotion`。
+插件入口是安装时登记在环境里的，这一点决定了什么时候要重新同步环境。普通源码改完即生效，因为 uv 把工程以可编辑方式装进它的环境；但包名、版本和插件入口是登记在环境里的副本。修改 `pyproject.toml` 里的这些元数据之后，环境里登记的仍是旧信息，必须在工程目录里重新执行 `uv sync`，让环境重新登记。
 
 文件的其余部分不影响任务注册，按用途分为几组：
 
 | 部分 | 作用 |
 | --- | --- |
 | `[build-system]`、`[tool.uv.build-backend]` | 用 `uv_build` 构建包，`module-name` 指明 `src/` 下的包名 |
-| `[project.optional-dependencies]`、`[dependency-groups]` | 可选功能和开发工具的依赖，本例的功能由第 2 章的 Isaac Lab 安装选择，不使用它们 |
-| `[tool.uv]`、`[tool.uv.sources]`、`[[tool.uv.index]]` | 只给 uv 使用的依赖解析规则。生成器在 `[tool.uv.sources]` 中把 `isaaclab-dev` 等名字指向本地源码的相对路径，如 `../../IsaacLab`。本例按第 2 章的方式安装，不使用这些规则 |
+| `[project.optional-dependencies]`、`[dependency-groups]` | 可选功能和开发工具的依赖，本例的功能已经写在上面的 `dependencies` 里，不使用它们 |
+| `[tool.uv]`、`[tool.uv.sources]`、`[[tool.uv.index]]` | 只给 uv 使用的依赖解析规则。生成器在 `[tool.uv.sources]` 中把 `isaaclab-dev` 等名字指向本地源码的相对路径，如 `../../IsaacLab`。`uv sync` 就是按这些规则解析依赖的，所以工程自己的环境才能装上 Isaac Lab |
 | `[tool.ruff]`、`[tool.pyright]`、`[tool.pytest.ini_options]`、`[tool.codespell]` | 代码格式、类型检查和测试工具的设置，与运行无关 |
 
 ## 3. 注册：任务 ID 登记了什么
@@ -332,9 +333,9 @@ class G1VelocityEnvCfg(ManagerBasedRLEnvCfg):
 | 算法 | `config/g1/agents/rsl_rl_ppo_cfg.py` | 采样步数、训练轮数、网络结构、PPO 参数 |
 | 策略演示的配置差异 | `config/g1/env_cfg.py` 的 `play_mode` | 演示时的环境数、地图大小、命令范围 |
 | 任务 ID、配置入口 | `config/g1/__init__.py` | `gym.register` |
-| 包名、插件入口 | `projects/g1_locomotion/pyproject.toml` | 改完需要重新安装 |
+| 包名、插件入口 | `projects/g1_locomotion/pyproject.toml` | 改完需要重新执行 `uv sync` |
 
-表里只有最后一行需要重新安装，其余都是普通源码，改完下次运行即生效。
+表里只有最后一行需要重新同步，其余都是普通源码，改完下次运行即生效。
 
 观测、奖励、终止、事件和课程配置里的每一项，都通过 `func=` 引用一个函数来完成实际计算，例如奖励项 `alive = RewardTermCfg(func=mdp.is_alive, weight=0.15)`。配置决定用哪个函数、传什么参数、权重多少，函数只负责计算。动作和命令则使用配置类：动作直接选用官方的 `JointPositionActionCfg`，命令用继承官方配置类的子类。这些函数和配置类有三个来源：
 
@@ -363,14 +364,14 @@ class G1VelocityEnvCfg(ManagerBasedRLEnvCfg):
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 直接使用工作区根目录 .venv 里的 Python（环境的建立见教程第 2 章），不需要先激活环境，从任何目录启动都可以。
+# 直接使用本工程 .venv 里的 Python（环境的建立见教程第 2、3 章），不需要先激活环境，从任何目录启动都可以。
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../../.." && pwd)"
+PROJECT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-7}"
 export OMNI_KIT_ACCEPT_EULA=yes  # 接受 NVIDIA 软件许可，允许无交互启动。
 
 # 默认使用正式训练配置；末尾参数直接交给官方 CLI，可覆盖下面的选项。
-exec "${REPO_ROOT}/.venv/bin/python" "${SCRIPT_DIR}/train.py" \
+exec "${PROJECT_DIR}/.venv/bin/python" "${SCRIPT_DIR}/train.py" \
     --rl_library rsl_rl \
     --task G1Locomotion-Velocity-Flat-G1 \
     --device cuda:0 \
@@ -380,7 +381,7 @@ exec "${REPO_ROOT}/.venv/bin/python" "${SCRIPT_DIR}/train.py" \
     "$@"
 ```
 
-脚本做三件事。第一，设置 GPU：没有预先设置 `CUDA_VISIBLE_DEVICES` 时默认用 7 号卡，进程内编号为 `cuda:0`；要换卡，就在命令前写 `CUDA_VISIBLE_DEVICES=6`。第二，设置 `OMNI_KIT_ACCEPT_EULA=yes`（接受 NVIDIA 软件许可）。第三，直接用工作区根目录 `.venv` 里的 Python 运行 `train.py`，所以不需要先激活环境，从任何目录启动都可以，并带上一组默认选项：RSL-RL、本例任务 ID、4096 个环境、50000 轮、不开查看器。`"$@"` 把你在命令末尾追加的参数接在默认选项之后，同一选项出现两次时以后一次为准，所以追加的参数会覆盖默认值。例如短跑检查流程：
+脚本做三件事。第一，设置 GPU：没有预先设置 `CUDA_VISIBLE_DEVICES` 时默认用 7 号卡，进程内编号为 `cuda:0`；要换卡，就在命令前写 `CUDA_VISIBLE_DEVICES=6`。第二，设置 `OMNI_KIT_ACCEPT_EULA=yes`（接受 NVIDIA 软件许可）。第三，直接用本工程 `.venv` 里的 Python 运行 `train.py`，所以不需要先激活环境，从任何目录启动都可以，并带上一组默认选项：RSL-RL、本例任务 ID、4096 个环境、50000 轮、不开查看器。`"$@"` 把你在命令末尾追加的参数接在默认选项之后，同一选项出现两次时以后一次为准，所以追加的参数会覆盖默认值。例如短跑检查流程：
 
 ```bash
 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke
@@ -436,9 +437,9 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/<启动时间>_smoke/
 ## 7. 练习
 
 1. 不运行，回答：如果把 `env_cfg.py` 中的类名 `G1VelocityEnvCfg` 改成 `G1FlatVelocityEnvCfg`，还要改哪个文件的哪一行？只改类名、不改那一行时，`isaaclab list_envs --keyword G1Locomotion` 能否照常列出任务？`zero_agent` 呢？说明理由。
-2. 下面四项修改分别去哪个文件，哪一项改完需要重新执行 `uv pip install --no-deps -e projects/g1_locomotion`？（a）推扰间隔从 5 s 改为 8 s；（b）策略网络隐藏层改为 `[256, 128]`；（c）在 `pyproject.toml` 中把入口名 `g1_locomotion` 改成 `g1_tasks`；（d）环境步长从 0.02 s 改为 0.01 s。
+2. 下面四项修改分别去哪个文件，哪一项改完需要在工程目录里重新执行 `uv sync`？（a）推扰间隔从 5 s 改为 8 s；（b）策略网络隐藏层改为 `[256, 128]`；（c）在 `pyproject.toml` 中把入口名 `g1_locomotion` 改成 `g1_tasks`；（d）环境步长从 0.02 s 改为 0.01 s。
 3. 执行 `bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --viz viser` 时，`--num_envs` 和 `--viz` 最终取什么值？为什么？日志写在哪个目录下？
-4. 第 1.1 节的生成命令得到的任务 ID 是 `G1Locomotion-Velocity-G1`。要把它改成本例的 `G1Locomotion-Velocity-Flat-G1`，需要改哪个文件的哪一行？改完要不要重新安装？改动后 `list_envs` 的哪些列会变、哪些不变？
+4. 第 1.1 节的生成命令得到的任务 ID 是 `G1Locomotion-Velocity-G1`。要把它改成本例的 `G1Locomotion-Velocity-Flat-G1`，需要改哪个文件的哪一行？改完要不要重新同步环境？改动后 `list_envs` 的哪些列会变、哪些不变？
 5. 假设要让同一个任务也能用 skrl 训练，需要新增什么文件、在注册代码里加什么？`G1VelocityEnvCfg` 需要改吗？
 
 ## 官方参考

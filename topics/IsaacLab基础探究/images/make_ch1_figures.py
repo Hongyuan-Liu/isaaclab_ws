@@ -1,7 +1,7 @@
 """生成第 1 章《认识 Isaac Lab 3.0》的封面和示意图。
 
 用法（工作区根目录）：
-    conda activate isaaclab-3.0
+    source projects/g1_locomotion/.venv/bin/activate
     python topics/IsaacLab基础探究/images/make_ch1_figures.py [--png 预览目录]
 
 输出 SVG 到本脚本所在目录；文字转为路径嵌入，不依赖查看者的字体。

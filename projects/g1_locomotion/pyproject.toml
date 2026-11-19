@@ -18,7 +18,8 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "isaaclab-dev",
+    # isaacsim：物理与渲染运行时；rsl-rl：训练库；viser：浏览器查看器；video：录制视频用的 moviepy。
+    "isaaclab-dev[isaacsim,rsl-rl,viser,video]",
 ]
 
 [project.entry-points."isaaclab.tasks"]

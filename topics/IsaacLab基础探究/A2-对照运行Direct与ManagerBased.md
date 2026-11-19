@@ -8,7 +8,7 @@
 
 ## 2. 先找到两项任务
 
-`isaaclab`是已安装的官方入口，`list_envs`查询任务注册表，不启动仿真。先激活已有环境：
+`isaaclab`是已安装的官方入口，`list_envs`查询任务注册表，不启动仿真。先激活第 3 章建好的工程环境：
 
 ```bash
 isaaclab list_envs --keyword Isaac-Cartpole
