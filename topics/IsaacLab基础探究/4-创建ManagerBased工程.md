@@ -1,6 +1,6 @@
 # 创建 Manager-based 工程
 
-第 2、3 章里，我们输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
+第 3 章里，我们把这个工程接入环境后，输入任务 ID `G1Locomotion-Velocity-Flat-G1`，`list_envs` 就能列出它，`zero_agent` 也能构造出 4 台 G1 的环境。这个任务并不在 Isaac Lab 源码里，它来自工作区中一个独立的工程 `projects/g1_locomotion/`。本文回答两个问题：第一，一个放在 Isaac Lab 之外的工程，怎样变成能按 ID 运行的任务；第二，开发这个任务时，要改模型、奖励、算法等内容，分别该去哪个文件。
 
 讲解的对象就是 `g1_locomotion` 工程本身，顺序如下。第 1 节说明工程骨架从哪来：Isaac Lab 官方生成器能生成什么，本工程在此基础上保留了什么、改了什么。骨架有了，还要让 Python 和 Isaac Lab 认识这个包，这是第 2 节 `pyproject.toml` 的职责。Isaac Lab 找到包以后，要靠第 3 节的 `gym.register` 知道包里有哪个任务、用哪个环境类和哪份配置。第 4 节打开这份配置 `G1VelocityEnvCfg`，看它怎样把场景、命令、动作等八类内容组合起来，以及算法配置为什么单独放。第 5 节把前面的内容整理成一张职责地图，回答“要改什么去哪里”。第 6 节说明 `scripts/` 下训练和策略演示脚本的职责，以及运行结果写到哪里。
 
@@ -136,7 +136,7 @@ dependencies = [
 g1_locomotion = "g1_locomotion.tasks"
 ```
 
-`[project]` 是 Python 打包标准规定的包元数据表。`name` 是安装后的包名，`version` 是版本号；`requires-python` 限定 Python 3.12；`dependencies` 只写了 Isaac Lab 仓库根项目的名字 `isaaclab-dev`。工作区根目录的配置（第 2 章）通过 uv 把这个名字指向本地的 `IsaacLab/`，所以 `uv sync` 能解析它。
+`[project]` 是 Python 打包标准规定的包元数据表。`name` 是安装后的包名，`version` 是版本号；`requires-python` 限定 Python 3.12；`dependencies` 只写了 Isaac Lab 仓库根项目的名字 `isaaclab-dev`。工作区根目录的配置（第 2 章）通过 uv 把这个名字指向本地的 `IsaacLab/`，所以 `uv sync` 能解析它；第 3 章接入工程时，又在这份配置里把 `g1_locomotion` 登记为 workspace 成员。
 
 `[project.entry-points."isaaclab.tasks"]` 声明一个插件入口（entry point）。插件入口是包元数据的一部分，作用是让别的程序按约定的组名发现本包提供的功能。这里的组名是 `isaaclab.tasks`，由 Isaac Lab 规定；等号左边的 `g1_locomotion` 是入口名，只用来区分同组的多个入口；右边的 `g1_locomotion.tasks` 是要导入的模块。
 
@@ -150,7 +150,7 @@ g1_locomotion = "g1_locomotion.tasks"
 | --- | --- |
 | `[build-system]`、`[tool.uv.build-backend]` | 用 `uv_build` 构建包，`module-name` 指明 `src/` 下的包名 |
 | `[project.optional-dependencies]`、`[dependency-groups]` | 可选功能和开发工具的依赖，本例的功能由工作区根目录的配置选择，不使用它们 |
-| `[tool.uv]`、`[tool.uv.sources]`、`[[tool.uv.index]]` | 只给 uv 使用的依赖解析规则。生成器在 `[tool.uv.sources]` 中把 `isaaclab-dev` 等名字指向本地源码的相对路径，如 `../../IsaacLab`。本例的这类设置统一写在工作区根目录的配置里（第 2 章） |
+| `[tool.uv]`、`[tool.uv.sources]`、`[[tool.uv.index]]` | 只给 uv 使用的依赖解析规则。生成器在 `[tool.uv.sources]` 中把 `isaaclab-dev` 等名字指向本地源码的相对路径，如 `../../IsaacLab`。本例的这类设置统一写在工作区根目录的配置里（第 2 章、第 3 章） |
 | `[tool.ruff]`、`[tool.pyright]`、`[tool.pytest.ini_options]`、`[tool.codespell]` | 代码格式、类型检查和测试工具的设置，与运行无关 |
 
 ## 3. 注册：任务 ID 登记了什么
