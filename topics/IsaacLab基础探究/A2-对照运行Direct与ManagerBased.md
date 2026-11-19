@@ -11,7 +11,7 @@
 `isaaclab`是已安装的官方入口，`list_envs`查询任务注册表，不启动仿真。先激活已有环境：
 
 ```bash
-uv run isaaclab list_envs --keyword Isaac-Cartpole
+isaaclab list_envs --keyword Isaac-Cartpole
 ```
 
 本地注册中，`Isaac-Cartpole`引用`ManagerBasedRLEnv`，`Isaac-Cartpole-Direct`引用继承`DirectRLEnv`的`CartpoleEnv`。选择任务ID就选择了各自的环境与配置，不需要另加一个“Direct模式”开关。
@@ -21,19 +21,19 @@ uv run isaaclab list_envs --keyword Isaac-Cartpole
 官方`zero_agent`不加载训练权重，向环境提供零或保持动作。先确认本地选项：
 
 ```bash
-uv run isaaclab zero_agent --help
+isaaclab zero_agent --help
 ```
 
 然后分别运行。两条命令均使用物理GPU7、2个环境、120个环境步，无查看器，并显式选择本课程的Isaac Sim/PhysX：
 
 ```bash
-CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes uv run isaaclab zero_agent \
+CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
   --task Isaac-Cartpole --num_envs 2 --max_steps 120 \
   --device cuda:0 --viz none physics=isaacsim_physx
 ```
 
 ```bash
-CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes uv run isaaclab zero_agent \
+CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
   --task Isaac-Cartpole-Direct --num_envs 2 --max_steps 120 \
   --device cuda:0 --viz none physics=isaacsim_physx
 ```
@@ -140,8 +140,8 @@ def _apply_action(self) -> None:
 两项任务都注册了 RSL-RL 算法配置。训练与策略演示分别由官方公共入口 `isaaclab_rl.entrypoints.run_train_cli` 和 `run_play_cli` 选择学习库实现。选择 RSL-RL 后，仍根据 `--task` 选择环境，再通过 wrapper（环境接口适配器）对接 runner（组织采样与更新的训练控制器）。查看它们的任务帮助：
 
 ```bash
-uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --help
-uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct --help
+isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --help
+isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct --help
 ```
 
 这里的两条帮助命令不执行训练。选择相同学习库不意味着两种任务的配置和网络权重自动兼容。

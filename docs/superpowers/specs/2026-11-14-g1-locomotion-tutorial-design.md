@@ -98,25 +98,28 @@
 
 **第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`，新写）
 - 核心问题：怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境？（与 README 一致）
-- 本章只搭 Isaac Lab 环境，**不依赖本仓库的 `projects/`，也不安装 `g1_locomotion`**；读者要能只凭本章在自己的目录里搭出环境（用户要求）。主线用 uv 创建一个共享环境：
+- 本章只搭 Isaac Lab 环境，**不依赖本仓库的 `projects/`，也不安装 `g1_locomotion`**；读者要能只凭本章在自己的目录里搭出环境（用户要求）。主线（用户提出并确认）：用 uv 在工作区根目录手动创建虚拟环境，再用 Isaac Lab 自带的 `pyproject.toml` 和 `uv.lock` 同步依赖，不自己写任何配置文件：
 
   ```bash
   curl -LsSf https://astral.sh/uv/install.sh | sh
   mkdir isaaclab_ws && cd isaaclab_ws
   git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
-  # 编写根 pyproject.toml（章节中完整给出并逐段说明）
-  uv sync
+  uv venv --python 3.12 .venv && source .venv/bin/activate
+  cd IsaacLab
+  uv sync --active --locked --extra isaacsim --extra rsl-rl --extra viser --extra video
+  cd ..
   ```
 
-  根 `pyproject.toml` 是教程自己写的（不是官方文件），必须在章节里完整给出，否则读者无法复现。其内容全部取自 `IsaacLab/pyproject.toml` 的 `[tool.uv]` 部分（覆盖版本、下载源、`sources`，路径加 `IsaacLab/` 前缀并增加 `isaaclab-dev` 一条，平台只留 Linux x86_64），必选依赖为 `isaaclab-dev[isaacsim,rsl-rl,viser,video]`。已在临时目录验证该文件能解析（295 个包）。之后用 `uv run` 运行命令，或 `source .venv/bin/activate`。
-- 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`（驱动支持的 CUDA 版本与 PyTorch 构建版本的区别）；要安装的软件只列 uv、Isaac Lab 源码、根配置、Python、Isaac Sim，其余随安装按 Isaac Lab 的配置装入、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写，不交代本机是否已装好。
-- 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用，3.1 移除）、`pip install --no-deps`、`.runtime/` 图形库和 Conda 激活钩子（实测无画面运行不需要）。uv 的 `.venv` 里没有 `pip`。
+  `--active` 装进当前激活环境（不写则 uv 在 `IsaacLab/` 里另建 `.venv`）；`--locked` 严格按官方锁文件；四个 `--extra` 均在 `IsaacLab/pyproject.toml` 中定义。`uv sync` 是精确同步，会清掉锁文件之外的包，所以只在首次建环境时执行，以后补功能要加 `--inexact`，不要在工程目录里 `--active` 同步；`uv pip install` 不会被记录到任何文件。命令靠先激活环境运行，不使用 `uv run`。已实测：新环境 2 分 12 秒（缓存命中，首次约 30 分钟）、25 GB、版本为官方锁定版本。
+- 此前的方案及放弃原因：自己在根目录写 `pyproject.toml` 的 uv workspace 方案已放弃——读者无法复现，版本也比官方锁文件新（132 个包版本不同）。
+- 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`；要安装的软件只列 uv、Isaac Lab 源码、Python、Isaac Sim，其余随安装按官方锁文件装入、不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定，指出两处可查。文档按“开发者照着做”的口吻写，不交代本机是否已装好。
+- 不再使用：Conda、`isaaclab.sh`（v3.0.0 已弃用）、`.runtime/` 图形库和 Conda 激活钩子（实测无画面运行不需要）。`.venv` 里没有 `pip`。
 - 检查：暂不写。用户尚未确定环境检查的方式，此前的四项检查已从正文移除，待用户决定后再补。
-- 验证边界：uv 路线已在本机实跑（`uv lock`/`uv sync`、零动作、短训练、Viser 启动）；通用版根配置只验证了解析，没有在干净机器上完整 `uv sync`。
+- 验证边界：新环境已在本机实跑：`list_envs`（根目录 140 个、工程目录 1 个）、4 环境 20 步零动作、32 环境 3 轮短训练、`play` 的 Viser 启动、`train.sh` 从其他目录未激活环境启动、单元测试、`moviepy` 导入。没有在干净机器上从头走过一遍。
 
 **第 3 章 使用官方命令并认识任务工作流**（新写）
 - 核心问题：怎样按任务 ID 运行环境，由谁提供动作？
-- 内容：`isaaclab` CLI 及其帮助；**接入本例工程 `g1_locomotion`**（改根 `pyproject.toml` 三处：依赖、workspace 成员、sources，然后 `uv sync`，用 `list_envs` 确认；工程在第一次用到它的本章安装，不放在第 2 章）；`list_envs` 输出的五列（序号、任务 ID、入口、环境配置入口、学习库）各是什么含义，以及在工程目录下不加 `--keyword` 时只列本工程任务；`zero_agent` 的命令选项与运行（只读输出的最后几行：构造完成、Gym 空间形状（4, 480）、（4, 495）、（4, 29）、正常结束）；零动作在 G1 中的含义（目标为默认关节角，不是平衡控制器），`max_steps` 与仿真时间的关系只在选项表中带一句，不展开内部机制；`zero_agent`/`random_agent`/`train`/`play` 分别由谁产生动作；Manager-based 与 Direct 的分工（用官方 Cartpole 两个任务对照）。
+- 内容：`isaaclab` CLI 及其帮助；**接入本例工程 `g1_locomotion`**（`uv pip install --no-deps -e projects/g1_locomotion`，说明 `-e` 与 `--no-deps`，用 `list_envs` 确认；工程在第一次用到它的本章安装，不放在第 2 章）；`list_envs` 输出的五列（序号、任务 ID、入口、环境配置入口、学习库）各是什么含义，以及在工程目录下不加 `--keyword` 时只列本工程任务；`zero_agent` 的命令选项与运行（只读输出的最后几行：构造完成、Gym 空间形状（4, 480）、（4, 495）、（4, 29）、正常结束）；零动作在 G1 中的含义（目标为默认关节角，不是平衡控制器），`max_steps` 与仿真时间的关系只在选项表中带一句，不展开内部机制；`zero_agent`/`random_agent`/`train`/`play` 分别由谁产生动作；Manager-based 与 Direct 的分工（用官方 Cartpole 两个任务对照）。
 - 运行：一次 4 环境、20 步的零动作，并解读输出。本章不设练习。
 
 **第 4 章 创建 Manager-based 工程**（新写，方案 B）

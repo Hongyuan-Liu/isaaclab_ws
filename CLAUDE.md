@@ -6,7 +6,7 @@ Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教�
 
 ## 硬约束
 
-- 环境是工作区根目录的 uv 环境 `.venv`（uv workspace：根目录 `pyproject.toml` + `uv.lock`，成员为 `projects/*`；Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。用 `uv sync` 建立、`uv run` 运行，不手动重装整套依赖；`.venv` 里没有 `pip`，加包要改根 `pyproject.toml` 再 `uv sync`。Isaac Sim、RSL-RL、Viser 已写进根配置的必选依赖，`uv sync` 不带 `--extra` 也不会卸载它们。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用。
+- 环境是工作区根目录的虚拟环境 `.venv`：`uv venv` 创建，在 `IsaacLab/` 里用 `uv sync --active --locked --extra isaacsim --extra rsl-rl --extra viser --extra video` 按 Isaac Lab 自带的 `pyproject.toml` 和 `uv.lock` 安装，版本即官方锁定的版本（Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。命令先 `source .venv/bin/activate`（`train.sh`/`play.sh` 直接用 `.venv/bin/python`，无需激活）。`uv sync --active` 是精确同步，只在首次建环境时执行，补充功能要加 `--inexact`，也不要在工程目录里 `--active` 同步，否则会清掉后装的包（含 `g1_locomotion`）。`.venv` 里没有 `pip`，加包用 `uv pip install`，本工程用 `uv pip install --no-deps -e projects/g1_locomotion`。不要用 `uv run`（根目录没有 `pyproject.toml`，在 `IsaacLab/` 里它会改用 `IsaacLab/.venv`）。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用。
 - `IsaacLab/` 是唯一 Git 子模块，固定官方 `v3.0.0`（e3f7d9ff）；API 和命令以本地源码为准，不擅自升级。同步用 `git submodule update --init --recursive`，不用 `--remote`。
 - 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以本地宇树实现为功能基准（旧工作区 `/home/liuhongyuan/workspace/unitree_rl/unitree_rl_lab/`，只读参照），不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
 - 教程集中放在 `topics/IsaacLab基础探究/`，组内不为每篇建子目录；工程统一放 `projects/`，不复制 G1 工程或为每篇教程建工程（Cartpole 只是教程里的生成器示例，不保留工程）。
@@ -14,20 +14,20 @@ Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教�
 
 ## 常用命令
 
-所有命令从工作区根目录执行，用 `uv run` 在 `.venv` 中运行（也可先 `source .venv/bin/activate` 再省略 `uv run`）。
+所有命令从工作区根目录执行，先激活环境：`source .venv/bin/activate`。
 
 ```bash
-# 首次建环境，或改了 pyproject.toml（如 entry points）后更新环境；`uv run` 也会自动同步，普通源码修改无需更新。
-uv sync
+# 首次接入工程，或改了 pyproject.toml（如 entry points）后重新安装；普通源码修改无需重装。
+uv pip install --no-deps -e projects/g1_locomotion
 
 # 测试：unittest 风格，不启动仿真。环境未装 pytest/ruff/pre-commit（pyproject 只声明了它们）。
-uv run python -m unittest discover -s projects/g1_locomotion/tests
-uv run python -m unittest discover -s projects/g1_locomotion/tests -p test_core.py      # 单个文件
-uv run python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phase # 按名称匹配用例
+python -m unittest discover -s projects/g1_locomotion/tests
+python -m unittest discover -s projects/g1_locomotion/tests -p test_core.py      # 单个文件
+python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phase # 按名称匹配用例
 
 # 任务发现与零动作检查（官方 CLI）
-uv run isaaclab list_envs
-uv run isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 --num_envs 4
+isaaclab list_envs
+isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 --num_envs 4
 
 # 训练与演示。shell 入口默认 CUDA_VISIBLE_DEVICES=7（进程内是 cuda:0）并设 OMNI_KIT_ACCEPT_EULA=yes
 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke  # 短跑查流程
@@ -37,8 +37,8 @@ bash projects/g1_locomotion/scripts/play.sh                                     
 CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh                             # 换 GPU
 
 # 资产检查：inspect_usd 不启动仿真；inspect_robot 用固定基座测左膝 PD 响应
-uv run python projects/g1_locomotion/scripts/inspect_usd.py
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 uv run python projects/g1_locomotion/scripts/inspect_robot.py \
+python projects/g1_locomotion/scripts/inspect_usd.py
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python projects/g1_locomotion/scripts/inspect_robot.py \
   --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
 ```
 
@@ -76,5 +76,5 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 uv run python projects/g1_locomo
 - 重要接口讲清：功能、来源（官方/第三方/本例辅助）、输入的单位/坐标系/形状、默认含义、输出与副作用、调用时机，以及本例为何这样选；区分事实、示例选择、假设和未验证的结论。
 - 每个专题只有一套场景和物理流程；可视化是这套流程的可选功能，不用选项分发出另一套重复的初始化和物理循环。
 - 导入统一放在文件头部；优先用官方配置和默认实现；不为几行显示设置新增后端文件、子类或加载机制。机器人模型优先用本地官方支持、来源可查的现成资产，不自编几何、质量或惯性作主线模型。
-- 教程命令以工作区根目录为准，命令写成 `uv run ...`，不额外写 `cd`。目录调整时同步更新导航、链接和命令。
+- 教程命令以工作区根目录为准，命令默认环境已激活，不额外写 `source …/activate` 或 `cd`。目录调整时同步更新导航、链接和命令。
 - 先写教程与实现，再做与改动规模相称的最小验证，把结论补回文档；对比实验要有明确的问题、控制条件和结论。可视化改动要验证开、关两种情况，测试结束后停掉本次启动的服务。
