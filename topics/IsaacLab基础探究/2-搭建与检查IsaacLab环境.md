@@ -84,6 +84,8 @@ cd ..
 | `--extra isaacsim` | Isaac Sim 6.2.0.0。不装它就没有 Isaac Sim 的 PhysX，只能用默认的 Newton 物理后端 |
 | `--extra video` | 录视频用的 moviepy |
 
+![默认依赖总会安装，可选依赖要用 --extra 点名；all 是常用组合，不含 isaacsim 和 video](images/2-01-依赖分类.svg)
+
 `all` 是常用组合，不是全部：Viser 已经包含在里面，但 `isaacsim` 和 `video` 不在，所以要另外写上。uv 的 `--all-extras` 会装上全部可选依赖，包括遥操作、模仿学习等一般用不到的功能，不推荐。
 
 `--locked` 表示严格按 `uv.lock` 里的版本安装；锁文件与 `pyproject.toml` 不一致时直接报错，而不是改写锁文件。
@@ -108,6 +110,8 @@ Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本�
 ## 4. 检查环境
 
 按由浅到深的顺序检查三件事，前一项不通过就不用往下做。下面的命令在工作区根目录执行，环境已按第 4 步激活。
+
+![三层检查分别验证什么](images/2-02-三层检查.svg)
 
 ### 4.1 Isaac Sim 是否装上
 
