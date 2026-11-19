@@ -126,7 +126,7 @@
   1. 任务代码放在哪里：先对比内部任务（写进 `IsaacLab/source/isaaclab_tasks/`，用 `IsaacLab/.venv`，靠 `isaaclab_tasks` 自动导入子包注册；官方只建议在贡献回 Isaac Lab 时用）和外部工程（独立工程、自己的环境与依赖文件、靠插件入口注册；官方 recommended），说明本例选外部工程的理由：G1 是自己的应用、不贡献回 Isaac Lab，属官方推荐外部工程的场合；升级互不干扰、依赖各管各的、可单独管理和分享（用户指出原稿直接讲外部工程后补充；又指出“`IsaacLab/` 保持原样”是选择的结果而非理由，已改）。再用生成器 `isaaclab --new` 生成一个演示工程，看它给出的骨架。
   2. `pyproject.toml`：包元数据、依赖 `isaaclab-dev[...]`（把 `isaacsim` 写进依赖的原因）、`[tool.uv.sources]` 指向 `IsaacLab/`、插件入口 `[project.entry-points."isaaclab.tasks"]`。
   3. 工程环境：在工程目录里 `uv sync` 建 `.venv`，`uv add` 加依赖，为什么不臃肿（缓存加硬链接，缓存与工程须在同一文件系统；实测再建一个约 15 秒、独占 0.04 GB）；从本章起换用工程环境的原因。
-  4. 本例工程 `g1_locomotion`：在生成器骨架基础上保留了什么、改了什么；给它建环境并激活；`list_envs --keyword G1Locomotion` 逐列对到工程文件。
+  4. 本例工程 `g1_locomotion`：直接给出完整的工程结构和各部分的职责（不与生成器模板逐项对比，用户要求）；给它建环境并激活；`list_envs --keyword G1Locomotion` 逐列对到工程文件。
   5. 注册：`gym.register`，`entry_point` 与两个字符串入口。
   6. 配置组合：`G1VelocityEnvCfg` 的八个字段及对应文件；`agents/` 与环境配置相互独立。
   7. 职责地图：要改什么去哪个文件，哪一项改完要重新 `uv sync`。
