@@ -12,9 +12,7 @@
 以下服务器端命令均从工作区根目录执行，先激活本工程的`.venv`（教程第4章）。生成器只创建工程文件。首次使用，或修改依赖、任务入口等包元数据后，在工程目录里同步一次环境：
 
 ```bash
-cd projects/g1_locomotion
-uv sync          # 创建或更新本工程自己的 .venv
-cd ../..
+uv sync --project projects/g1_locomotion   # 创建或更新本工程自己的 .venv
 source projects/g1_locomotion/.venv/bin/activate
 ```
 

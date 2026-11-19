@@ -18,7 +18,7 @@ Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教�
 
 ```bash
 # 首次使用，或改了 pyproject.toml（依赖、entry points）后同步环境；普通源码修改无需同步。
-(cd projects/g1_locomotion && uv sync)
+uv sync --project projects/g1_locomotion
 
 # 测试：unittest 风格，不启动仿真。`uv sync` 默认也装 dev 依赖组（pytest、ruff 等）。
 python -m unittest discover -s projects/g1_locomotion/tests
