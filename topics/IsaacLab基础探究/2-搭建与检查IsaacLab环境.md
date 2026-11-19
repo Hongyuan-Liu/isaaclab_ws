@@ -87,27 +87,14 @@ git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
 IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
 ```
 
-`isaaclab.sh` 是仓库根目录下的 shell 入口，Conda 环境已激活时使用 `$CONDA_PREFIX/bin/python`。v3.0.0 中它会先打印一条警告，说自己已弃用、将在 3.1 移除，建议改用 `uv run isaaclab`；在本例的 Conda 路线下仍可用，警告不影响安装。
-
-`--install`（短写 `-i`）的值是逗号分隔的安装项，完整说明见 `IsaacLab/isaaclab.sh --help`。12 个核心包总会安装（`isaaclab`、`isaaclab_tasks`、`isaaclab_rl` 等），各项再决定额外装什么：
+安装项说明：
 
 | 选项及本例取值 | 作用 |
 | --- | --- |
 | `rl[rsl-rl]` | 安装强化学习库的依赖。方括号选具体的库，可选 `rsl-rl`、`skrl`、`sb3`、`rl-games`，不写方括号装全部四个。RSL-RL 已在核心依赖里，写它是为了明确本例用的库，并排除另外三个。第 1 章提到的 TorchRL 不在这个安装选项里，本例用不到 |
 | `visualizer[viser]` | 安装查看器依赖，可选 `kit`、`rerun`、`viser`。本例在 SSH 下用浏览器查看，只装 Viser；Kit 查看器由 Isaac Sim 提供，不需要额外安装 |
-| 不给值（`-i`） | 等于 `all`：核心包，加可选子包 `mimic`、`teleop`，加全部学习库和查看器依赖 |
+| `--install` 不带值 | 等于 `all`：核心包，加可选子包 `mimic`、`teleop`，加全部学习库和查看器依赖 |
 | `core` | 只装核心包 |
-
-方括号在 bash 里是通配符，整串要用单引号括起来。按 v3.0.0 安装器源码，这一步主要做：
-
-1. 没有 `cmake` 时用 `apt-get` 安装 `cmake` 和 `build-essential`（非 root 用户会被要求输入 sudo 密码，也可事先手动安装）。
-2. 升级 pip，把 `setuptools` 限制在 82.0.0 以下。
-3. 当前 torch 不是 `2.11.0+cu130` 时，卸载已有的 torch、torchvision、torchaudio，再从 `https://download.pytorch.org/whl/cu130` 安装 torch 2.11.0 和 torchvision 0.26.0。
-4. 以可编辑方式逐个安装 12 个核心包及其第三方依赖，再安装所选功能的依赖，并把 Newton 固定到 1.6.1。
-
-装完多了 Isaac Lab 的全部核心包，以及官方命令行入口 `isaaclab`（第 4 节用它列出任务）。
-
-> **可编辑安装：** 普通安装把包文件复制进 `site-packages`；可编辑安装只登记源码目录，`import isaaclab` 直接读 `IsaacLab/source/isaaclab/` 下的源码。修改源码立即生效，不用重装；移动源码目录后登记失效，必须重装。第 6 步的工程也这样安装。
 
 ### 第 6 步：安装本例工程
 
