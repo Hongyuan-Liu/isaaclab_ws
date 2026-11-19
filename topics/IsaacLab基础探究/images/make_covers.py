@@ -212,13 +212,111 @@ def cover7(png_dir):
     save(fig, "7-00-封面", png_dir)
 
 
+# ---------- 第 8—13 章 ----------
+
+def cover8(png_dir):
+    fig, ax = frame(8, "命令：速度目标怎样产生", "策略要跟踪的速度目标从哪来，什么时候换",
+                    [("机体坐标系", SIM), ("每 10 s 重采样", TASK), ("ranges · limit_ranges", LEARN)])
+    cx, cy = 12.0, 2.6
+    humanoid(ax, cx, cy + 0.2, s=2.4, color=PALE, joint=GOLD, lw=1.6, phase=0.4)
+    arrow(ax, (cx, cy - 1.1), (cx + 2.6, cy - 1.1), color=TASK, lw=4, ms=26)
+    text(ax, cx + 2.7, cy - 0.75, "前后 0.5 m/s", 13, TASK, "bold", ha="left")
+    arrow(ax, (cx, cy - 1.1), (cx - 1.4, cy - 0.45), color=SIM, lw=4, ms=26)
+    text(ax, cx - 1.5, cy - 0.15, "侧向", 13, SIM, "bold", ha="right")
+    arrow(ax, (cx + 0.9, cy + 2.35), (cx - 0.9, cy + 2.35), color=GOLD, lw=3.5, ms=24, rad=0.5)
+    text(ax, cx, cy + 2.95, "转向 rad/s", 13, GOLD, "bold")
+    save(fig, "8-00-封面", png_dir)
+
+
+def cover9(png_dir):
+    fig, ax = frame(9, "动作：从网络输出到关节目标", "29 个数怎样变成关节目标和力矩",
+                    [("scale 0.25", SIM), ("默认角偏置", TASK), ("隐式 PD", LEARN)])
+    rng = np.random.default_rng(5)
+    vals = rng.normal(0, 0.6, 29)
+    x0, y0, bw = 9.0, 3.0, 0.2
+    for i, v in enumerate(vals):
+        c = GOLD if i == 9 else "#4d6f9e"
+        h = float(np.clip(v, -1.6, 1.6))
+        ax.add_patch(matplotlib.patches.Rectangle((x0 + i * (bw + 0.03), y0), bw, h, fc=c, ec="none", zorder=3))
+    ax.plot([x0 - 0.1, x0 + 29 * (bw + 0.03)], [y0, y0], color=SOFT, lw=1)
+    text(ax, x0, 5.2, "策略输出：29 个数", 13, SOFT, ha="left")
+    kx = x0 + 9 * (bw + 0.03) + bw / 2
+    arrow(ax, (kx, y0 - 0.2), (kx, 1.6), color=GOLD, lw=2, ms=16)
+    rbox(ax, kx - 1.6, 0.55, 3.6, 1.0, "#0b1424", GOLD, lw=1.5, r=0.12, z=4)
+    text(ax, kx + 0.2, 1.2, "第 9 列：左膝", 12, GOLD, "bold", z=6)
+    text(ax, kx + 0.2, 0.85, "0.3 + 0.25 × a  rad", 12, PALE, z=6)
+    save(fig, "9-00-封面", png_dir)
+
+
+def cover10(png_dir):
+    fig, ax = frame(10, "观测：策略和价值网络看到什么", "480 维与 495 维是怎样算出来的",
+                    [("policy 480", SIM), ("critic 495", TASK), ("5 帧历史", LEARN)])
+    blocks = [(3, TASK), (3, SIM), (3, GOLD), (29, LEARN), (29, "#e07a5f"), (29, "#2a9d8f")]
+    x0, y0, cw, ch = 9.0, 0.8, 0.064, 0.82
+    for f in range(5):
+        x = x0
+        y = y0 + (4 - f) * (ch + 0.12)
+        for d, c in blocks:
+            ax.add_patch(matplotlib.patches.Rectangle((x, y), d * cw - 0.02, ch, fc=c, ec="none",
+                                                      alpha=0.45 + 0.13 * f, zorder=3))
+            x += d * cw
+        text(ax, x + 0.15, y + ch / 2, ["t−4", "t−3", "t−2", "t−1", "当前"][f], 11, SOFT, ha="left")
+    text(ax, x0, 5.6, "每帧 96 维 × 5 帧", 13, SOFT, ha="left")
+    save(fig, "10-00-封面", png_dir)
+
+
+def cover11(png_dir):
+    fig, ax = frame(11, "奖励：怎样评价一步", "19 项奖励各怎样计算",
+                    [("跟踪与存活", SIM), ("惩罚项", TASK), ("步态与抬脚", LEARN)])
+    w = [1.0, 0.5, 0.15, -2.0, -0.05, -0.001, -2.5e-7, -0.05, -5.0, -2e-5, -0.1, -1.0, -1.0, -5.0, -10.0,
+         0.5, -0.2, 1.0, -1.0]
+    x0, y0, bw = 9.0, 3.0, 0.3
+    for i, v in enumerate(w):
+        h = float(np.sign(v) * np.log10(1 + abs(v) * 100) * 0.55)
+        c = SIM if v > 0 else TASK
+        ax.add_patch(matplotlib.patches.Rectangle((x0 + i * (bw + 0.05), y0), bw, h, fc=c, ec="none", zorder=3))
+    ax.plot([x0 - 0.1, x0 + 19 * (bw + 0.05)], [y0, y0], color=SOFT, lw=1)
+    text(ax, x0, 5.3, "19 项权重（对数刻度示意）：正为奖励，负为惩罚", 12, SOFT, ha="left")
+    text(ax, x0, 0.55, "一步奖励 = Σ 原始值 × 权重 × 0.02 s", 13, PALE, ha="left")
+    save(fig, "11-00-封面", png_dir)
+
+
+def cover12(png_dir):
+    fig, ax = frame(12, "终止与事件", "回合何时结束，什么时候改动机器人",
+                    [("超时 · 失败", SIM), ("startup · reset", TASK), ("推扰", LEARN)])
+    x0, x1, y = 9.0, 15.4, 2.6
+    rbox(ax, x0, y - 0.3, x1 - x0, 0.6, CARD, "#3a5a88", lw=1.2, r=0.1, z=2)
+    ax.add_patch(matplotlib.patches.Circle((x0, y), 0.22, fc=SIM, ec="none", zorder=4))
+    ax.add_patch(matplotlib.patches.Circle((x1, y), 0.22, fc=PALE, ec="none", zorder=4))
+    for k in (1, 2, 3):
+        xx = x0 + (x1 - x0) * k / 4
+        arrow(ax, (xx, y + 1.5), (xx, y + 0.4), color=TASK, lw=3, ms=22)
+        text(ax, xx, y + 1.85, f"{5 * k} s", 13, TASK, "bold")
+    text(ax, x0, y - 0.75, "重置：初态", 12, SIM, ha="left")
+    text(ax, x1, y - 0.75, "20 s 超时", 12, PALE, ha="right")
+    text(ax, (x0 + x1) / 2, 0.9, "倒下（根部 < 0.2 m）或倾斜 > 0.8 rad：提前结束", 12, SOFT)
+    save(fig, "12-00-封面", png_dir)
+
+
+def cover13(png_dir):
+    fig, ax = frame(13, "课程：难度怎样随表现变化", "训练难度什么时候变、按什么规则变",
+                    [("地形等级", SIM), ("速度范围", TASK), ("limit_ranges", LEARN)])
+    x0, y0, sw, sh = 9.2, 0.8, 0.62, 0.42
+    for k in range(10):
+        rbox(ax, x0 + k * sw, y0, sw - 0.06, 0.4 + k * sh, TASK if k < 9 else GOLD, r=0.04, z=3)
+    text(ax, x0 + 9 * sw + sw / 2, y0 + 0.4 + 9 * sh + 0.3, "1.0 m/s", 13, GOLD, "bold")
+    text(ax, x0, y0 + 0.4 + 0.35, "0.1", 12, PALE, ha="left")
+    text(ax, x0, 5.6, "成绩 > 0.8 时，前后上界 +0.1 m/s", 13, SOFT, ha="left")
+    save(fig, "13-00-封面", png_dir)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--png", default="", help="同时导出 PNG 预览到此目录")
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (cover2, cover3, cover4, cover5, cover6, cover7):
+    for f in (cover2, cover3, cover4, cover5, cover6, cover7, cover8, cover9, cover10, cover11, cover12, cover13):
         f(args.png)
 
 
