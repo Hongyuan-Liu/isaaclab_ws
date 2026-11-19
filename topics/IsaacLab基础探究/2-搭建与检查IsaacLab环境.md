@@ -23,7 +23,7 @@ nvidia-smi
 | NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
 ```
 
-`CUDA Version: 13.0` 表示这个驱动最高能运行 CUDA 13.0 编译的程序，不表示装了 CUDA 13.0 工具包。PyTorch 的预编译包自带 CUDA 运行库，本例的 `torch 2.11.0+cu130` 是 CUDA 13.0 构建，只看驱动支持的 CUDA 版本，与系统里另装的 CUDA 工具包无关（本例服务器 `/usr/local` 下是 CUDA 12.x，不影响）。GPU 列表还显示各卡的显存占用，运行 GPU 任务前先看负载，选空闲的卡。
+`CUDA Version: 13.0` 是这个驱动最高支持的 CUDA 版本，不表示装了 CUDA 工具包。PyTorch 自带 CUDA 运行库，驱动支持 CUDA 13.0 就够了。运行 GPU 任务前，先看各卡的显存占用，选空闲的卡。
 
 ## 2. 要安装的软件和版本
 
@@ -84,11 +84,11 @@ cd ..
 | `--extra isaacsim` | Isaac Sim 6.2.0.0。不装它就没有 Isaac Sim 的 PhysX，只能用默认的 Newton 物理后端 |
 | `--extra video` | 录视频用的 moviepy |
 
-`all` 的意思是“常用组合”，不是“全部”，它不含 `isaacsim` 和 `video`，所以要另外写上。uv 还有一个 `--all-extras`，会把所有可选依赖一项不落地装上，包括遥操作、模仿学习、分布式训练等专门功能，要多装约 140 个包，其中有的还要从 GitHub 下载，一般用不到，不推荐。
+`all` 是常用组合，不是全部：Viser 已经包含在里面，但 `isaacsim` 和 `video` 不在，所以要另外写上。uv 的 `--all-extras` 会装上全部可选依赖，包括遥操作、模仿学习等一般用不到的功能，不推荐。
 
-`--locked` 表示严格按 `uv.lock` 里的版本安装：锁文件与 `pyproject.toml` 一致时照常安装；不一致时直接报错，而不是悄悄重算版本、改写 `IsaacLab/uv.lock`。Isaac Lab 固定在 v3.0.0 标签，两者本来就一致，这个选项是一道保险。
+`--locked` 表示严格按 `uv.lock` 里的版本安装；锁文件与 `pyproject.toml` 不一致时直接报错，而不是改写锁文件。
 
-第一次安装要下载 PyTorch、Isaac Sim 等，本例用了约 30 分钟，`.venv` 约 29 GB，磁盘空间要留够。这些包都存进 uv 的全局缓存（默认在 `~/.cache/uv`），以后再建别的环境时直接从缓存安装，不用重新下载。
+安装完的环境约 30 GB，磁盘空间要留够。
 
 ### 第 4 步：运行命令
 
@@ -101,9 +101,9 @@ source IsaacLab/.venv/bin/activate
 isaaclab list_envs
 ```
 
-每次新开终端，都要重新激活一次。不激活时，也可以在 `IsaacLab/` 目录里用 `uv run`，每条命令前加上它，例如 `uv run isaaclab list_envs`。`uv run` 每次先检查环境是否和 `pyproject.toml` 一致，一致就直接运行，不会重新创建环境（本例第二次运行只花 0.09 秒）。
+每次新开终端，都要重新激活一次。不激活时，也可以在 `IsaacLab/` 目录里给每条命令加上 `uv run`，例如 `uv run isaaclab list_envs`。
 
-Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本或 SSH 等无法交互确认的场合，运行时设置环境变量 `OMNI_KIT_ACCEPT_EULA=yes`。首次启动还要下载扩展，可能超过十分钟。
+Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本或 SSH 等无法交互确认的场合，运行时设置环境变量 `OMNI_KIT_ACCEPT_EULA=yes`。
 
 ## 4. 检查环境
 
@@ -127,11 +127,7 @@ isaacsim                        6.2.0.0
 isaacsim
 ```
 
-`isaacsim` 命令是装包时放进 `.venv/bin/` 的启动命令，不带参数时启动完整版 Isaac Sim（`isaacsim.exp.full`）。第一次启动要加载并缓存扩展，可能要几分钟，终端会持续打印日志。启动成功的标志是弹出 Isaac Sim 窗口，里面有 3D 视口和菜单栏，没有报错后退出。检查完直接关闭窗口，进程随之结束。
-
-窗口迟迟不出现、或终端报显示或显卡相关的错误，多半是桌面环境的问题（例如没有可用的 OpenGL/Vulkan 显示），而不是安装的问题，这时用 4.3 的无头训练仍可验证 Isaac Sim 是否可用。
-
-没有桌面时这一步跳过，4.3 的训练同样会启动 Isaac Sim（无头方式），能证明它可用。
+弹出带 3D 视口和菜单栏的 Isaac Sim 窗口，终端没有报错，就说明正常，关闭窗口即退出。窗口不出现、或报显示和显卡相关的错误，多半是桌面环境的问题。没有桌面时跳过这一步，4.3 的训练同样会启动 Isaac Sim。
 
 ### 4.2 Isaac Lab 是否识别到任务
 
@@ -161,7 +157,7 @@ isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --num_envs 32 --max_ite
 | `--max_iterations 3` | 只训练 3 轮 |
 | `--viz none` | 不开查看器，适合没有桌面的服务器 |
 
-本例启动加训练约 40 到 80 秒（第一次运行因要下载扩展会更久）。命令退出码为 0，并且屏幕上依次打印 `Learning iteration 0/3`、`1/3`、`2/3`，最后出现 `Training time`，说明从启动仿真、构造环境、采样到策略更新的整条链路都能运行。训练只有 3 轮，奖励数值没有意义，不用看。
+命令退出码为 0，屏幕上依次打印 `Learning iteration 0/3` 到 `2/3`，最后出现 `Training time`，说明启动仿真、构造环境、采样和策略更新都能运行。只训练 3 轮，奖励数值不用看。
 
 有远程桌面时，把 `--viz none` 换成 `--viz kit`，训练过程中会在 Isaac Sim 窗口里看到 32 个小车摆杆同时在动。
 
@@ -179,11 +175,10 @@ uv sync --locked --extra all --extra isaacsim --extra video --extra wandb
 cd ..
 ```
 
-`uv sync` 会让环境和这次给的组合**完全一致**：组合里没有的可选依赖会被卸掉。所以每次都要把完整组合写全。本例预演过：上面这条完整命令只多装 `wandb` 一个包；只写 `uv sync --locked --extra wandb`，则会卸掉 102 个包，Isaac Sim 也在其中。可选依赖的完整列表在 `IsaacLab/pyproject.toml` 的 `[project.optional-dependencies]` 里，除了上面用到的几项，常见的还有：
+`uv sync` 会让环境和这次给的组合**完全一致**，组合里没有的可选依赖会被卸掉，所以每次都要把完整组合写全；只写 `--extra wandb`，Isaac Sim 等都会被卸掉。可选依赖的完整列表在 `IsaacLab/pyproject.toml` 的 `[project.optional-dependencies]` 里，常见的还有：
 
 | 名字 | 作用 |
 | --- | --- |
-| `wandb` | 用 Weights & Biases 记录训练过程 |
 | `torchrl` | 训练库 TorchRL |
 | `skrl-jax` | skrl 的 JAX 后端 |
 | `mimic` | 模仿学习的数据生成（含 robomimic） |
@@ -196,7 +191,7 @@ cd ..
 uv pip install 包名
 ```
 
-它只把包装进当前环境，不写进任何文件。之后 `uv run` 不会动它，但下一次执行 `uv sync` 时它会被当成多余的包卸掉；不想被卸，就给 `uv sync` 加上 `--inexact`。另外，不要在 `IsaacLab/` 里用 `uv add`：它会改写官方的 `pyproject.toml` 和 `uv.lock`，让 Isaac Lab 源码目录出现改动。
+它只装进当前环境，不写进任何文件，下一次执行 `uv sync` 时会被卸掉（给 `uv sync` 加 `--inexact` 可以保留）。不要在 `IsaacLab/` 里用 `uv add`，它会改写官方的 `pyproject.toml` 和 `uv.lock`。
 
 ## 6. 这个环境的用途
 
