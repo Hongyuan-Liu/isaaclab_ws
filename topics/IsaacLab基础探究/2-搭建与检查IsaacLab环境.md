@@ -81,8 +81,6 @@ git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
 
 `git clone` 把官方仓库复制到当前目录下的 `IsaacLab/`，`--branch v3.0.0` 检出发布标签而不是主分支。在工作区根目录执行，源码落在 `IsaacLab/`，后两步的相对路径依赖这个位置。
 
-> **本工作区：** `IsaacLab/` 已登记为 Git 子模块，固定在提交 e3f7d9ff（即 v3.0.0）。如果你是克隆本工作区仓库得到的代码，不用 `git clone`，在根目录执行 `git submodule update --init --recursive` 即可，结果相同。不要加 `--remote`，它会把子模块移到远程分支的最新提交，离开 v3.0.0。
-
 ### 第 5 步：安装 Isaac Lab 及所需功能
 
 ```bash
