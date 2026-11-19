@@ -192,13 +192,33 @@ def cover6(png_dir):
     save(fig, "6-00-封面", png_dir)
 
 
+# ---------- 第 7 章：环境对象与它的管理器 ----------
+
+def cover7(png_dir):
+    fig, ax = frame(7, "Manager-based 环境怎样运转", "从任务 ID 到每个环境步，框架按什么顺序执行",
+                    [("构造顺序", SIM), ("step()", TASK), ("回合重置", LEARN)])
+    cx, cy, r = 12.3, 3.0, 2.3
+    names = ["命令", "动作", "观测", "奖励", "终止", "事件", "课程"]
+    cols = [TASK, TASK, TASK, TASK, TASK, LEARN, LEARN]
+    for i, (n, c) in enumerate(zip(names, cols)):
+        a = np.pi / 2 - i * 2 * np.pi / len(names)
+        x, y = cx + r * np.cos(a), cy + r * np.sin(a)
+        ax.plot([cx, x], [cy, y], color=GRID, lw=1.5, zorder=2)
+        rbox(ax, x - 0.62, y - 0.3, 1.24, 0.6, c, r=0.28, z=4)
+        text(ax, x, y, n, 14, "white", "bold")
+    rbox(ax, cx - 1.35, cy - 0.5, 2.7, 1.0, "#0b1424", GOLD, lw=1.8, r=0.14, z=5)
+    raw_text(ax, cx, cy + 0.17, "ManagerBasedRLEnv", 12, "white", "bold", family=MONO, z=7)
+    text(ax, cx, cy - 0.22, "按顺序调用各管理器", 11, SOFT, z=7)
+    save(fig, "7-00-封面", png_dir)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--png", default="", help="同时导出 PNG 预览到此目录")
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (cover2, cover3, cover4, cover5, cover6):
+    for f in (cover2, cover3, cover4, cover5, cover6, cover7):
         f(args.png)
 
 
