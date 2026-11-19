@@ -133,7 +133,7 @@ IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
 
 | 选项及本例取值 | 作用 |
 | --- | --- |
-| `rl[rsl-rl]` | 安装强化学习库的依赖。方括号选择具体的库，可选 `rsl-rl`、`skrl`、`sb3`、`rl-games`，不写方括号时装全部四个。RSL-RL 本身已在核心依赖里，写 `rl[rsl-rl]` 是为了明确本例使用的库，并排除另外三个学习库 |
+| `rl[rsl-rl]` | 安装强化学习库的依赖。方括号选择具体的库，可选 `rsl-rl`、`skrl`、`sb3`、`rl-games`，不写方括号时装全部四个。RSL-RL 本身已在核心依赖里，写 `rl[rsl-rl]` 是为了明确本例使用的库，并排除另外三个学习库。第 1 章提到的 TorchRL 不在这个安装选项里，本例用不到 |
 | `visualizer[viser]` | 安装查看器依赖。帮助列出 `kit`、`rerun`、`viser`；本例在 SSH 下用浏览器查看，只装 Viser。Kit 查看器由 Isaac Sim 提供，不需要额外安装 |
 | 不给值（`-i`） | 等于 `all`：核心包，加可选子包 `mimic`、`teleop`，加全部学习库和查看器依赖 |
 | `core` | 只装核心包，不装任何额外功能 |
