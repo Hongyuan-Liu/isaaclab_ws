@@ -1,6 +1,6 @@
 # 搭建与检查 Isaac Lab 环境
 
-在一台 Ubuntu 服务器上创建 Conda 环境，依次装好 Isaac Sim、Isaac Lab 和本例工程，再用四项检查确认环境可用。命令都从工作区根目录执行。
+在一台 Ubuntu 服务器上创建 Conda 环境，依次装好 Isaac Sim、Isaac Lab 和本例工程。命令都从工作区根目录执行。
 
 ## 1. 服务器配置
 
@@ -103,125 +103,6 @@ pip install --no-deps -e projects/g1_locomotion
 `-e` 是可编辑安装。安装后 Python 能导入 `g1_locomotion`，Isaac Lab 也能通过工程 `pyproject.toml` 里登记的插件入口（让别的程序按约定名称发现本包的元数据）找到它提供的任务。修改普通源码不需要重装；移动工程目录或修改 `pyproject.toml` 的包元数据（如插件入口）后，要重新执行这条命令。
 
 > **为什么必须加 `--no-deps`：** 工程的 `pyproject.toml` 把依赖写成 Isaac Lab 仓库根项目的名字 `isaaclab-dev`。只有 uv 能通过 `[tool.uv.sources]` 把它指向本地的 `IsaacLab/`；pip 不读这段配置，会去软件源找 `isaaclab-dev`，找不到就安装失败。`--no-deps` 让 pip 只登记本工程、不解析依赖，工程需要的包已由第 3、5 步装好。
-
-## 4. 检查环境
-
-四项检查：解释器、关键包版本、GPU 计算、Isaac Lab 能否找到 G1 任务。它们都不启动仿真，所以合格只说明环境装对了，不能证明 Isaac Sim 能创建场景、推进物理或渲染。先激活环境：
-
-```bash
-conda activate isaaclab-3.0
-```
-
-### 4.1 解释器与 Python 版本
-
-```bash
-which python
-python --version
-```
-
-输出：
-
-```text
-/home/liuhongyuan/miniconda3/envs/isaaclab-3.0/bin/python
-Python 3.12.16
-```
-
-路径应在 `envs/isaaclab-3.0/` 下，版本为 3.12。如果是 `/usr/bin/python` 或别的环境，说明没有激活，后面的检查都没有意义。
-
-### 4.2 关键包版本与源码标签
-
-```bash
-pip list | grep -iE "^(isaacsim|isaaclab|isaaclab-visualizers|rsl-rl-lib|torch|viser|g1_locomotion) "
-```
-
-输出：
-
-```text
-g1_locomotion                   0.1.0                   /mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/projects/g1_locomotion
-isaaclab                        28.0.0                  /mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/IsaacLab/source/isaaclab
-isaaclab-visualizers            2.1.0                   /mnt/data2/home/liuhongyuan/workspace/isaaclab_ws/IsaacLab/source/isaaclab_visualizers
-isaacsim                        6.2.0.0
-rsl-rl-lib                      5.5.1
-torch                           2.11.0+cu130
-viser                           1.1.1
-```
-
-`isaacsim` 应为 6.2.0.0（Isaac Sim 6.2）；`isaaclab` 的 28.0.0 是这个 Python 包自己的版本号，不是 Isaac Lab 3.0 的版本，后者指仓库标签 v3.0.0；`torch` 的后缀必须是 `+cu130`，否则说明 PyTorch 被别的安装覆盖了；其余版本由 Isaac Lab 决定，不用逐项核对。第三列只出现在可编辑安装的包上，显示登记的源码目录，说明读取的是工作区里的源码。
-
-包版本对，不等于源码在 v3.0.0，再查源码标签：
-
-```bash
-git -C IsaacLab describe --tags
-```
-
-输出 `v3.0.0`。输出带 `-数字-g哈希` 后缀，说明源码已离开标签提交。
-
-最后用 `pip check` 检查已装包之间的依赖声明是否互相满足：
-
-```bash
-pip check
-```
-
-输出两行冲突：
-
-```text
-isaacsim-core 6.2.0.0 has requirement fsspec==2026.2.0, but you have fsspec 2026.9.0.
-isaacsim-kernel 6.2.0.0 has requirement urllib3==2.7.0, but you have urllib3 2.8.0.
-```
-
-> **这两行是有意的，不要“修复”。** Isaac Sim 6.2 的两个子包把 `fsspec` 和 `urllib3` 钉在旧版本，Isaac Lab v3.0.0 在根 `pyproject.toml` 的 `[tool.uv].override-dependencies` 里有意覆盖：`fsspec>=2026.6.0` 因为 PyTorch 2.11 需要，`urllib3>=2.8.0` 因为旧版本受一项安全公告影响。`pip check` 只比对声明，不知道这层覆盖。按提示降级反而违背这两条要求。
-
-除这两行以外，还可能多出一行“g1-locomotion 需要 `isaaclab-dev` 但未安装”：第 5 步不安装根项目 `isaaclab-dev` 本身。工程需要的包都已装好，这一行可以忽略。其余冲突才需要追查。
-
-### 4.3 CUDA 计算
-
-先用 `nvidia-smi` 看负载，选一张空闲的卡，本例用 7 号：
-
-```bash
-CUDA_VISIBLE_DEVICES=7 python -c "
-import torch
-print(torch.__version__, torch.version.cuda, torch.cuda.is_available())
-print(torch.cuda.device_count(), torch.cuda.get_device_name(0))
-x = torch.ones(1000, 1000, device='cuda:0')
-print((x @ x).sum().item())
-"
-```
-
-写在命令前的 `CUDA_VISIBLE_DEVICES=7` 只对这一条命令生效：进程只能看到物理 7 号 GPU，并把它编号为 `cuda:0`，所以代码里写 `cuda:0`。输出：
-
-```text
-2.11.0+cu130 13.0 True
-1 NVIDIA GeForce RTX 3090
-1000000000.0
-```
-
-`13.0` 是 PyTorch 构建用的 CUDA 版本，不高于驱动支持的 13.0，`True` 表示驱动和 PyTorch 配合正常；可见 GPU 只有 1 张，说明 `CUDA_VISIBLE_DEVICES` 生效。全 1 矩阵自乘，每个元素是 1000，100 万个元素求和得 10⁹，结果吻合，说明计算在 GPU 上完成且正确。这项只覆盖 PyTorch 的 CUDA 计算，不涉及 PhysX 和 Vulkan 渲染，它们在仿真启动时才由 Isaac Sim 初始化。
-
-### 4.4 Isaac Lab 找到 G1 任务
-
-用第 5 步装出的 `isaaclab` 命令，它的子命令 `list_envs` 列出已注册的任务，`--keyword` 只保留任务 ID 含指定字符串的行：
-
-```bash
-isaaclab list_envs --keyword G1Locomotion
-```
-
-这个子命令只导入任务包、读取注册信息，不启动 Isaac Sim，几秒内完成，不需要选 GPU，也不需要 `OMNI_KIT_ACCEPT_EULA`。输出：
-
-```text
-+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
-|                                                            Available Environments in Isaac Lab                                                            |
-+--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
-| S. No. | Task Name                     | Entry Point                     | Config                                                          | RL Libraries |
-+--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
-|   1    | G1Locomotion-Velocity-Flat-G1 | isaaclab.envs:ManagerBasedRLEnv | g1_locomotion.tasks.velocity.config.g1.env_cfg:G1VelocityEnvCfg | rsl_rl       |
-+--------+-------------------------------+---------------------------------+-----------------------------------------------------------------+--------------+
-```
-
-应恰好一行，任务 ID 为 `G1Locomotion-Velocity-Flat-G1`。`Config` 列指向 `g1_locomotion` 包里的环境配置类，说明 Isaac Lab 是通过第 6 步登记的工程找到它的；`RL Libraries` 为 `rsl_rl`，说明任务同时登记了 RSL-RL 的算法配置。表格为空时，先检查第 6 步是否执行过、执行后是否移动了工程目录。
-
-这项只证明“能找到”：任务已注册，配置入口的包名和类名写对了。它没有构造环境，不能证明配置能实例化、G1 模型能加载或物理能运行。
-
-四项都合格，环境就搭好了。
 
 ## 官方参考
 

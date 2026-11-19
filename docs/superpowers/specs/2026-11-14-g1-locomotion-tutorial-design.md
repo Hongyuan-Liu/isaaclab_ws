@@ -112,7 +112,7 @@
   `visualizer[viser]` 是官方安装选项（`isaaclab.sh` 帮助列出 `visualizer[kit|rerun|viser]`），本机已装 viser 1.1.1。`install_profile.yaml` 中的兼容性固定命令（numba/llvmlite/click/huggingface-hub）不写入主线，仅当检查失败时再议。
 - 安装前：服务器配置（系统、GPU、驱动、内存，不写官方最低要求）与 `nvidia-smi`（驱动支持的 CUDA 版本与 PyTorch 构建版本的区别）；要安装的软件只列 Python、Isaac Sim、Isaac Lab 三个选定版本和本例工程，PyTorch、RSL-RL、Viser、Warp、Newton、Isaac Lab 核心包都由第 5 步随 Isaac Lab 装入、版本跟随，不逐项列版本；Isaac Sim 版本由 Isaac Lab 标签决定。文档按“开发者照着做”的口吻写，不交代本机是否已装好。
 - 背景知识以短注形式放在首次出现处，不单独成节：工程包可编辑安装且带 `--no-deps` 的原因；Conda 激活钩子注入 `.runtime/` 图形库（直接调用环境内 Python 会缺库）；`pip check` 报 `fsspec`/`urllib3` 冲突属于有意覆盖。
-- 检查：Python 与关键包版本、CUDA 计算可用、`isaaclab list_envs` 找到 G1 任务。
+- 检查：暂不写。用户尚未确定环境检查的方式，此前的四项检查（解释器、包版本与 `pip check`、CUDA 计算、`list_envs`）已从正文移除，待用户决定后再补。
 - 验证边界：本机不允许重装或重新解析依赖，安装命令只对照 `install_profile.yaml`、本地源码和官方 v3.0.0 安装说明核对；检查命令在现有环境中实跑。
 
 **第 3 章 使用官方命令并认识任务工作流**（新写）
