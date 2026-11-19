@@ -9,21 +9,15 @@
 
 ## 环境与工程安装
 
-以下服务器端命令均从工作区根目录执行，沿用已有Conda环境：
+以下服务器端命令均从工作区根目录执行，用`uv run`在根目录的`.venv`中运行；环境的建立见教程第2章。生成器只创建工程文件。首次建环境，或修改任务入口等包元数据后，需要更新环境：
 
 ```bash
-conda activate isaaclab-3.0
+uv sync
 ```
 
-生成器只创建工程文件。首次接入工程、移动目录或修改任务入口等包元数据后，需要安装本工程包：
+`uv sync`读取工作区根目录的`pyproject.toml`，把本工程（可编辑方式，普通代码修改直接生效）和Isaac Lab装进共享的`.venv`；`uv run`也会自动同步。日常运行只需在命令前加`uv run`。
 
-```bash
-python -m pip install --no-deps -e projects/g1_locomotion
-```
-
-`python -m pip`使用当前环境的Python安装；`--no-deps`不重新处理依赖；`-e`以可编辑方式直接使用工程源码，普通代码修改无需重装。**当前工程已安装，日常运行只需激活环境。**
-
-[scripts/train.sh](scripts/train.sh)和[scripts/play.sh](scripts/play.sh)保存常用命令，分别调用官方`run_train_cli`和`run_play_cli`。脚本不安装依赖或激活Conda；在命令末尾追加官方参数，可覆盖同名选项。
+[scripts/train.sh](scripts/train.sh)和[scripts/play.sh](scripts/play.sh)保存常用命令，分别调用官方`run_train_cli`和`run_play_cli`。脚本用`uv run`在工作区根目录的`.venv`中运行，不安装依赖；在命令末尾追加官方参数，可覆盖同名选项。
 
 两脚本默认使用物理GPU7，对应进程内的`cuda:0`，并设置`OMNI_KIT_ACCEPT_EULA=yes`，表示接受NVIDIA软件许可、允许无交互启动。也可显式选择GPU，进程内仍使用`cuda:0`：
 
@@ -37,11 +31,11 @@ CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh
 
 ```bash
 # 读取USD中的刚体、关节名称和连接关系，无需启动仿真。
-python projects/g1_locomotion/scripts/inspect_usd.py
+uv run python projects/g1_locomotion/scripts/inspect_usd.py
 
 # 固定基座，改变左膝目标角度，检查模型加载、PD响应与状态读取。
 OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 \
-python projects/g1_locomotion/scripts/inspect_robot.py \
+uv run python projects/g1_locomotion/scripts/inspect_robot.py \
   --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
 ```
 
@@ -182,11 +176,7 @@ ssh -N -L 8080:127.0.0.1:8080 -p 24022 liuhongyuan@120.224.26.55
 
 ### 录制依赖
 
-以下命令复用官方录制接口，无须修改任务代码。当前环境尚缺视频编码依赖，首次录制前需安装：
-
-```bash
-python -m pip install "moviepy<2"
-```
+以下命令复用官方录制接口，无须修改任务代码。视频编码依赖`moviepy<2`已写进工作区根目录`pyproject.toml`的必选依赖，`uv sync`会装好，无需另外安装。
 
 ### 策略演示时录一段
 

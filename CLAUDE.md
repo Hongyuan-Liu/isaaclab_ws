@@ -2,38 +2,33 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教程（1—10 章 + 附录 A1、A2，目录见该组 README），`projects/g1_locomotion/` 是配套的 G1 29DOF 平地速度跟踪工程。新增或修改教程前，先读 [topics/专题编写规范.md](topics/专题编写规范.md) 和 [topics/IsaacLab基础探究/README.md](topics/IsaacLab基础探究/README.md)；新的稳定写作要求补进规范，不堆在本文件。
+Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教程（基础、资产与场景、环境机制、任务、训练与评估各篇加附录 A1、A2；章节号与范围以该组 README 为准），`projects/g1_locomotion/` 是配套的 G1 29DOF 平地速度跟踪工程。`docs/superpowers/specs/` 存放教程的总体设计。新增或修改教程前，先读 [topics/专题编写规范.md](topics/专题编写规范.md) 和 [topics/IsaacLab基础探究/README.md](topics/IsaacLab基础探究/README.md)；新的稳定写作要求补进规范，不堆在本文件。
 
 ## 硬约束
 
-- 沿用已装好的 Conda 环境 `isaaclab-3.0`（Python 3.12、pip 版 Isaac Sim 6.2、PyTorch 2.11/cu130、RSL-RL 5.5.1），不重复安装、不重新解析依赖；安装工程包必须带 `--no-deps`。安装记录在 `~/.isaaclab/install_profile.yaml`。
+- 环境是工作区根目录的 uv 环境 `.venv`（uv workspace：根目录 `pyproject.toml` + `uv.lock`，成员为 `projects/*`；Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。用 `uv sync` 建立、`uv run` 运行，不手动重装整套依赖；`.venv` 里没有 `pip`，加包要改根 `pyproject.toml` 再 `uv sync`。Isaac Sim、RSL-RL、Viser 已写进根配置的必选依赖，`uv sync` 不带 `--extra` 也不会卸载它们。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用。
 - `IsaacLab/` 是唯一 Git 子模块，固定官方 `v3.0.0`（e3f7d9ff）；API 和命令以本地源码为准，不擅自升级。同步用 `git submodule update --init --recursive`，不用 `--remote`。
-- `pip check` 报 `fsspec`/`urllib3` 冲突是本标签有意覆盖，不要"修复"。
-- `.runtime/`（Vulkan/EGL 图形库，由 Conda 激活钩子注入）为本机所有、不入 Git，保留不重建。
+- `.runtime/` 为本机所有、不入 Git：图形库和 Conda 激活钩子已删除（实测无画面运行不需要），现在只剩已不再使用的 `video-python/`（moviepy 已写进根 `pyproject.toml` 的依赖）和旧工程归档 `topic_project_archive/`。
 - 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以本地宇树实现为功能基准（旧工作区 `/home/liuhongyuan/workspace/unitree_rl/unitree_rl_lab/`，只读参照），不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
 - 教程集中放在 `topics/IsaacLab基础探究/`，组内不为每篇建子目录；工程统一放 `projects/`，不复制 G1 工程或为每篇教程建工程（Cartpole 只是教程里的生成器示例，不保留工程）。
 - 训练日志、权重、视频、导出网络都被 `.gitignore` 排除，不提交；迁移检查点时连同相邻的 `params/` 和 `run.json` 一起传。远程为 Gitee `origin/main`。
 
 ## 常用命令
 
-所有命令从工作区根目录执行。运行任何 Python/仿真前先激活环境（直接调用环境里的 Python 会缺图形库）：
+所有命令从工作区根目录执行，用 `uv run` 在 `.venv` 中运行（也可先 `source .venv/bin/activate` 再省略 `uv run`）。
 
 ```bash
-conda activate isaaclab-3.0
-```
-
-```bash
-# 移动目录、改 entry points 等包元数据后重装；普通源码修改无需重装。
-python -m pip install --no-deps -e projects/g1_locomotion
+# 首次建环境，或改了 pyproject.toml（如 entry points）后更新环境；`uv run` 也会自动同步，普通源码修改无需更新。
+uv sync
 
 # 测试：unittest 风格，不启动仿真。环境未装 pytest/ruff/pre-commit（pyproject 只声明了它们）。
-python -m unittest discover -s projects/g1_locomotion/tests
-python -m unittest discover -s projects/g1_locomotion/tests -p test_core.py      # 单个文件
-python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phase # 按名称匹配用例
+uv run python -m unittest discover -s projects/g1_locomotion/tests
+uv run python -m unittest discover -s projects/g1_locomotion/tests -p test_core.py      # 单个文件
+uv run python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phase # 按名称匹配用例
 
 # 任务发现与零动作检查（官方 CLI）
-isaaclab list_envs
-isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 --num_envs 4
+uv run isaaclab list_envs
+uv run isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 --num_envs 4
 
 # 训练与演示。shell 入口默认 CUDA_VISIBLE_DEVICES=7（进程内是 cuda:0）并设 OMNI_KIT_ACCEPT_EULA=yes
 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke  # 短跑查流程
@@ -43,13 +38,14 @@ bash projects/g1_locomotion/scripts/play.sh                                     
 CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh                             # 换 GPU
 
 # 资产检查：inspect_usd 不启动仿真；inspect_robot 用固定基座测左膝 PD 响应
-python projects/g1_locomotion/scripts/inspect_usd.py
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python projects/g1_locomotion/scripts/inspect_robot.py \
+uv run python projects/g1_locomotion/scripts/inspect_usd.py
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 uv run python projects/g1_locomotion/scripts/inspect_robot.py \
   --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
 ```
 
 - 本机有 8×RTX 3090。跑 GPU 任务前先 `nvidia-smi` 看负载，记录实际用的设备，保留用户选 GPU 的习惯。
 - 服务器没有桌面：`--viz kit` 要远程桌面；SSH 下用 `--viz viser` 加本地 SSH 隧道（端口见工程 README）；正式训练用 `--viz none`。追加在脚本末尾的参数会覆盖同名默认值；`--checkpoint` 填绝对路径或 `latest`。
+- 工作区根目录的 `logs/` 存放教程引用的评估输出样例（如 `eval_ch17_*.json`），同样不入 Git。
 - 专项评估：`scripts/evaluate.py --mode {pd,untrained,trained} [--checkpoint …] --output …`（统计在 `evaluation_stats.py`，每个环境回合配额相同，比较默认 PD、初始网络和训练后网络）；离线核对模型用 `scripts/check_model.py`。短训练只能证明管线能跑，固定基座检查也不能证明浮动基座能站稳。
 
 ## 架构主线
@@ -81,5 +77,5 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python projects/g1_locomotion/sc
 - 重要接口讲清：功能、来源（官方/第三方/本例辅助）、输入的单位/坐标系/形状、默认含义、输出与副作用、调用时机，以及本例为何这样选；区分事实、示例选择、假设和未验证的结论。
 - 每个专题只有一套场景和物理流程；可视化是这套流程的可选功能，不用选项分发出另一套重复的初始化和物理循环。
 - 导入统一放在文件头部；优先用官方配置和默认实现；不为几行显示设置新增后端文件、子类或加载机制。机器人模型优先用本地官方支持、来源可查的现成资产，不自编几何、质量或惯性作主线模型。
-- 教程命令以工作区根目录为准，使用 `conda activate isaaclab-3.0`，不额外写 `source conda.sh` 或 `cd`。目录调整时同步更新导航、链接和命令。
+- 教程命令以工作区根目录为准，命令写成 `uv run ...`，不额外写 `cd`。目录调整时同步更新导航、链接和命令。
 - 先写教程与实现，再做与改动规模相称的最小验证，把结论补回文档；对比实验要有明确的问题、控制条件和结论。可视化改动要验证开、关两种情况，测试结束后停掉本次启动的服务。
