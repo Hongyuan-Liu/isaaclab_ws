@@ -97,10 +97,10 @@ IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
 ### 第 6 步：安装本例工程
 
 ```bash
-python -m pip install --no-deps -e projects/g1_locomotion
+pip install --no-deps -e projects/g1_locomotion
 ```
 
-`python -m pip` 用当前环境的解释器运行 pip，确保装进 `isaaclab-3.0`；`-e` 是可编辑安装。安装后 Python 能导入 `g1_locomotion`，Isaac Lab 也能通过工程 `pyproject.toml` 里登记的插件入口（让别的程序按约定名称发现本包的元数据）找到它提供的任务。修改普通源码不需要重装；移动工程目录或修改 `pyproject.toml` 的包元数据（如插件入口）后，要重新执行这条命令。
+`-e` 是可编辑安装。安装后 Python 能导入 `g1_locomotion`，Isaac Lab 也能通过工程 `pyproject.toml` 里登记的插件入口（让别的程序按约定名称发现本包的元数据）找到它提供的任务。修改普通源码不需要重装；移动工程目录或修改 `pyproject.toml` 的包元数据（如插件入口）后，要重新执行这条命令。
 
 > **为什么必须加 `--no-deps`：** 工程的 `pyproject.toml` 把依赖写成 Isaac Lab 仓库根项目的名字 `isaaclab-dev`。只有 uv 能通过 `[tool.uv.sources]` 把它指向本地的 `IsaacLab/`；pip 不读这段配置，会去软件源找 `isaaclab-dev`，找不到就安装失败。`--no-deps` 让 pip 只登记本工程、不解析依赖，工程需要的包已由第 3、5 步装好。
 
@@ -131,7 +131,7 @@ Python 3.12.16
 ### 4.2 关键包版本与源码标签
 
 ```bash
-python -m pip list | grep -iE "^(isaacsim|isaaclab|isaaclab-visualizers|rsl-rl-lib|torch|viser|g1_locomotion) "
+pip list | grep -iE "^(isaacsim|isaaclab|isaaclab-visualizers|rsl-rl-lib|torch|viser|g1_locomotion) "
 ```
 
 输出：
@@ -159,7 +159,7 @@ git -C IsaacLab describe --tags
 最后用 `pip check` 检查已装包之间的依赖声明是否互相满足：
 
 ```bash
-python -m pip check
+pip check
 ```
 
 输出两行冲突：

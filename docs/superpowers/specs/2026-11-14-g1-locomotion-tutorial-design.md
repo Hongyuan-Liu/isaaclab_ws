@@ -106,7 +106,7 @@
   pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com
   git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
   IsaacLab/isaaclab.sh --install 'rl[rsl-rl],visualizer[viser]'
-  python -m pip install --no-deps -e projects/g1_locomotion
+  pip install --no-deps -e projects/g1_locomotion
   ```
 
   `visualizer[viser]` 是官方安装选项（`isaaclab.sh` 帮助列出 `visualizer[kit|rerun|viser]`），本机已装 viser 1.1.1。`install_profile.yaml` 中的兼容性固定命令（numba/llvmlite/click/huggingface-hub）不写入主线，仅当检查失败时再议。

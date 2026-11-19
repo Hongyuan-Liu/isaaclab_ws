@@ -142,7 +142,7 @@ g1_locomotion = "g1_locomotion.tasks"
 
 它和任务的关系是：官方命令在按任务 ID 查找任务之前，先导入 `isaaclab.tasks` 组里登记的全部模块。导入 `g1_locomotion.tasks` 会执行工程里的注册代码，任务 ID 就进入了注册表。所以 Isaac Lab 不扫描磁盘目录，也不需要知道工程放在哪里，它只认环境里登记过的入口。
 
-插件入口只在安装时写入环境，这一点决定了什么时候要重装。普通源码改完即生效（第 2 章的可编辑安装）；但包名、版本和插件入口是安装时登记在环境里的副本，可编辑安装登记的源码位置也是如此。修改 `pyproject.toml` 里的这些元数据，或者移动工程目录之后，必须重新执行第 2 章第 6 步的 `python -m pip install --no-deps -e projects/g1_locomotion`，否则环境里登记的仍是旧信息。
+插件入口只在安装时写入环境，这一点决定了什么时候要重装。普通源码改完即生效（第 2 章的可编辑安装）；但包名、版本和插件入口是安装时登记在环境里的副本，可编辑安装登记的源码位置也是如此。修改 `pyproject.toml` 里的这些元数据，或者移动工程目录之后，必须重新执行第 2 章第 6 步的 `pip install --no-deps -e projects/g1_locomotion`，否则环境里登记的仍是旧信息。
 
 文件的其余部分不影响任务注册，按用途分为几组：
 
@@ -435,7 +435,7 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/<启动时间>_smoke/
 ## 7. 练习
 
 1. 不运行，回答：如果把 `env_cfg.py` 中的类名 `G1VelocityEnvCfg` 改成 `G1FlatVelocityEnvCfg`，还要改哪个文件的哪一行？只改类名、不改那一行时，`isaaclab list_envs --keyword G1Locomotion` 能否照常列出任务？`zero_agent` 呢？说明理由。
-2. 下面四项修改分别去哪个文件，哪一项改完需要重新执行 `python -m pip install --no-deps -e projects/g1_locomotion`？（a）推扰间隔从 5 s 改为 8 s；（b）策略网络隐藏层改为 `[256, 128]`；（c）在 `pyproject.toml` 中把入口名 `g1_locomotion` 改成 `g1_tasks`；（d）环境步长从 0.02 s 改为 0.01 s。
+2. 下面四项修改分别去哪个文件，哪一项改完需要重新执行 `pip install --no-deps -e projects/g1_locomotion`？（a）推扰间隔从 5 s 改为 8 s；（b）策略网络隐藏层改为 `[256, 128]`；（c）在 `pyproject.toml` 中把入口名 `g1_locomotion` 改成 `g1_tasks`；（d）环境步长从 0.02 s 改为 0.01 s。
 3. 执行 `bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --viz viser` 时，`--num_envs` 和 `--viz` 最终取什么值？为什么？日志写在哪个目录下？
 4. 第 1.1 节的生成命令得到的任务 ID 是 `G1Locomotion-Velocity-G1`。要把它改成本例的 `G1Locomotion-Velocity-Flat-G1`，需要改哪个文件的哪一行？改完要不要重新安装？改动后 `list_envs` 的哪些列会变、哪些不变？
 5. 假设要让同一个任务也能用 skrl 训练，需要新增什么文件、在注册代码里加什么？`G1VelocityEnvCfg` 需要改吗？
