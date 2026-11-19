@@ -8,7 +8,6 @@ Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教�
 
 - 环境是工作区根目录的 uv 环境 `.venv`（uv workspace：根目录 `pyproject.toml` + `uv.lock`，成员为 `projects/*`；Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。用 `uv sync` 建立、`uv run` 运行，不手动重装整套依赖；`.venv` 里没有 `pip`，加包要改根 `pyproject.toml` 再 `uv sync`。Isaac Sim、RSL-RL、Viser 已写进根配置的必选依赖，`uv sync` 不带 `--extra` 也不会卸载它们。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用。
 - `IsaacLab/` 是唯一 Git 子模块，固定官方 `v3.0.0`（e3f7d9ff）；API 和命令以本地源码为准，不擅自升级。同步用 `git submodule update --init --recursive`，不用 `--remote`。
-- `.runtime/` 为本机所有、不入 Git：图形库和 Conda 激活钩子已删除（实测无画面运行不需要），现在只剩已不再使用的 `video-python/`（moviepy 已写进根 `pyproject.toml` 的依赖）和旧工程归档 `topic_project_archive/`。
 - 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以本地宇树实现为功能基准（旧工作区 `/home/liuhongyuan/workspace/unitree_rl/unitree_rl_lab/`，只读参照），不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
 - 教程集中放在 `topics/IsaacLab基础探究/`，组内不为每篇建子目录；工程统一放 `projects/`，不复制 G1 工程或为每篇教程建工程（Cartpole 只是教程里的生成器示例，不保留工程）。
 - 训练日志、权重、视频、导出网络都被 `.gitignore` 排除，不提交；迁移检查点时连同相邻的 `params/` 和 `run.json` 一起传。远程为 Gitee `origin/main`。
