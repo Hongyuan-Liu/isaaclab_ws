@@ -64,14 +64,14 @@ git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
 
 ```bash
 cd IsaacLab
-uv sync --locked --extra isaacsim --extra rsl-rl
+uv sync --locked --extra isaacsim
 cd ..
 ```
 
 `uv sync` 读取 `IsaacLab/` 里自带的 `pyproject.toml` 和 `uv.lock`，在 `IsaacLab/.venv` 里创建虚拟环境，并安装 Isaac Lab 源码（可编辑方式）和全部依赖。选项的含义：
 
 - `--locked`：严格按锁文件里的版本安装；如果锁文件与 `pyproject.toml` 不一致，就报错，而不是悄悄改写锁文件。
-- `--extra`：选择要安装的可选依赖，它们在 `IsaacLab/pyproject.toml` 里定义：`isaacsim` 是 Isaac Sim 6.2.0.0，`rsl-rl` 是 RSL-RL 训练库。Isaac Lab 核心包、PyTorch、Warp、Newton 等是默认依赖，不用选。
+- `--extra`：选择要安装的可选依赖。`IsaacLab/pyproject.toml` 把依赖分成两类：默认依赖（Isaac Lab 核心包、PyTorch、Warp、Newton、RSL-RL 等）总是会装；可选依赖只有用 `--extra 名字` 选了才装，它们定义在 `[project.optional-dependencies]` 里，如 `isaacsim`、`viser`（浏览器查看器）、`video`（录视频用的 moviepy）、`skrl` 等其他训练库。这里只选 `isaacsim`，也就是 Isaac Sim 6.2.0.0。不选它就没有 PhysX，只能用默认的 Newton 物理后端。`all` 不是“全部”，只是几项的组合，不含 `isaacsim`。
 
 第一次安装要下载 PyTorch 和 Isaac Sim，本例用了约 30 分钟，`.venv` 约 25 GB，磁盘空间要留够；这些包都存进 uv 的全局缓存，以后别的环境再装就很快（见第 5 节）。
 
@@ -188,7 +188,7 @@ dependencies = [
 ]
 ```
 
-`isaaclab-dev` 是 Isaac Lab 源码仓库登记的包名，方括号里是它的可选依赖，含义同第 3 步的 `--extra`。把 `isaacsim` 写进依赖后，`uv sync` 和 `uv run` 都不用再补 `--extra isaacsim`；如果只把它当可选依赖，每次 `uv sync` 都要带上这个选项，漏写时 `uv sync` 会把 Isaac Sim 从环境里卸掉。然后在工程目录里创建环境并运行：
+`isaaclab-dev` 是 Isaac Lab 源码仓库登记的包名，方括号里是它的可选依赖，含义同第 3 步的 `--extra`（`rsl-rl` 本来就是默认依赖，模板显式写上而已）。把 `isaacsim` 写进依赖后，`uv sync` 和 `uv run` 都不用再补 `--extra isaacsim`；如果只把它当可选依赖，每次 `uv sync` 都要带上这个选项，漏写时 `uv sync` 会把 Isaac Sim 从环境里卸掉。然后在工程目录里创建环境并运行：
 
 ```bash
 uv sync

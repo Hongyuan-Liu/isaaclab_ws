@@ -99,13 +99,13 @@
 **第 2 章 搭建与检查 Isaac Lab 环境**（`2-搭建与检查IsaacLab环境.md`，新写）
 - 核心问题：怎样在 Ubuntu 上安装 Isaac Lab 3.0 环境？（与 README 一致）
 - 本章只讲通用的环境搭建，**不依赖本仓库的 `projects/`，也不安装 `g1_locomotion`**；读者要能只凭本章在自己的目录里搭出环境（用户要求）。结构分两层（用户一步步追问后确定：先装源码环境，自己的工程是之后的事）：
-  1. **源码环境**（运行官方任务、做环境检查）：`git clone` 后在 `IsaacLab/` 里 `uv sync --locked --extra isaacsim --extra rsl-rl`，建 `IsaacLab/.venv`；激活后直接 `isaaclab …`，或在 `IsaacLab/` 里 `uv run`（环境只建一次，`uv run` 只检查，第二次约 0.09 秒）。从工作区根目录运行，日志落在根目录 `logs/`，不弄脏 `IsaacLab/`。
+  1. **源码环境**（运行官方任务、做环境检查）：`git clone` 后在 `IsaacLab/` 里 `uv sync --locked --extra isaacsim`，建 `IsaacLab/.venv`；激活后直接 `isaaclab …`，或在 `IsaacLab/` 里 `uv run`（环境只建一次，`uv run` 只检查，第二次约 0.09 秒）。从工作区根目录运行，日志落在根目录 `logs/`，不弄脏 `IsaacLab/`。
   2. **外部工程**（开发自己的任务，官方 “External (recommended)”）：已激活环境时 `isaaclab --new --non_interactive --project_path . --name my_project --author …`，把依赖改成 `"isaaclab-dev[rsl-rl,isaacsim]"`，在工程里 `uv sync`、`uv run`，加依赖用 `uv add`。每个工程一个 `.venv` 和 `uv.lock`。
   ```bash
   curl -LsSf https://astral.sh/uv/install.sh | sh
   mkdir isaaclab_ws && cd isaaclab_ws
   git clone https://github.com/isaac-sim/IsaacLab.git --branch v3.0.0
-  cd IsaacLab && uv sync --locked --extra isaacsim --extra rsl-rl && cd ..
+  cd IsaacLab && uv sync --locked --extra isaacsim && cd ..
   source IsaacLab/.venv/bin/activate
   ```
   **为什么不臃肿**（已实测）：uv 用硬链接安装，同一文件系统上再建一个含 Isaac Sim 的环境约 15 秒、独占 0.04 GB；缓存和工程不在同一文件系统（如 `/tmp`）时退回复制，每个环境 25 GB。`uv run` 是非精确同步，漏写 `--extra` 不会卸 Isaac Sim；不带该选项的 `uv sync` 会卸 86 个包，所以工程里把 `isaacsim` 直接写进 `dependencies`。
