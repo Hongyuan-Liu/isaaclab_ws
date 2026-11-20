@@ -1,4 +1,4 @@
-"""生成第 7 章的示意图，绘图工具与配色沿用第 1 章的脚本。
+"""生成第 8 章的示意图，绘图工具与配色沿用第 1 章的脚本。
 
 用法（工作区根目录）：
     source projects/g1_locomotion/.venv/bin/activate
@@ -68,7 +68,7 @@ def construction(png_dir):
     step_box(ax, xb, y2, w, h, "startup 事件", "只执行一次", LEARN_L, LEARN, 10)
     text(ax, 0.3, 1.75, "构造前：配置对象已解析，命令行覆盖已写入", 11, MUTED, ha="left")
     text(ax, 0.3, 1.2, "构造后：调用一次 env.reset()，所有环境开始第一个回合", 11, MUTED, ha="left")
-    save(fig, "7-01-构造顺序", png_dir)
+    save(fig, "8-01-构造顺序", png_dir)
 
 
 # ---------- 一个环境步 ----------
@@ -107,7 +107,7 @@ def env_step(png_dir):
     arrow(ax, (xo + w / 2, y - 0.05), (xo + w / 2, 0.45), TASK, lw=1.6, ms=12)
     text(ax, xo + w / 2 - 0.15, 0.4, "返回，供下一次动作使用", 10.5, TASK, ha="right")
     text(ax, W / 2, H - 0.35, "step(action) 内部的顺序（一个环境步 0.02 s）", 15, INK, "bold")
-    save(fig, "7-02-一个环境步", png_dir)
+    save(fig, "8-02-一个环境步", png_dir)
 
 
 def main():

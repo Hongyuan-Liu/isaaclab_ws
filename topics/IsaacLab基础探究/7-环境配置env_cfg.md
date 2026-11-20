@@ -1,5 +1,7 @@
 # 环境配置：`env_cfg.py`
 
+![第 7 章封面：环境配置：env_cfg.py](images/7-00-封面.svg)
+
 第 5、6 章讲了一台 G1 的配置和运行。一个训练任务远不止一台机器人：还要有地图、传感器、目标速度、奖励、终止条件……这些配置分散在 `tasks/velocity/config/g1/` 的八个文件里，由 [env_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/env_cfg.py) 中的 `G1VelocityEnvCfg` 组合成一份完整的环境配置。本章回答：这份环境配置要组织哪些内容，本例怎样组合它们，又在哪里设置整个环境共用的参数。
 
 第 1 节看 Manager-based 环境配置规定了哪些字段；第 2 节看本例怎样组合八个配置文件；第 3 节看 `__post_init__` 里的仿真节奏、物理设置和其他全局参数；第 4 节看策略演示时的配置差异 `play_mode`。
@@ -53,7 +55,7 @@ class G1VelocityEnvCfg(ManagerBasedRLEnvCfg):
 | `events` | `EventsCfg` | [events_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/events_cfg.py) | 6 个事件项：启动时随机化材质和躯干质量；重置时设置躯干外力（本例范围为 0，实际不施加）、整体初态和关节初态；每 5 s 推扰一次 |
 | `curriculum` | `CurriculumCfg` | [curriculum_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/curriculum_cfg.py) | 2 个课程项：地形等级、线速度命令范围 |
 
-![G1VelocityEnvCfg 组合八个配置文件；算法配置独立，只靠注册配成一对](images/4-04-配置组合.svg)
+![G1VelocityEnvCfg 组合八个配置文件；算法配置独立，只靠注册配成一对](images/7-01-配置组合.svg)
 
 ## 3. `__post_init__`：全局参数与字段之间的一致
 

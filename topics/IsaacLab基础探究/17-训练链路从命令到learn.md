@@ -1,8 +1,8 @@
 # 训练链路：从命令到 learn
 
-![第 15 章封面：训练链路：从命令到 learn](images/15-00-封面.svg)
+![第 17 章封面：训练链路：从命令到 learn](images/17-00-封面.svg)
 
-第 14 章讲了训练循环 `learn` 里一次迭代做什么。可是从敲下训练命令，到 `learn` 开始第一次迭代，中间经过了哪些程序、各做了什么？日志、检查点为什么出现在工程目录下？续训时又从哪里接着来？本章回答：一条训练命令按下之后，到 `learn` 循环开始，每一步由谁执行？
+第 16 章讲了训练循环 `learn` 里一次迭代做什么。可是从敲下训练命令，到 `learn` 开始第一次迭代，中间经过了哪些程序、各做了什么？日志、检查点为什么出现在工程目录下？续训时又从哪里接着来？本章回答：一条训练命令按下之后，到 `learn` 循环开始，每一步由谁执行？
 
 讲解对象是 [scripts/train.sh](../../projects/g1_locomotion/scripts/train.sh)、[scripts/train.py](../../projects/g1_locomotion/scripts/train.py)，以及它们调用的官方训练入口 `run_train_cli`。第 1 节先跑一次短训练；第 2—5 节沿调用顺序逐层往下看；第 6 节看输出目录；第 7 节讲续训。
 
@@ -21,7 +21,7 @@ CUDA_VISIBLE_DEVICES=7 bash projects/g1_locomotion/scripts/train.sh --num_envs 3
 Exact experiment name requested from command line: 2026-11-19_12-42-19
 ```
 
-接着是第 7 章讲过的环境构造信息，然后每次迭代打印一段第 14 章讲过的训练日志，共 3 段，最后一行 `Training time: …` 表示训练正常结束。运行目录是 `logs/rsl_rl/g1_velocity/2026-11-19_12-42-19_smoke/`，里面有两个检查点 `model_0.pt` 和 `model_2.pt`，内容见第 6 节。
+接着是第 8 章讲过的环境构造信息，然后每次迭代打印一段第 16 章讲过的训练日志，共 3 段，最后一行 `Training time: …` 表示训练正常结束。运行目录是 `logs/rsl_rl/g1_velocity/2026-11-19_12-42-19_smoke/`，里面有两个检查点 `model_0.pt` 和 `model_2.pt`，内容见第 6 节。
 
 这次运行只能说明管线通了：环境能构造，策略能输出动作，PPO 能更新，检查点能保存。3 次迭代不可能学会走路，`Mean reward` 是负的，回合平均只有四十多步。
 
@@ -32,7 +32,7 @@ train.sh          本例：选 GPU、接受许可、填默认参数、用工程�
   └─ train.py     本例：切换工作目录，调用官方入口
       └─ run_train_cli                 官方：按 --rl_library 选学习库
           └─ RSL-RL 训练后端           官方：配置、环境、包装器、运行器
-              └─ OnPolicyRunner.learn  RSL-RL：第 14 章的训练循环
+              └─ OnPolicyRunner.learn  RSL-RL：第 16 章的训练循环
 ```
 
 第 2—5 节从上往下逐层看。
@@ -113,22 +113,22 @@ RSL-RL 训练后端也是 Isaac Lab 官方代码，实现在子模块的 `IsaacL
 | 5 | 统一种子 | 环境配置的 `seed` 设为算法配置的 `seed`，本例都是 42 |
 | 6 | 定日志目录，写 `run.json` | `logs/rsl_rl/g1_velocity/<时间>_<run_name>/` |
 | 7 | 找续训的检查点 | 没给 `--checkpoint` 时为空，从头训练 |
-| 8 | 构造环境 | 即第 7 章的 `gym.make` 与构造顺序 |
+| 8 | 构造环境 | 即第 8 章的 `gym.make` 与构造顺序 |
 | 9 | 包装环境 | `RslRlVecEnvWrapper` |
 | 10 | 创建运行器 | `OnPolicyRunner`，按算法配置建两个网络和 PPO |
 | 11 | 加载检查点 | 只在续训时 |
 | 12 | 保存配置快照 | `params/env.yaml`、`params/agent.yaml` |
-| 13 | `runner.learn(max_iterations, init_at_random_ep_len)` | 第 14 章的训练循环 |
+| 13 | `runner.learn(max_iterations, init_at_random_ep_len)` | 第 16 章的训练循环 |
 
 第 9 步的包装器 `RslRlVecEnvWrapper` 来自 Isaac Lab 的 `isaaclab_rl.rsl_rl`，是环境和学习库之间的转换层。Isaac Lab 的环境按 Gymnasium 的约定返回五项，RSL-RL 要的格式不同，包装器负责换算：
 
 | 包装器做什么 | 原因 |
 | --- | --- |
-| 创建时调用一次 `env.reset()` | RSL-RL 的运行器不调用 `reset`；这就是第 7 章说的“构造后先 reset 一次” |
-| 把观测各组打包成一个按组名索引的字典 | 运行器再按第 14 章的 `obs_groups` 分给两个网络 |
+| 创建时调用一次 `env.reset()` | RSL-RL 的运行器不调用 `reset`；这就是第 8 章说的“构造后先 reset 一次” |
+| 把观测各组打包成一个按组名索引的字典 | 运行器再按第 16 章的 `obs_groups` 分给两个网络 |
 | 按 `clip_actions` 裁剪动作 | 本例为 `None`，不裁剪 |
 | 把失败终止和超时截断合并成一个 `dones` | RSL-RL 只用一个结束标记 |
-| 把超时截断另放进 `extras["time_outs"]` | 让 PPO 能按第 14 章的方式补上超时那一步的未来价值 |
+| 把超时截断另放进 `extras["time_outs"]` | 让 PPO 能按第 16 章的方式补上超时那一步的未来价值 |
 
 ## 6. 输出目录
 
@@ -149,7 +149,7 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-19_12-42-19_smoke/
 | 文件 | 内容与用途 |
 | --- | --- |
 | `model_<N>.pt` | 第 N 次迭代后的策略网络、价值网络、优化器状态和迭代号。迭代号是 100 的整数倍时保存，训练结束时再存最后一次；本次只有 3 次迭代（0、1、2），所以是 `model_0` 和 `model_2` |
-| `params/` | 训练开始时的完整配置，包括命令行覆盖后的值，例如 `agent.yaml` 里的 `max_iterations: 3`、`run_name: smoke`。它是开始时的快照：第 13 章的课程在训练中扩大的速度范围不会写回这里 |
+| `params/` | 训练开始时的完整配置，包括命令行覆盖后的值，例如 `agent.yaml` 里的 `max_iterations: 3`、`run_name: smoke`。它是开始时的快照：第 15 章的课程在训练中扩大的速度范围不会写回这里 |
 | `run.json` | 第 7 节的 `latest` 靠它找到同一任务、同一学习库的运行 |
 | 事件文件 | 用 `tensorboard --logdir projects/g1_locomotion/logs/rsl_rl/g1_velocity` 查看各项日志曲线 |
 

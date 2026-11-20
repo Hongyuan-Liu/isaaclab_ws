@@ -1,10 +1,10 @@
-"""生成第 14—17 章的示意图，绘图工具与配色沿用第 1 章的脚本。
+"""生成第 16—19 章的示意图，绘图工具与配色沿用第 1 章的脚本。
 
 用法（工作区根目录）：
     source projects/g1_locomotion/.venv/bin/activate
-    python topics/IsaacLab基础探究/images/make_ch14_17_figures.py [--png 预览目录]
+    python topics/IsaacLab基础探究/images/make_ch16_19_figures.py [--png 预览目录]
 
-第 17 章的柱状图数据取自本机 logs/eval_ch17_*_20261119.json（evaluate.py 的输出）。
+第 19 章的柱状图数据取自本机 logs/eval_ch17_*_20261119.json（evaluate.py 的输出）。
 """
 
 import argparse
@@ -30,7 +30,7 @@ def box(ax, x, y, w, h, title, sub, fc, ec, size=13):
     text(ax, x + w / 2, y + h * 0.3, sub, 10.5, MUTED, linespacing=1.4)
 
 
-# ---------- 第 14 章：一次训练迭代 ----------
+# ---------- 第 16 章：一次训练迭代 ----------
 
 def iteration(png_dir):
     W, H = 15, 4.8
@@ -44,10 +44,10 @@ def iteration(png_dir):
     arrow(ax, (12.2, y - 0.05), (2.6, y - 0.05), MUTED, lw=1.4, ms=12, rad=-0.18)
     text(ax, 7.4, 0.35, "下一次迭代用更新后的策略重新采样（共 max_iterations = 50000 次）", 11, MUTED)
     text(ax, W / 2, H - 0.4, "OnPolicyRunner.learn 的一次迭代", 15, INK, "bold")
-    save(fig, "14-01-一次训练迭代", png_dir)
+    save(fig, "16-01-一次训练迭代", png_dir)
 
 
-# ---------- 第 15 章：调用链 ----------
+# ---------- 第 17 章：调用链 ----------
 
 def call_chain(png_dir):
     W, H = 15.5, 4.4
@@ -66,10 +66,10 @@ def call_chain(png_dir):
     text(ax, 0.3 + (2 * w + gap) / 2, 0.75, "本工程", 11.5, MUTED, "bold")
     text(ax, 0.3 + 2 * (w + gap) + (3 * w + 2 * gap) / 2, 0.75, "Isaac Lab 与 RSL-RL", 11.5, SIM, "bold")
     text(ax, W / 2, H - 0.4, "一条训练命令的调用顺序", 15, INK, "bold")
-    save(fig, "15-01-训练调用链", png_dir)
+    save(fig, "17-01-训练调用链", png_dir)
 
 
-# ---------- 第 16 章：导出网络的边界 ----------
+# ---------- 第 18 章：导出网络的边界 ----------
 
 def export_boundary(png_dir):
     W, H = 15.5, 4.4
@@ -85,10 +85,10 @@ def export_boundary(png_dir):
     text(ax, 2.45, 0.6, "使用者自己实现", 11.5, TASK, "bold")
     text(ax, 13.05, 0.6, "使用者自己实现", 11.5, TASK, "bold")
     text(ax, W / 2, H - 0.4, "导出的只是策略网络本身", 15, INK, "bold")
-    save(fig, "16-01-导出边界", png_dir)
+    save(fig, "18-01-导出边界", png_dir)
 
 
-# ---------- 第 17 章：三种模式对比 ----------
+# ---------- 第 19 章：三种模式对比 ----------
 
 def eval_compare(png_dir):
     modes = [("pd", "默认姿态 PD"), ("untrained", "初始网络"), ("trained300", "第 300 次迭代")]
@@ -114,7 +114,7 @@ def eval_compare(png_dir):
         ax.set_ylim(0, max(vals) * 1.25 if max(vals) > 0 else 1)
     fig.suptitle("命令前进 0.5 m/s，每组 4 个环境 × 5 个完整回合", fontsize=13, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    save(fig, "17-01-三种模式对比", png_dir)
+    save(fig, "19-01-三种模式对比", png_dir)
 
 
 def main():

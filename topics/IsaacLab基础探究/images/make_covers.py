@@ -1,4 +1,4 @@
-"""生成第 2—6 章的封面，版式与配色沿用第 1 章的封面（make_ch1_figures.cover）。
+"""生成第 2—19 章的封面，版式与配色沿用第 1 章的封面（make_ch1_figures.cover）。
 
 用法（工作区根目录）：
     source projects/g1_locomotion/.venv/bin/activate
@@ -135,7 +135,7 @@ def cover4(png_dir):
 # ---------- 第 5 章：关节与驱动参数 ----------
 
 def cover5(png_dir):
-    fig, ax = frame(5, "接入与配置 G1 资产", "模型、资产配置与驱动怎样决定关节响应",
+    fig, ax = frame(5, "接入与配置 G1 资产", "模型、资产配置与驱动怎样决定仿真参数",
                     [("USD 模型", SIM), ("G1_CFG", TASK), ("隐式执行器", LEARN)])
     hx, hy, s = 10.9, 3.0, 3.9
     humanoid(ax, hx, hy, s=s, color=PALE, joint=GOLD, lw=1.3, phase=0.35)
@@ -152,11 +152,49 @@ def cover5(png_dir):
     save(fig, "5-00-封面", png_dir)
 
 
-# ---------- 第 6 章：地形块、重叠的环境原点、扫描射线 ----------
+# ---------- 第 6 章：配置变成对象，每个物理步四件事 ----------
 
 def cover6(png_dir):
-    fig, ax = frame(6, "组织场景与仿真节奏", "多台 G1 放在哪里，仿真按什么节奏推进",
-                    [("场景与传感器", SIM), ("地形与环境原点", TASK), ("0.005 s × 4", LEARN)])
+    fig, ax = frame(6, "运行 G1：资产对象与实验", "配置怎样变成机器人对象，关节实际转到哪里",
+                    [("Articulation", SIM), ("物理步循环", TASK), ("固定 / 浮动基座", LEARN)])
+    humanoid(ax, 10.2, 3.0, s=3.6, color=PALE, joint=GOLD, lw=1.3, phase=0.35)
+    pos = {"设目标": (12.5, 3.85), "写入仿真": (14.9, 3.85), "推进一步": (14.9, 2.15), "读回状态": (12.5, 2.15)}
+    for n, (x, y) in pos.items():
+        rbox(ax, x - 0.75, y - 0.28, 1.5, 0.56, TASK, r=0.26, z=4)
+        text(ax, x, y, n, 13, "white", "bold")
+    for p0, p1 in (((13.3, 3.85), (14.1, 3.85)), ((14.9, 3.52), (14.9, 2.48)),
+                   ((14.1, 2.15), (13.3, 2.15)), ((12.5, 2.48), (12.5, 3.52))):
+        arrow(ax, p0, p1, color=SOFT, lw=1.6)
+    cx, cy = 13.7, 3.0
+    raw_text(ax, cx, cy + 0.12, 'scene["robot"]', 11, GOLD, "bold", family=MONO, z=7)
+    text(ax, cx, cy - 0.25, "每 0.005 s 一轮", 11, SOFT, z=7)
+    save(fig, "6-00-封面", png_dir)
+
+
+# ---------- 第 7 章：一份环境配置组合八个配置 ----------
+
+def cover7(png_dir):
+    fig, ax = frame(7, "环境配置：env_cfg.py", "八个配置怎样组合成一个训练任务",
+                    [("G1VelocityEnvCfg", SIM), ("__post_init__", TASK), ("play_mode", LEARN)])
+    cx, cy = 12.3, 3.0
+    names = ["scene", "commands", "actions", "observations", "rewards", "terminations", "events", "curriculum"]
+    for i, n in enumerate(names):
+        col, row = i % 2, i // 2
+        x, y = cx - 2.6 + col * 5.2, cy + 1.5 - row * 1.0
+        ax.plot([cx + (-1.2 if col == 0 else 1.2), x + (0.95 if col == 0 else -0.95)], [cy, y], color=GRID, lw=1.3, zorder=2)
+        rbox(ax, x - 0.95, y - 0.27, 1.9, 0.54, TASK if i else SIM, r=0.24, z=4)
+        raw_text(ax, x, y, n, 11, "white", "bold", family=MONO, z=6)
+    rbox(ax, cx - 1.2, cy - 0.55, 2.4, 1.1, "#0b1424", GOLD, lw=1.8, r=0.14, z=5)
+    raw_text(ax, cx, cy + 0.17, "env_cfg.py", 13, "white", "bold", family=MONO, z=7)
+    text(ax, cx, cy - 0.22, "0.005 s × 4 = 0.02 s", 11, SOFT, z=7)
+    save(fig, "7-00-封面", png_dir)
+
+
+# ---------- 第 9 章：地形块、重叠的环境原点、扫描射线 ----------
+
+def cover9(png_dir):
+    fig, ax = frame(9, "组织场景", "多台 G1 放在哪里，地图和传感器从哪来",
+                    [("场景路径", SIM), ("地形与环境原点", TASK), ("传感器", LEARN)])
     # 透视地面：远处窄、近处宽，划成一块块地形
     top, bot, ytop = (9.6, 15.4), (8.6, 16.0), 3.2
 
@@ -188,14 +226,13 @@ def cover6(png_dir):
     for dx in np.linspace(-0.55, 0.55, 7):
         ax.plot([ox + dx * 0.3, ox + dx], [oy + 1.6, oy - 0.05], color=SIM, lw=0.9, alpha=0.8, zorder=3)
         ax.add_patch(matplotlib.patches.Circle((ox + dx, oy - 0.05), 0.035, fc=SIM, zorder=4))
-    text(ax, 12.5, 5.3, "物理步 0.005 s  ×  4  =  环境步 0.02 s", 13, SOFT)
-    save(fig, "6-00-封面", png_dir)
+    save(fig, "9-00-封面", png_dir)
 
 
-# ---------- 第 7 章：环境对象与它的管理器 ----------
+# ---------- 第 8 章：环境对象与它的管理器 ----------
 
-def cover7(png_dir):
-    fig, ax = frame(7, "Manager-based 环境怎样运转", "从任务 ID 到每个环境步，框架按什么顺序执行",
+def cover8(png_dir):
+    fig, ax = frame(8, "Manager-based 环境怎样运转", "从任务 ID 到每个环境步，框架按什么顺序执行",
                     [("构造顺序", SIM), ("step()", TASK), ("回合重置", LEARN)])
     cx, cy, r = 12.3, 3.0, 2.3
     names = ["命令", "动作", "观测", "奖励", "终止", "事件", "课程"]
@@ -209,13 +246,13 @@ def cover7(png_dir):
     rbox(ax, cx - 1.35, cy - 0.5, 2.7, 1.0, "#0b1424", GOLD, lw=1.8, r=0.14, z=5)
     raw_text(ax, cx, cy + 0.17, "ManagerBasedRLEnv", 12, "white", "bold", family=MONO, z=7)
     text(ax, cx, cy - 0.22, "按顺序调用各管理器", 11, SOFT, z=7)
-    save(fig, "7-00-封面", png_dir)
+    save(fig, "8-00-封面", png_dir)
 
 
 # ---------- 第 8—13 章 ----------
 
-def cover8(png_dir):
-    fig, ax = frame(8, "命令：速度目标怎样产生", "策略要跟踪的速度目标从哪来，什么时候换",
+def cover10(png_dir):
+    fig, ax = frame(10, "命令：速度目标怎样产生", "策略要跟踪的速度目标从哪来，什么时候换",
                     [("机体坐标系", SIM), ("每 10 s 重采样", TASK), ("ranges · limit_ranges", LEARN)])
     cx, cy = 12.0, 2.6
     humanoid(ax, cx, cy + 0.2, s=2.4, color=PALE, joint=GOLD, lw=1.6, phase=0.4)
@@ -225,11 +262,11 @@ def cover8(png_dir):
     text(ax, cx - 1.5, cy - 0.15, "侧向", 13, SIM, "bold", ha="right")
     arrow(ax, (cx + 0.9, cy + 2.35), (cx - 0.9, cy + 2.35), color=GOLD, lw=3.5, ms=24, rad=0.5)
     text(ax, cx, cy + 2.95, "转向 rad/s", 13, GOLD, "bold")
-    save(fig, "8-00-封面", png_dir)
+    save(fig, "10-00-封面", png_dir)
 
 
-def cover9(png_dir):
-    fig, ax = frame(9, "动作：从网络输出到关节目标", "29 个数怎样变成关节目标和力矩",
+def cover11(png_dir):
+    fig, ax = frame(11, "动作：从网络输出到关节目标", "29 个数怎样变成关节目标和力矩",
                     [("scale 0.25", SIM), ("默认角偏置", TASK), ("隐式 PD", LEARN)])
     rng = np.random.default_rng(5)
     vals = rng.normal(0, 0.6, 29)
@@ -245,11 +282,11 @@ def cover9(png_dir):
     rbox(ax, kx - 1.6, 0.55, 3.6, 1.0, "#0b1424", GOLD, lw=1.5, r=0.12, z=4)
     text(ax, kx + 0.2, 1.2, "第 9 列：左膝", 12, GOLD, "bold", z=6)
     text(ax, kx + 0.2, 0.85, "0.3 + 0.25 × a  rad", 12, PALE, z=6)
-    save(fig, "9-00-封面", png_dir)
+    save(fig, "11-00-封面", png_dir)
 
 
-def cover10(png_dir):
-    fig, ax = frame(10, "观测：策略和价值网络看到什么", "480 维与 495 维是怎样算出来的",
+def cover12(png_dir):
+    fig, ax = frame(12, "观测：策略和价值网络看到什么", "480 维与 495 维是怎样算出来的",
                     [("policy 480", SIM), ("critic 495", TASK), ("5 帧历史", LEARN)])
     blocks = [(3, TASK), (3, SIM), (3, GOLD), (29, LEARN), (29, "#e07a5f"), (29, "#2a9d8f")]
     x0, y0, cw, ch = 9.0, 0.8, 0.064, 0.82
@@ -262,11 +299,11 @@ def cover10(png_dir):
             x += d * cw
         text(ax, x + 0.15, y + ch / 2, ["t−4", "t−3", "t−2", "t−1", "当前"][f], 11, SOFT, ha="left")
     text(ax, x0, 5.6, "每帧 96 维 × 5 帧", 13, SOFT, ha="left")
-    save(fig, "10-00-封面", png_dir)
+    save(fig, "12-00-封面", png_dir)
 
 
-def cover11(png_dir):
-    fig, ax = frame(11, "奖励：怎样评价一步", "19 项奖励各怎样计算",
+def cover13(png_dir):
+    fig, ax = frame(13, "奖励：怎样评价一步", "19 项奖励各怎样计算",
                     [("跟踪与存活", SIM), ("惩罚项", TASK), ("步态与抬脚", LEARN)])
     w = [1.0, 0.5, 0.15, -2.0, -0.05, -0.001, -2.5e-7, -0.05, -5.0, -2e-5, -0.1, -1.0, -1.0, -5.0, -10.0,
          0.5, -0.2, 1.0, -1.0]
@@ -278,11 +315,11 @@ def cover11(png_dir):
     ax.plot([x0 - 0.1, x0 + 19 * (bw + 0.05)], [y0, y0], color=SOFT, lw=1)
     text(ax, x0, 5.3, "19 项权重（对数刻度示意）：正为奖励，负为惩罚", 12, SOFT, ha="left")
     text(ax, x0, 0.55, "一步奖励 = Σ 原始值 × 权重 × 0.02 s", 13, PALE, ha="left")
-    save(fig, "11-00-封面", png_dir)
+    save(fig, "13-00-封面", png_dir)
 
 
-def cover12(png_dir):
-    fig, ax = frame(12, "终止与事件", "回合何时结束，什么时候改动机器人",
+def cover14(png_dir):
+    fig, ax = frame(14, "终止与事件", "回合何时结束，什么时候改动机器人",
                     [("超时 · 失败", SIM), ("startup · reset", TASK), ("推扰", LEARN)])
     x0, x1, y = 9.0, 15.4, 2.6
     rbox(ax, x0, y - 0.3, x1 - x0, 0.6, CARD, "#3a5a88", lw=1.2, r=0.1, z=2)
@@ -295,11 +332,11 @@ def cover12(png_dir):
     text(ax, x0, y - 0.75, "重置：初态", 12, SIM, ha="left")
     text(ax, x1, y - 0.75, "20 s 超时", 12, PALE, ha="right")
     text(ax, (x0 + x1) / 2, 0.9, "倒下（根部 < 0.2 m）或倾斜 > 0.8 rad：提前结束", 12, SOFT)
-    save(fig, "12-00-封面", png_dir)
+    save(fig, "14-00-封面", png_dir)
 
 
-def cover13(png_dir):
-    fig, ax = frame(13, "课程：难度怎样随表现变化", "训练难度什么时候变、按什么规则变",
+def cover15(png_dir):
+    fig, ax = frame(15, "课程：难度怎样随表现变化", "训练难度什么时候变、按什么规则变",
                     [("地形等级", SIM), ("速度范围", TASK), ("limit_ranges", LEARN)])
     x0, y0, sw, sh = 9.2, 0.8, 0.62, 0.42
     for k in range(10):
@@ -307,13 +344,13 @@ def cover13(png_dir):
     text(ax, x0 + 9 * sw + sw / 2, y0 + 0.4 + 9 * sh + 0.3, "1.0 m/s", 13, GOLD, "bold")
     text(ax, x0, y0 + 0.4 + 0.35, "0.1", 12, PALE, ha="left")
     text(ax, x0, 5.6, "成绩 > 0.8 时，前后上界 +0.1 m/s", 13, SOFT, ha="left")
-    save(fig, "13-00-封面", png_dir)
+    save(fig, "15-00-封面", png_dir)
 
 
 # ---------- 第 14—17 章 ----------
 
-def cover14(png_dir):
-    fig, ax = frame(14, "PPO 与 RSL-RL 配置", "一次训练迭代里谁采数据、怎样更新网络",
+def cover16(png_dir):
+    fig, ax = frame(16, "PPO 与 RSL-RL 配置", "一次训练迭代里谁采数据、怎样更新网络",
                     [("24 步 × 4096", SIM), ("512-256-128", TASK), ("clip 0.2", LEARN)])
     layers = [6, 9, 7, 5, 4]
     xs = np.linspace(9.3, 15.0, len(layers))
@@ -331,11 +368,11 @@ def cover14(png_dir):
             ax.add_patch(matplotlib.patches.Circle(p, 0.12, fc=c, ec="none", zorder=3))
     text(ax, xs[0], 0.9, "观测 480", 12, SIM, "bold")
     text(ax, xs[-1], 0.9, "动作 29", 12, GOLD, "bold")
-    save(fig, "14-00-封面", png_dir)
+    save(fig, "16-00-封面", png_dir)
 
 
-def cover15(png_dir):
-    fig, ax = frame(15, "训练链路：从命令到 learn", "一条训练命令之后，每一步由谁执行",
+def cover17(png_dir):
+    fig, ax = frame(17, "训练链路：从命令到 learn", "一条训练命令之后，每一步由谁执行",
                     [("train.sh", SIM), ("run_train_cli", TASK), ("OnPolicyRunner", LEARN)])
     names = ["train.sh", "train.py", "run_train_cli", "RSL-RL 后端", "runner.learn"]
     for i, n in enumerate(names):
@@ -345,11 +382,11 @@ def cover15(png_dir):
         raw_text(ax, x + 2.0, y, n, 13, "white", "bold", family=MONO if i < 3 or i == 4 else None, z=5)
         if i < 4:
             arrow(ax, (x + 0.4, y - 0.34), (x + 0.95, y - 0.66), color=GOLD, lw=1.8, ms=14)
-    save(fig, "15-00-封面", png_dir)
+    save(fig, "17-00-封面", png_dir)
 
 
-def cover16(png_dir):
-    fig, ax = frame(16, "策略演示与导出", "加载检查点运行，导出可在仿真外使用的网络",
+def cover18(png_dir):
+    fig, ax = frame(18, "策略演示与导出", "加载检查点运行，导出可在仿真外使用的网络",
                     [("play", SIM), ("TorchScript", TASK), ("ONNX", LEARN)])
     rbox(ax, 9.2, 2.0, 2.6, 2.0, CARD, "#3a5a88", lw=1.4, r=0.14, z=3)
     raw_text(ax, 10.5, 3.25, "model_300.pt", 12, "white", "bold", family=MONO, z=5)
@@ -360,11 +397,11 @@ def cover16(png_dir):
         rbox(ax, 12.9, y - 0.45, 2.7, 0.9, c, r=0.14, z=3)
         raw_text(ax, 14.25, y, n, 13, "white", "bold", family=MONO, z=5)
     text(ax, 12.4, 0.8, "输入 480 维观测 → 输出 29 维动作", 12, SOFT)
-    save(fig, "16-00-封面", png_dir)
+    save(fig, "18-00-封面", png_dir)
 
 
-def cover17(png_dir):
-    fig, ax = frame(17, "评估：G1 是否学会了速度跟踪", "用可比的数据回答“学会没有”",
+def cover19(png_dir):
+    fig, ax = frame(19, "评估：G1 是否学会了速度跟踪", "用可比的数据回答“学会没有”",
                     [("相同回合配额", SIM), ("三种模式", TASK), ("速度误差 · 失败比例", LEARN)])
     vals = [(1.22, "默认 PD"), (1.30, "初始网络"), (20.0, "第 300 次迭代")]
     for i, (v, n) in enumerate(vals):
@@ -375,7 +412,7 @@ def cover17(png_dir):
         text(ax, x + 0.6, 0.55, n, 12, SOFT)
     ax.plot([9.5, 15.4], [0.9, 0.9], color=SOFT, lw=1)
     text(ax, 9.5, 5.55, "平均回合时长：命令前进 0.5 m/s，各 20 个完整回合", 12, SOFT, ha="left")
-    save(fig, "17-00-封面", png_dir)
+    save(fig, "19-00-封面", png_dir)
 
 
 def main():
@@ -384,7 +421,7 @@ def main():
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (cover2, cover3, cover4, cover5, cover6, cover7, cover8, cover9, cover10, cover11, cover12, cover13, cover14, cover15, cover16, cover17):
+    for f in (cover2, cover3, cover4, cover5, cover6, cover7, cover8, cover9, cover10, cover11, cover12, cover13, cover14, cover15, cover16, cover17, cover18, cover19):
         f(args.png)
 
 

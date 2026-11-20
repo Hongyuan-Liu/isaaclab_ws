@@ -1,10 +1,10 @@
-"""生成第 5、6 章的示意图，绘图工具与配色沿用第 1 章的脚本。
+"""生成第 5、6、9 章的示意图，绘图工具与配色沿用第 1 章的脚本。
 
 用法（工作区根目录）：
     source projects/g1_locomotion/.venv/bin/activate
     python topics/IsaacLab基础探究/images/make_ch5_6_figures.py [--png 预览目录]
 
-第 5 章的左膝曲线数据取自 inspect_robot.py 在本机的实测输出（固定 / 浮动基座各一次）。
+第 6 章的左膝曲线数据取自 inspect_robot.py 在本机的实测输出（固定 / 浮动基座各一次）。
 """
 
 import argparse
@@ -79,10 +79,10 @@ def knee_response(png_dir):
         nx.text(0.0, y - 0.08, body, fontsize=11.5, color=INK, va="top", linespacing=1.5)
         y -= 0.42
     nx.text(0.0, 0.05, "折线只连接脚本打印的采样时刻\n两次都不能说明 G1 能站稳", fontsize=11, color=MUTED, va="bottom", linespacing=1.5)
-    save(fig, "5-02-左膝实测响应", png_dir)
+    save(fig, "6-01-左膝实测响应", png_dir)
 
 
-# ---------- 第 6 章 ----------
+# ---------- 第 9 章 ----------
 
 def terrain_origins(png_dir):
     W, H = 15, 7.0
@@ -112,7 +112,7 @@ def terrain_origins(png_dir):
     text(ax, px + 1.85, 1.7, "不同环境之间不碰撞", 11.5, SIM, "bold")
     arrow(ax, (hx + 0.12, hy), (px - 0.05, 3.9), TASK, 1.4, ms=11, rad=-0.15)
     text(ax, W / 2, 0.3, "环境原点取自地形块原点，所以 env_spacing 不决定实际间距", 12, MUTED)
-    save(fig, "6-01-地图与环境原点", png_dir)
+    save(fig, "9-01-地图与环境原点", png_dir)
 
 
 def timing(png_dir):
@@ -133,7 +133,7 @@ def timing(png_dir):
         ax.plot([x0 + k * dx, x0 + k * dx], [0.7, 4.0], color=TASK, lw=1.0, ls=":", zorder=0)
     text(ax, x0 + 2 * dx, 4.25, "1 个环境步 = 4 个物理步（decimation = 4）", 12.5, TASK, "bold")
     text(ax, W / 2 + 0.6, 0.35, "回合最长 20 s = 1000 个环境步", 12, MUTED)
-    save(fig, "6-02-仿真节奏", png_dir)
+    save(fig, "9-02-仿真节奏", png_dir)
 
 
 def main():

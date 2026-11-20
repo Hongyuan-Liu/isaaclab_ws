@@ -272,7 +272,7 @@ def composition(png_dir):
     text(ax, 12.45, 2.15, "两份配置互不导入", 12.5, INK, "bold")
     text(ax, 12.45, 1.6, "只靠注册代码里的\n两个字符串配成一对", 11, MUTED, linespacing=1.35)
     text(ax, 12.45, 0.75, "唯一按名字的衔接：obs_groups", 10.5, LEARN)
-    save(fig, "4-04-配置组合", png_dir)
+    save(fig, "7-01-配置组合", png_dir)
 
 
 def main():

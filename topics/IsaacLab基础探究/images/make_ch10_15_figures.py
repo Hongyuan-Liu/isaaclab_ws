@@ -1,4 +1,4 @@
-"""生成第 8—13 章的示意图，绘图工具与配色沿用第 1 章的脚本。
+"""生成第 10—15 章的示意图，绘图工具与配色沿用第 1 章的脚本。
 
 用法（工作区根目录）：
     source projects/g1_locomotion/.venv/bin/activate
@@ -32,7 +32,7 @@ def axis_ticks(ax, x0, x1, t0, t1, y, step, unit="s"):
     text(ax, x1 + 0.25, y - 0.28, unit, 10, MUTED, ha="left")
 
 
-# ---------- 第 8 章：命令时间线 ----------
+# ---------- 第 10 章：命令时间线 ----------
 
 def command_timeline(png_dir):
     W, H = 15, 4.8
@@ -60,10 +60,10 @@ def command_timeline(png_dir):
     axis_ticks(ax, x0, x1, 0, 30, 0.75, 5)
     ax.add_patch(Circle((2.6, H - 0.4), 0.13, fc=TASK, ec="white", zorder=4))
     text(ax, 2.85, H - 0.4, "重采样：重置时立即一次，此后每隔 10 s 一次；各环境独立计时", 11.5, INK, ha="left")
-    save(fig, "8-01-命令时间线", png_dir)
+    save(fig, "10-01-命令时间线", png_dir)
 
 
-# ---------- 第 9 章：动作链路 ----------
+# ---------- 第 11 章：动作链路 ----------
 
 def action_chain(png_dir):
     W, H = 15.5, 4.6
@@ -93,10 +93,10 @@ def action_chain(png_dir):
     text(ax, 0.35 + 2 * (w + gap) + (3 * w + 2 * gap) / 2, y + h + 0.6, "执行器与物理（PhysX），每 0.005 s",
          11.5, SIM, "bold")
     text(ax, W / 2, 0.35, "左膝，动作为 1 时；本例不裁剪动作，目标可以超出关节限位，由硬限位挡住", 11, MUTED)
-    save(fig, "9-01-动作链路", png_dir)
+    save(fig, "11-01-动作链路", png_dir)
 
 
-# ---------- 第 10 章：观测排布 ----------
+# ---------- 第 12 章：观测排布 ----------
 
 def obs_layout(png_dir):
     W, H = 15.5, 4.8
@@ -133,10 +133,10 @@ def obs_layout(png_dir):
     ax.plot([zx0 + zw, 4.2 + 5 * (seg + 0.08) - 0.08], [y, zy + 0.55], color=TASK, lw=0.9, ls=":")
     text(ax, 9.9, zy + 0.27, "每项内部 5 帧从旧到新，每帧 3 维", 11, MUTED, ha="left")
     text(ax, W / 2, H - 0.35, "policy 组：6 项 × 5 帧 = 96 × 5 = 480 维（history_order = \"term\"）", 14, INK, "bold")
-    save(fig, "10-01-观测排布", png_dir)
+    save(fig, "12-01-观测排布", png_dir)
 
 
-# ---------- 第 11 章：步态相位 ----------
+# ---------- 第 13 章：步态相位 ----------
 
 def gait_phase(png_dir):
     W, H = 15, 4.3
@@ -170,10 +170,10 @@ def gait_phase(png_dir):
     axis_ticks(ax, x0, x1, 0, 1.6, 1.0, 0.2)
     text(ax, W / 2, H - 0.35, "期望接触：周期 0.8 s，每只脚着地 0.44 s（55%），右脚晚半个周期", 13.5, INK, "bold")
     text(ax, X(0.42), 3.45, "双脚支撑 0.04 s", 10, GOLD)
-    save(fig, "11-01-步态相位", png_dir)
+    save(fig, "13-01-步态相位", png_dir)
 
 
-# ---------- 第 12 章：事件时机 ----------
+# ---------- 第 14 章：事件时机 ----------
 
 def event_timing(png_dir):
     W, H = 15, 4.0
@@ -195,10 +195,10 @@ def event_timing(png_dir):
     text(ax, X(20), 2.75, "超时 → 重置", 10.5, INK, "bold")
     text(ax, X(20), 2.45, "不推", 9.5, MUTED)
     axis_ticks(ax, x0, x1, 0, 20, 1.2, 5)
-    save(fig, "12-01-事件时机", png_dir)
+    save(fig, "14-01-事件时机", png_dir)
 
 
-# ---------- 第 13 章：速度课程 ----------
+# ---------- 第 15 章：速度课程 ----------
 
 def velocity_curriculum(png_dir):
     import matplotlib.pyplot as plt
@@ -224,7 +224,7 @@ def velocity_curriculum(png_dir):
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False, fontsize=11)
     fig.text(0.72, 0.32, "条件：成绩 > 0.8，且全局步数\n是 1000 的整数倍\n每次两端各 ±0.1 m/s，\n截到 limit_ranges",
              fontsize=11, color=MUTED, linespacing=1.5)
-    save(fig, "13-01-速度课程", png_dir)
+    save(fig, "15-01-速度课程", png_dir)
 
 
 def main():
