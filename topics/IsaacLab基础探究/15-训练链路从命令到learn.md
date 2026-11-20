@@ -27,6 +27,18 @@ Exact experiment name requested from command line: 2026-11-19_12-42-19
 
 ## 2. 第一层：`train.sh`
 
+先看整条链路为什么分成几层。一次训练要做的事可以分成三类：准备进程的运行环境（用哪张 GPU、接受软件许可、用哪个 Python）；让输出落在工程目录里；真正的训练逻辑（解析配置、构造环境、创建运行器、调用 `learn`）。前两类是本工程的需求，由本例写的两个小脚本负责；第三类所有任务都一样，由 Isaac Lab 官方入口负责，本例不重写：
+
+```text
+train.sh          本例：选 GPU、接受许可、填默认参数、用工程的 Python 启动
+  └─ train.py     本例：切换工作目录，调用官方入口
+      └─ run_train_cli                 官方：按 --rl_library 选学习库
+          └─ RSL-RL 训练后端           官方：配置、环境、包装器、运行器
+              └─ OnPolicyRunner.learn  RSL-RL：第 14 章的训练循环
+```
+
+下面从上往下逐层看。
+
 [scripts/train.sh](../../projects/g1_locomotion/scripts/train.sh) 是本例写的 shell 脚本，放在工程的 `projects/g1_locomotion/scripts/` 下，是训练的命令入口：它准备运行环境并填好默认参数，再交给同目录的 `train.py`。主体如下：
 
 ```bash
