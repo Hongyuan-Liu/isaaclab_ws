@@ -8,7 +8,7 @@
 
 ## 1. 一次训练迭代
 
-RSL-RL 的训练由运行器（runner）`OnPolicyRunner` 组织。它的 `learn` 循环里，每一轮（一次训练迭代）做三件事：
+RSL-RL 是苏黎世联邦理工学院机器人系统实验室开源的强化学习库，作为第三方依赖装在工程的 `.venv` 里（版本 5.5.1），不在 Isaac Lab 子模块中。它的训练由运行器（runner）`OnPolicyRunner` 组织，代码在 RSL-RL 包的 `rsl_rl/runners/on_policy_runner.py`。下面是它的 `learn` 循环去掉日志和保存后的主体，每一轮（一次训练迭代）做三件事：
 
 ```python
 for it in range(start_it, total_it):
@@ -32,6 +32,10 @@ for it in range(start_it, total_it):
 一次迭代就是“采一批、算一次、更一次”。配置里的 `max_iterations=50000` 就是这个循环的次数，不是回合数，也不是环境步数。
 
 ## 2. 顶层字段
+
+这些量都写在算法配置里。本例的算法配置是工程的 [tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py)，这是本例自己写的文件。它定义 `G1PPORunnerCfg`，继承 Isaac Lab 官方的 `RslRlOnPolicyRunnerCfg`（来自 `isaaclab_rl.rsl_rl`，把 RSL-RL 运行器的参数写成配置类）。任务注册时，它作为 `rsl_rl_cfg_entry_point` 登记在任务 ID 下；训练和演示入口按任务 ID 找到它，再交给 RSL-RL 的运行器。
+
+`G1PPORunnerCfg` 的字段分四部分：顶层字段管采样、保存和日志（本节）；`obs_groups`、`actor`、`critic` 管两个网络（第 3 节）；`algorithm` 管 PPO 的更新参数（第 4 节）。顶层字段：
 
 | 参数及本例取值 | 作用 |
 | --- | --- |
@@ -65,7 +69,7 @@ critic = RslRlMLPModelCfg(
 )
 ```
 
-`obs_groups` 第 10 章讲过：策略网络读 `policy` 组（480 维），价值网络读 `critic` 组（495 维）。`RslRlMLPModelCfg` 配置一个多层全连接网络（MLP）：
+`obs_groups` 第 10 章讲过：策略网络读 `policy` 组（480 维），价值网络读 `critic` 组（495 维）。`actor`、`critic` 两个字段都用官方的 `RslRlMLPModelCfg`（同样来自 `isaaclab_rl.rsl_rl`）配置一个多层全连接网络（MLP）：
 
 | 参数及本例取值 | 作用 |
 | --- | --- |
@@ -90,6 +94,8 @@ critic = RslRlMLPModelCfg(
 ## 4. PPO 怎样更新
 
 ### 4.1 回报与优势
+
+本节的参数都在 `G1PPORunnerCfg` 的 `algorithm` 字段里，由官方的 `RslRlPpoAlgorithmCfg`（来自 `isaaclab_rl.rsl_rl`）配置，交给 RSL-RL 的 PPO 算法类使用（RSL-RL 包的 `rsl_rl/algorithms/ppo.py`）。
 
 PPO 要判断“这一步做的动作，比平均水平好多少”，这个量叫优势（advantage）。它由奖励和价值网络的估计算出：
 

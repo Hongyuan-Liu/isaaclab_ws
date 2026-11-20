@@ -27,6 +27,8 @@ Exact experiment name requested from command line: 2026-11-19_12-42-19
 
 ## 2. 第一层：`train.sh`
 
+[scripts/train.sh](../../projects/g1_locomotion/scripts/train.sh) 是本例写的 shell 脚本，放在工程的 `projects/g1_locomotion/scripts/` 下，是训练的命令入口：它准备运行环境并填好默认参数，再交给同目录的 `train.py`。主体如下：
+
 ```bash
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
@@ -55,6 +57,8 @@ exec "${PROJECT_DIR}/.venv/bin/python" "${SCRIPT_DIR}/train.py" \
 
 ## 3. 第二层：`train.py`
 
+[scripts/train.py](../../projects/g1_locomotion/scripts/train.py) 也是本例写的，和 `train.sh` 在同一目录，由 `train.sh` 用工程的 Python 启动。全文如下：
+
 ```python
 import os
 from pathlib import Path
@@ -76,7 +80,7 @@ if __name__ == "__main__":
 
 ## 4. 第三层：`run_train_cli` 选择学习库
 
-`run_train_cli` 本身很短，交给 `run_cli("train", …)`：
+`run_train_cli` 是 Isaac Lab 官方的训练入口函数，实现在子模块的 `IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/dispatch.py`。它本身很短，交给同文件的 `run_cli("train", …)`：
 
 1. 加载外部工程登记的任务：读取第 4 章讲的插件入口，导入 `g1_locomotion.tasks`，任务就进了注册表。
 2. 读出 `--rl_library rsl_rl`，在官方的后端表里找到 RSL-RL 的训练后端。
@@ -86,7 +90,7 @@ Isaac Lab 为六个学习库各写了一个训练后端，`--rl_library` 只决�
 
 ## 5. 第四层：RSL-RL 训练后端
 
-训练后端按下面的顺序准备一切，最后调用 `learn`：
+RSL-RL 训练后端也是 Isaac Lab 官方代码，实现在子模块的 `IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/backends/train_rsl_rl.py`。它按下面的顺序准备一切，最后调用 `learn`：
 
 | 顺序 | 做什么 | 结果 |
 | --- | --- | --- |
@@ -104,7 +108,7 @@ Isaac Lab 为六个学习库各写了一个训练后端，`--rl_library` 只决�
 | 12 | 保存配置快照 | `params/env.yaml`、`params/agent.yaml` |
 | 13 | `runner.learn(max_iterations, init_at_random_ep_len)` | 第 14 章的训练循环 |
 
-第 9 步的包装器是环境和学习库之间的转换层。Isaac Lab 的环境按 Gymnasium 的约定返回五项，RSL-RL 要的格式不同，包装器负责换算：
+第 9 步的包装器 `RslRlVecEnvWrapper` 来自 Isaac Lab 的 `isaaclab_rl.rsl_rl`，是环境和学习库之间的转换层。Isaac Lab 的环境按 Gymnasium 的约定返回五项，RSL-RL 要的格式不同，包装器负责换算：
 
 | 包装器做什么 | 原因 |
 | --- | --- |

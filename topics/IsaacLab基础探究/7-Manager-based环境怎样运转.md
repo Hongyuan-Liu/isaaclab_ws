@@ -8,7 +8,7 @@
 
 ## 1. 从任务 ID 到环境对象
 
-第 3 章运行过 `isaaclab zero_agent`：它按任务 ID 构造环境，每一步送入全 0 动作。它是看清环境怎样被创建的最短路径，因为它不涉及学习库。去掉录制视频和异常处理，它做的事是这几行：
+第 3 章运行过 `isaaclab zero_agent`：它按任务 ID 构造环境，每一步送入全 0 动作。它是看清环境怎样被创建的最短路径，因为它不涉及学习库。`zero_agent` 是 Isaac Lab 自带的命令，实现在子模块的 `IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/simple_agents.py`。去掉录制视频和异常处理，它做的事是这几行：
 
 ```python
 env_cfg, _ = resolve_task_config(args_cli.task, "")    # ① 按任务 ID 得到环境配置对象
@@ -75,6 +75,8 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Loc
 从这一刻起，后面的事都在 `ManagerBasedRLEnv` 内部发生。Manager-based 任务的入口都是这个类，任务之间的差别全在传进来的配置对象里。
 
 ## 2. 构造：场景和管理器按什么顺序创建
+
+`ManagerBasedRLEnv` 是 Isaac Lab 官方的环境类，实现在子模块的 `IsaacLab/source/isaaclab/isaaclab/envs/manager_based_rl_env.py`；它继承同目录 `manager_based_env.py` 里的 `ManagerBasedEnv`，场景、事件、动作、观测由父类负责，命令、奖励、终止、课程和回合计数由它自己补上。本节和第 3、4 节讲的都是这两个文件里的代码。本例没有写自己的环境类，直接用它，配置对象是 `env_cfg.py` 里的 `G1VelocityEnvCfg`。
 
 `ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给 `InteractiveScene`，命令、动作、观测、奖励、终止、事件、课程分别交给一个管理器。管理器（Manager）是 Isaac Lab 的运行对象，负责读取一个配置字段里的各项，在规定时机调用它们的函数，并保存所需的数据。构造的顺序如下：
 
