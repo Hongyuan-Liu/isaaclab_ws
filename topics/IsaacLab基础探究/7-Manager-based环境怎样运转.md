@@ -107,7 +107,7 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Loc
 | 2 | 仿真上下文 `SimulationContext` | `sim` | 物理步长、设备、物理后端参数 |
 | 3 | 场景 `InteractiveScene` | `scene` | 第 6 章讲的地图、机器人、传感器，按环境复制 |
 | 4 | 事件管理器，执行 `prestartup` 事件 | `events` | `prestartup` 在物理开始运行前修改场景，本例没有这类事件 |
-| 5 | `sim.reset()` | — | 物理开始运行，机器人、传感器的物理句柄这时才可用 |
+| 5 | `sim.reset()` | — | 物理开始运行；第 6 章讲的机器人、传感器运行对象这时才连上物理引擎，能读到状态数据 |
 | 6 | 命令管理器 | `commands` | |
 | 7 | 录制、动作、观测管理器 | `recorders`、`actions`、`observations` | 录制管理器本例为空 |
 | 8 | 终止、奖励、课程管理器 | `terminations`、`rewards`、`curriculum` | |
@@ -118,7 +118,7 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Loc
 
 为什么管理器要等到第 5 步之后？管理器创建时就要解析自己的各项：动作管理器要按关节名找出 29 个关节在仿真数据中的列号，观测管理器要调用每一项算出维度，这些都要读运行中的机器人数据，而这些数据在 `sim.reset()` 之后才存在。`startup` 事件放在最后，是因为它可能用到所有管理器都已就绪的环境。
 
-本例构造时，各管理器依次打印自己的内容，顺序与上表一致（事件管理器在第 4 步创建，打印放在第 7 步一起）：
+本例构造时，各管理器依次打印自己的内容。事件管理器虽然在第 4 步就创建了，它的信息却和第 7 步的几个管理器一起打印，所以排在命令管理器之后：
 
 ```text
 [INFO] Command Manager:  <CommandManager> contains 1 active terms.
@@ -132,7 +132,7 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Loc
 [INFO]: Completed setting up the environment...
 ```
 
-每行后面还有一张表，列出该管理器的各项。例如事件管理器按时机分成三张：`startup` 有 `material`、`torso_mass`；`reset` 有 `external_wrench`、`root_state`、`joint_state`；`interval` 有 `push`，间隔 `(5.0, 5.0)` 秒。第 4 章看到的观测形状 `(4, 480)`、`(4, 495)` 和动作形状 `(4, 29)`，就是第 9 步按这些管理器算出的空间。
+每行后面还有一张表，列出该管理器的各项。事件管理器那行的“3 active terms”数的是时机的种类，不是事件项的个数：本例的 6 个事件按时机分成三张表：`startup` 有 `material`、`torso_mass`；`reset` 有 `external_wrench`、`root_state`、`joint_state`；`interval` 有 `push`，间隔 `(5.0, 5.0)` 秒。第 4 章看到的观测形状 `(4, 480)`、`(4, 495)` 和动作形状 `(4, 29)`，就是第 9 步按这些管理器算出的空间。
 
 构造结束时，所有环境还没有开始回合。调用者要先调用一次 `env.reset()`，它对所有环境执行一遍第 4 节的重置流程，再算出第一份观测。之后就只调用 `step()`：哪个环境的回合结束了，`step()` 自己会重置它，不需要调用者再管。
 
@@ -192,7 +192,7 @@ def step(self, action):
 | 1 | 课程管理器 `compute(env_ids)` | 用这些环境刚结束的回合表现评分，决定是否调整难度。此时机器人还在回合结束时的位置 |
 | 2 | 场景 `reset(env_ids)` | 清空机器人和传感器的内部缓冲，例如接触传感器的历史；不设置机器人的位姿 |
 | 3 | `reset` 事件 | 依次执行 `external_wrench`、`root_state`、`joint_state`，真正设置新回合的初始位姿、速度和关节状态 |
-| 4 | 各管理器 `reset(env_ids)` | 观测：清空历史；动作：原始动作清零；奖励：把各项本回合的总和写进日志后清零；课程；命令：立即重新采样目标速度；事件：`push` 的倒计时重新从 5 s 开始；终止；录制 |
+| 4 | 各管理器 `reset(env_ids)` | 观测：清空历史；动作：原始动作清零；奖励：把各项本回合的总和写进日志后清零；命令：立即重新采样目标速度；事件：`push` 的倒计时重新从 5 s 开始；课程、终止、录制管理器也各自清理这些环境的内部记录 |
 | 5 | 回合步数清零 | |
 
 课程排在第一位，是因为它要用回合结束时的状态评分；如果放在第 3 步之后，机器人已经回到初始位置，就无从判断它这一回合走了多远。
