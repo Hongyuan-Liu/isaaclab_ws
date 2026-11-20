@@ -78,7 +78,28 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Loc
 
 `ManagerBasedRLEnv` 是 Isaac Lab 官方的环境类，实现在子模块的 `IsaacLab/source/isaaclab/isaaclab/envs/manager_based_rl_env.py`；它继承同目录 `manager_based_env.py` 里的 `ManagerBasedEnv`，场景、事件、动作、观测由父类负责，命令、奖励、终止、课程和回合计数由它自己补上。本节和第 3、4 节讲的都是这两个文件里的代码。本例没有写自己的环境类，直接用它，配置对象是 `env_cfg.py` 里的 `G1VelocityEnvCfg`。
 
-`ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给 `InteractiveScene`，命令、动作、观测、奖励、终止、事件、课程分别交给一个管理器。管理器（Manager）是 Isaac Lab 的运行对象，负责读取一个配置字段里的各项，在规定时机调用它们的函数，并保存所需的数据。构造的顺序如下：
+### 2.1 管理器：把一个环境拆成几类职责
+
+一个强化学习环境每一步都要做很多事：换算动作、推进物理、判断回合是否结束、算奖励、重置、换目标、算观测。Isaac Lab 提供两种写法。**Direct** 写法（`DirectRLEnv`）由用户写一个环境类，在它的方法里亲手写出每一步的全部逻辑。**Manager-based** 写法（`ManagerBasedRLEnv`，本例用的就是它）则把这些事按职责分成几类，每一类交给一个管理器（Manager）。
+
+管理器是 Isaac Lab 的运行对象。每个管理器读取环境配置里对应的一个字段，例如奖励管理器读 `rewards`；字段里的每一项叫一个项（term），写明调用哪个函数、传什么参数、权重多少；管理器在规定的时机调用这些函数，汇总结果，并保存需要的数据，例如每一项的回合累计。用户要做的，是写配置、选函数，而不是写调度逻辑：
+
+```text
+环境配置的一个字段（例如 rewards）
+  ├─ 项 track_linear：func=..., weight=1.0, params={...}
+  ├─ 项 alive：func=..., weight=0.15
+  └─ ...
+        │ 构造环境时
+        ▼
+对应的管理器（奖励管理器）
+     每个环境步的固定时机：依次调用各项的函数 → 乘权重 → 求和，并记下各项的回合累计
+```
+
+这样分的好处是：同一类函数可以在不同任务里复用；改任务往往只要改配置里的一项，不动环境类；每个管理器的执行时机由框架固定，读者只要弄清“哪个管理器在哪个时机执行”，就能推出整个环境的行为。本章接下来讲的正是这个时机。
+
+### 2.2 构造顺序
+
+`ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给第 6 章的 `InteractiveScene`，命令、动作、观测、奖励、终止、事件、课程分别交给一个管理器。构造的顺序如下：
 
 | 顺序 | 创建什么 | 读取的配置 | 说明 |
 | --- | --- | --- | --- |
