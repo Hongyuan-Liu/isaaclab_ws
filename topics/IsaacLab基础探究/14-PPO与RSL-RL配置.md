@@ -48,7 +48,7 @@ for it in range(start_it, total_it):
 
 ## 2. 顶层字段
 
-这些量都写在算法配置里。本例的算法配置是工程的 [tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py)，这是本例自己写的文件。它定义 `G1PPORunnerCfg`，继承 Isaac Lab 官方的 `RslRlOnPolicyRunnerCfg`（来自 `isaaclab_rl.rsl_rl`，把 RSL-RL 运行器的参数写成配置类）。任务注册时，它作为 `rsl_rl_cfg_entry_point` 登记在任务 ID 下；训练和演示入口按任务 ID 找到它，再交给 RSL-RL 的运行器。
+第 1 节的 `num_steps_per_env`、`max_iterations` 这些量都写在算法配置里。本例的算法配置是工程的 [tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py)。它定义 `G1PPORunnerCfg`，继承 Isaac Lab 官方的 `RslRlOnPolicyRunnerCfg`（来自 `isaaclab_rl.rsl_rl`，把 RSL-RL 运行器的参数写成配置类）。任务注册时，它作为 `rsl_rl_cfg_entry_point` 登记在任务 ID 下；训练和演示入口按任务 ID 找到它，再交给 RSL-RL 的运行器。
 
 `G1PPORunnerCfg` 的字段分四部分：顶层字段管采样、保存和日志（本节）；`obs_groups`、`actor`、`critic` 管两个网络（第 3 节）；`algorithm` 管 PPO 的更新参数（第 4 节）。顶层字段：
 
@@ -122,6 +122,8 @@ Aₜ = δₜ + γλ · (1 − doneₜ) · Aₜ₊₁                    优势�
 回报 = Aₜ + V(sₜ)                                    价值网络的学习目标
 ```
 
+式中 sₜ、rₜ 是第 t 步的状态和奖励；V(s) 是价值网络对状态 s 的估计；doneₜ 在这一步回合结束时为 1，否则为 0，结束后的估计不再计入；γ、λ 是两个系数，见下表。计算从这批数据的最后一步往前倒推。
+
 | 参数 | 是什么 | 本例 |
 | --- | --- | --- |
 | `gamma` | 折扣因子：越往后的奖励打折越多，每往后一步再乘一次 γ。它决定策略有多看重远期，有效视野约 1 / (1 − γ) 步 | 0.99，约 100 步，即 2 s 仿真时间 |
@@ -139,6 +141,8 @@ r = π_新(a | s) / π_旧(a | s)                                  概率比
 价值损失 = (回报 − V(s))²，使用裁剪版本时取裁剪前后的较大者
 总损失 = 策略损失 + 1.0 × 价值损失 − 0.01 × 熵
 ```
+
+π(a | s) 是策略在状态 s 下选中动作 a 的概率（连续动作是概率密度）；π_旧 是采这批数据时的策略，π_新 是正在更新的策略；A 是 4.1 节的优势。概率比 r 大于 1，说明更新后这个动作更容易被选中。优势为正时，策略损失鼓励 r 变大；优势为负时，鼓励 r 变小；`clip` 让 r 超出 [0.8, 1.2] 之后不再有继续改动的动力。
 
 | 参数 | 是什么 | 本例 |
 | --- | --- | --- |
