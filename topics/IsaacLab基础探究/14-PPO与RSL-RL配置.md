@@ -4,9 +4,24 @@
 
 任务篇讲完了环境：每个环境步给出观测、奖励和结束信息。学习这一侧拿这些数据做什么？本章回答：一次训练迭代里谁采数据，网络长什么样，PPO 按什么规则更新网络？
 
-讲解对象是算法配置 [agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py) 中的 `G1PPORunnerCfg`。本例用的学习库是 RSL-RL，算法是 PPO（近端策略优化）。第 1 节说明一次训练迭代做了什么；第 2 节讲顶层字段；第 3 节讲两个网络；第 4 节讲 PPO 的更新规则和参数；第 5 节对照训练日志读这些量。本章引用的日志来自一次 32 个环境、3 轮的短训练。
+讲解对象是算法配置 [agents/rsl_rl_ppo_cfg.py](../../projects/g1_locomotion/src/g1_locomotion/tasks/velocity/config/g1/agents/rsl_rl_ppo_cfg.py) 中的 `G1PPORunnerCfg`。本例用的学习库是 RSL-RL，算法是 PPO（近端策略优化）。第 1 节先说明 PPO 在做什么，再看一次训练迭代做了什么；第 2 节讲顶层字段；第 3 节讲两个网络；第 4 节讲 PPO 的更新规则和参数；第 5 节对照训练日志读这些量。本章引用的日志来自一次 32 个环境、3 轮的短训练。
 
 ## 1. 一次训练迭代
+
+### 1.1 PPO 在做什么
+
+先从整体上看策略是怎样“学”的。策略网络给出动作时带一点随机性，同样的观测，每次执行的动作略有不同。有的动作带来的后续奖励比预想的高，有的比预想的低。训练要做的，就是让“比预想好”的动作以后更容易被选中，让“比预想差”的动作更少出现。这类方法叫策略梯度。
+
+“预想”从哪来？靠第二个网络：价值网络（critic）估计“从这个状态开始，往后大概能拿多少累计奖励”。实际拿到的比它的估计高，说明这一步的动作比平均水平好。策略网络（actor）负责做动作，价值网络负责给动作打一个相对的分，这种结构叫 actor-critic。
+
+PPO（Proximal Policy Optimization，近端策略优化）是一种 actor-critic 算法，有两个特点：
+
+- **只用当前策略采的数据。** 每次迭代先用当前策略采一批新数据，用完就丢，下一次迭代重新采。
+- **每次只改一点。** 一批数据会反复用几遍来更新网络，但更新规则限制了策略一次能变多少。改得太多，刚采的数据就不再能代表新的策略，训练容易崩。
+
+所以训练是一个循环：采一批数据 → 用价值网络算出每个动作“比预想好多少” → 小步更新两个网络 → 再采一批。
+
+### 1.2 RSL-RL 的训练循环
 
 RSL-RL 是苏黎世联邦理工学院机器人系统实验室开源的强化学习库，作为第三方依赖装在工程的 `.venv` 里（版本 5.5.1），不在 Isaac Lab 子模块中。它的训练由运行器（runner）`OnPolicyRunner` 组织，代码在 RSL-RL 包的 `rsl_rl/runners/on_policy_runner.py`。下面是它的 `learn` 循环去掉日志和保存后的主体，每一轮（一次训练迭代）做三件事：
 
@@ -53,6 +68,8 @@ for it in range(start_it, total_it):
 
 ## 3. 两个网络
 
+第 1.1 节说过，PPO 要两个网络：策略网络做动作，价值网络给动作打分。它们在配置里由三个字段描述：
+
 ```python
 obs_groups = {"actor": ["policy"], "critic": ["critic"]}
 
@@ -69,7 +86,7 @@ critic = RslRlMLPModelCfg(
 )
 ```
 
-`obs_groups` 第 10 章讲过：策略网络读 `policy` 组（480 维），价值网络读 `critic` 组（495 维）。`actor`、`critic` 两个字段都用官方的 `RslRlMLPModelCfg`（同样来自 `isaaclab_rl.rsl_rl`）配置一个多层全连接网络（MLP）：
+`obs_groups` 指定两个网络的输入来自哪个观测组，第 10 章讲过：策略网络读 `policy` 组（480 维），价值网络读 `critic` 组（495 维）。`actor`、`critic` 两个字段配置网络本身的结构，都用官方的 `RslRlMLPModelCfg`（同样来自 `isaaclab_rl.rsl_rl`），即多层全连接网络（MLP）：
 
 | 参数及本例取值 | 作用 |
 | --- | --- |
