@@ -112,7 +112,7 @@ def play_mode(self):
     self.commands.base_velocity.ranges = self.commands.base_velocity.limit_ranges
 ```
 
-`play_mode` 是策略演示时调用的钩子：`play` 加载配置后调用它，本例在其中把环境数设为 32、缩小地图、把命令范围放到上限。命令行参数还会再覆盖它，例如第 4 章第 9 节的 `play.sh` 传入 `--num_envs 4`，最终就是 4 个环境。
+`play_mode` 是策略演示时调用的钩子：`play` 加载配置后调用它，本例在其中把环境数设为 32、缩小地图、把命令范围放到上限。命令行参数还会再覆盖它，例如 `play.sh` 默认传入 `--num_envs 4`，最终就是 4 个环境。
 
 ## 官方参考
 
