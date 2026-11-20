@@ -2,7 +2,7 @@
 
 ![第 7 章封面：Manager-based 环境怎样运转](images/7-00-封面.svg)
 
-第 4 章把 G1 任务拆成了八个配置字段，第 5、6 章讲了其中的资产和场景。这些配置都只是声明：写下“每回合开始时随机设置初态”，并不会自己执行。那么，谁读取这些声明、按什么顺序创建对象、每个环境步里先做什么后做什么？本章回答这个问题：从任务 ID 到每个环境步，框架按什么顺序执行什么。
+第 7 章看过，环境配置把 G1 任务组织成八个配置字段。这些配置都只是声明：写下“每回合开始时随机设置初态”，并不会自己执行。那么，谁读取这些声明、按什么顺序创建对象、每个环境步里先做什么后做什么？本章回答这个问题：从任务 ID 到每个环境步，框架按什么顺序执行什么。
 
 讲解对象是 Isaac Lab 提供的环境类 `ManagerBasedRLEnv` 和它的父类 `ManagerBasedEnv`，结合本例的配置。第 1 节从第 3 章用过的 `zero_agent` 出发，看任务 ID 怎样变成一个环境对象，命令行参数在哪一步改动配置；第 2 节看环境对象构造时，场景和各个管理器按什么顺序创建；第 3 节拆开一个环境步；第 4 节看回合结束的环境怎样重置；第 5 节把八个配置字段与执行时机汇成一张总图，后面讲命令、动作、观测、奖励、终止、事件和课程时，都可以回到这张表定位。本章讲的顺序都按本地 Isaac Lab v3.0.0 的源码核对过。
 
@@ -99,15 +99,15 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 isaaclab zero_agent --task G1Loc
 
 ### 2.2 构造顺序
 
-`ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给第 6 章的 `InteractiveScene`，命令、动作、观测、奖励、终止、事件、课程分别交给一个管理器。构造的顺序如下：
+`ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给第 6 章用过的 `InteractiveScene`，命令、动作、观测、奖励、终止、事件、课程分别交给一个管理器。构造的顺序如下：
 
 | 顺序 | 创建什么 | 读取的配置 | 说明 |
 | --- | --- | --- | --- |
 | 1 | 回合计数 `episode_length_buf`、重置标记 `reset_buf` | `scene.num_envs` | 形状都是 `(num_envs,)`，每个环境一份 |
 | 2 | 仿真上下文 `SimulationContext` | `sim` | 物理步长、设备、物理后端参数 |
-| 3 | 场景 `InteractiveScene` | `scene` | 第 6 章讲的地图、机器人、传感器，按环境复制 |
+| 3 | 场景 `InteractiveScene` | `scene` | 地图、机器人、传感器，按环境复制 |
 | 4 | 事件管理器，执行 `prestartup` 事件 | `events` | `prestartup` 在物理开始运行前修改场景，本例没有这类事件 |
-| 5 | `sim.reset()` | — | 物理开始运行；第 6 章讲的机器人、传感器运行对象这时才连上物理引擎，能读到状态数据 |
+| 5 | `sim.reset()` | — | 物理开始运行；和第 6 章 1.3 节一样，机器人、传感器对象这时才连上物理引擎，能读到状态数据 |
 | 6 | 命令管理器 | `commands` | |
 | 7 | 录制、动作、观测管理器 | `recorders`、`actions`、`observations` | 录制管理器本例为空 |
 | 8 | 终止、奖励、课程管理器 | `terminations`、`rewards`、`curriculum` | |
@@ -160,6 +160,8 @@ def step(self, action):
     self.obs_buf = self.observation_manager.compute(update_history=True)  # 9 计算观测
     return self.obs_buf, self.reward_buf, self.reset_terminated, self.reset_time_outs, self.extras
 ```
+
+第 2 阶段的循环就是第 6 章 2.3 节 `inspect_robot.py` 手写的那四步：设目标、写入物理引擎、推进一个物理步、读回新状态。区别只是“设目标”交给了动作管理器的 `apply_action()`，循环次数是第 7 章的 `decimation`。
 
 各阶段由谁执行、处理什么数据：
 
