@@ -20,6 +20,7 @@ import numpy as np
 from fontTools.ttLib import TTCollection
 from matplotlib import font_manager
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
+import g1_render  # noqa: E402  本目录的 G1 模型渲染
 
 # 系统的 Noto Sans CJK 是字体集（.ttc），matplotlib 只会取第一款（日文字形）。
 # 这里把简体中文那一款单独提取出来再注册。
@@ -138,8 +139,8 @@ def cover(png_dir):
         x0, x1 = 9.0, 15.7
         for k in range(n):
             xx = x0 + (x1 - x0) * (k + 0.5) / n
-            humanoid(ax, xx, ry + 0.5 * s, s=s, color="#dfe8f5", joint=GOLD, lw=2.0,
-                     phase=rng.uniform(-1.2, 1.2), alpha=a)
+            g1_render.place(ax, xx, ry, 1.12 * s, g1_render.walk(float(rng.choice([-1.2, -0.6, 0.0, 0.6, 1.2]))),
+                            azim=-40, px=int(330 * s), alpha=a)
     # 文字
     text(ax, 0.9, 4.55, "第 1 章", 18, "#9fb4d4", ha="left")
     text(ax, 0.9, 3.65, "认识 Isaac Lab 3.0", 46, "white", "bold", ha="left")

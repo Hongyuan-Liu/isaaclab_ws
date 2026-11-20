@@ -22,6 +22,7 @@ from make_ch1_figures import (  # noqa: E402
 )
 from make_ch1_figures import text as raw_text  # noqa: E402
 from make_ch2_4_figures import MONO, text  # noqa: E402
+import g1_render  # noqa: E402
 
 PALE = "#dfe8f5"
 SOFT = "#9fb4d4"
@@ -126,7 +127,7 @@ def cover4(png_dir):
     text(ax, 14.875, 3.27, "任务 ID", 11, SOFT, z=6)
     text(ax, 14.875, 2.93, "G1Locomotion-", 10.5, "white", "bold", family=MONO, z=6)
     text(ax, 14.875, 2.72, "Velocity-Flat-G1", 10.5, "white", "bold", family=MONO, z=6)
-    humanoid(ax, 14.875, 4.62, s=1.4, color=PALE, joint=GOLD, lw=2.0, phase=0.6)
+    g1_render.place(ax, 14.875, 3.75, 1.75, g1_render.walk(0.8), azim=-55)
     text(ax, 14.875, 1.9, "isaaclab list_envs", 11, SOFT, family=MONO)
     text(ax, 14.875, 1.55, "按 ID 找到它", 11, SOFT)
     save(fig, "4-00-封面", png_dir)
@@ -137,12 +138,9 @@ def cover4(png_dir):
 def cover5(png_dir):
     fig, ax = frame(5, "接入与配置 G1 资产", "模型、资产配置与驱动怎样决定仿真参数",
                     [("USD 模型", SIM), ("G1_CFG", TASK), ("隐式执行器", LEARN)])
-    hx, hy, s = 10.9, 3.0, 3.9
-    humanoid(ax, hx, hy, s=s, color=PALE, joint=GOLD, lw=1.3, phase=0.35)
-    # 人形面向读者，它的左膝在画面右侧，位置与 humanoid() 中 "rk" 点一致
-    sw = 0.10 * np.sin(0.35)
-    kx, ky = hx + s * (0.08 - sw), hy + s * -0.24
-    ax.add_patch(matplotlib.patches.Circle((kx, ky), 0.24, fc="none", ec=GOLD, lw=2.5, zorder=8))
+    pos = g1_render.place(ax, 10.6, 0.35, 5.3, azim=-35, marks=("left_knee_link",))
+    kx, ky = pos["left_knee_link"]
+    ax.add_patch(matplotlib.patches.Circle((kx, ky), 0.3, fc="none", ec=GOLD, lw=2.5, zorder=8))
     arrow(ax, (kx + 0.28, ky + 0.05), (12.75, 2.55), color=GOLD, lw=1.8, ms=1, style="-")
     rbox(ax, 12.75, 1.55, 2.9, 1.75, "#0b1424", GOLD, lw=1.5, r=0.12, z=4)
     text(ax, 12.95, 3.0, "左膝", 14, GOLD, "bold", ha="left", z=6)
@@ -157,7 +155,7 @@ def cover5(png_dir):
 def cover6(png_dir):
     fig, ax = frame(6, "运行 G1：资产对象与实验", "配置怎样变成机器人对象，关节实际转到哪里",
                     [("Articulation", SIM), ("物理步循环", TASK), ("固定 / 浮动基座", LEARN)])
-    humanoid(ax, 10.2, 3.0, s=3.6, color=PALE, joint=GOLD, lw=1.3, phase=0.35)
+    g1_render.place(ax, 10.2, 0.45, 5.1, azim=-30)
     pos = {"设目标": (12.5, 3.85), "写入仿真": (14.9, 3.85), "推进一步": (14.9, 2.15), "读回状态": (12.5, 2.15)}
     for n, (x, y) in pos.items():
         rbox(ax, x - 0.75, y - 0.28, 1.5, 0.56, TASK, r=0.26, z=4)
@@ -174,7 +172,7 @@ def cover6(png_dir):
 # ---------- 第 7 章：一份环境配置组合八个配置 ----------
 
 def cover7(png_dir):
-    fig, ax = frame(7, "环境配置：env_cfg.py", "八个配置怎样组合成一个训练任务",
+    fig, ax = frame(7, "组合环境配置", "八个配置怎样组合成一个训练任务",
                     [("G1VelocityEnvCfg", SIM), ("__post_init__", TASK), ("play_mode", LEARN)])
     cx, cy = 12.3, 3.0
     names = ["scene", "commands", "actions", "observations", "rewards", "terminations", "events", "curriculum"]
@@ -219,8 +217,9 @@ def cover9(png_dir):
         sc = 0.9 - 0.13 * j
         ax.add_patch(matplotlib.patches.Ellipse((ox, oy), 0.35 * sc, 0.1 * sc, fc=GOLD, alpha=0.7, zorder=2))
         for k in range(3):
-            humanoid(ax, ox + 0.05 * (k - 1) * sc, oy + 0.5 * sc, s=sc, color=PALE, joint=GOLD, lw=2.0,
-                     phase=rng.uniform(-1, 1), alpha=0.35 + 0.2 * k, z=5 + 4 * (nv - j))
+            g1_render.place(ax, ox + 0.07 * (k - 1) * sc, oy - 0.02, 1.15 * sc,
+                            g1_render.walk(float(rng.choice([-1.2, -0.4, 0.4, 1.2]))), azim=-40,
+                            px=int(330 * sc), alpha=0.45 + 0.275 * k, z=5 + 4 * (nv - j))
     # 一台的高度扫描：骨盆上方一圈射线打到地面
     ox, oy = proj(2.5 / nu, 0.5 / nv)
     for dx in np.linspace(-0.55, 0.55, 7):
@@ -255,7 +254,7 @@ def cover10(png_dir):
     fig, ax = frame(10, "命令：速度目标怎样产生", "策略要跟踪的速度目标从哪来，什么时候换",
                     [("机体坐标系", SIM), ("每 10 s 重采样", TASK), ("ranges · limit_ranges", LEARN)])
     cx, cy = 12.0, 2.6
-    humanoid(ax, cx, cy + 0.2, s=2.4, color=PALE, joint=GOLD, lw=1.6, phase=0.4)
+    g1_render.place(ax, cx, cy - 1.05, 3.3, g1_render.walk(0.9), azim=-62)
     arrow(ax, (cx, cy - 1.1), (cx + 2.6, cy - 1.1), color=TASK, lw=4, ms=26)
     text(ax, cx + 2.7, cy - 0.75, "前后 0.5 m/s", 13, TASK, "bold", ha="left")
     arrow(ax, (cx, cy - 1.1), (cx - 1.4, cy - 0.45), color=SIM, lw=4, ms=26)
