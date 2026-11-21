@@ -247,7 +247,7 @@ def registration(png_dir):
 
 
 def composition(png_dir):
-    W, H = 15, 6.6
+    W, H = 10.2, 6.6
     fig, ax = canvas(W, H)
     rbox(ax, 0.4, 0.4, 9.4, 5.75, TASK_L, TASK, lw=2)
     text(ax, 5.1, 5.75, "G1VelocityEnvCfg（env_cfg.py，只做组合）", 14, TASK, "bold")
@@ -263,15 +263,6 @@ def composition(png_dir):
         arrow(ax, (x + 2.0, y), (x + 2.3, y), TASK, 1.2, ms=9)
         text(ax, x + 2.35, y, fn, 10.5, INK, ha="left", family=MONO)
     text(ax, 5.1, 0.9, "__post_init__：仿真节奏（0.005 s × 4 = 0.02 s）、PhysX、默认查看器", 11, MUTED)
-    # agents
-    rbox(ax, 10.3, 3.2, 4.3, 2.0, LEARN_L, LEARN, lw=2)
-    text(ax, 12.45, 4.75, "G1PPORunnerCfg", 13, LEARN, "bold", family=MONO)
-    text(ax, 12.45, 4.25, "agents/rsl_rl_ppo_cfg.py", 10.5, INK, family=MONO)
-    text(ax, 12.45, 3.65, "采样、网络、PPO 参数", 11, MUTED)
-    rbox(ax, 10.3, 0.4, 4.3, 2.2, PANEL, LINE, lw=1.5)
-    text(ax, 12.45, 2.15, "两份配置互不导入", 12.5, INK, "bold")
-    text(ax, 12.45, 1.6, "只靠注册代码里的\n两个字符串配成一对", 11, MUTED, linespacing=1.35)
-    text(ax, 12.45, 0.75, "唯一按名字的衔接：obs_groups", 10.5, LEARN)
     save(fig, "7-01-配置组合", png_dir)
 
 
