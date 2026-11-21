@@ -43,9 +43,9 @@ with launch_simulation(env_cfg, args_cli):            # ③ 启动仿真程序
         env.step(action_policy())                     # ⑥ 每次推进一个环境步
 ```
 
-①按任务 ID 找到第 4 章注册时写下的配置类 `G1VelocityEnvCfg`，创建一个配置对象，第 7 章的 `__post_init__` 随之执行。②把 `--num_envs`、`--device` 等命令行选项写进这个对象，做法见第 7 章 3.4 节。③按配置启动仿真程序，`--viz` 在这里决定查看器。④`gym.make` 按注册时写下的 `entry_point="isaaclab.envs:ManagerBasedRLEnv"` 构造环境，把配置对象传进去，相当于调用 `ManagerBasedRLEnv(cfg=env_cfg)`。
+①按任务 ID 找到第 4 章注册时写下的环境配置类 `G1VelocityEnvCfg`，创建一个配置对象，第 7 章的 `__post_init__` 随之执行。②把 `--num_envs`、`--device` 等命令行选项写进这个对象，做法见第 7 章 3.4 节。③按配置启动仿真程序，`--viz` 在这里决定查看器。④`gym.make` 按注册时写下的 `entry_point="isaaclab.envs:ManagerBasedRLEnv"` 构造环境，把配置对象传进去，相当于调用 `ManagerBasedRLEnv(cfg=env_cfg)`。
 
-①②处理的只是配置对象，③准备好仿真程序；从④开始，后面的事都在 `ManagerBasedRLEnv` 内部发生，⑤⑥就是第 2—4 节的内容。训练、策略演示的入口也要经过这四步，差别在于多解析一份算法配置，最后把环境交给学习库。Manager-based 任务的入口都是 `ManagerBasedRLEnv` 这一个类，任务之间的差别全在传进来的配置对象里。
+①②处理的只是配置对象，③准备好仿真程序；从④开始，后面的事都在 `ManagerBasedRLEnv` 内部发生，⑤⑥就是第 2—4 节的内容。训练、策略演示的入口也要经过这四步。不同的是，它们还要按同一个任务 ID 解析出第 4 章第 6 节的算法配置 `G1PPORunnerCfg`，它声明学习库怎样训练：采样步数、网络结构、PPO 参数等；环境建好后，交给学习库去跑，而不是像 `zero_agent` 这样自己循环送入全 0 动作。Manager-based 任务的入口都是 `ManagerBasedRLEnv` 这一个类，任务之间的差别全在传进来的配置对象里。
 
 ## 2. 构造：场景和管理器按什么顺序创建
 
