@@ -49,28 +49,6 @@ def iteration(png_dir):
     save(fig, "16-01-一次训练迭代", png_dir)
 
 
-# ---------- 第 17 章：调用链 ----------
-
-def call_chain(png_dir):
-    W, H = 15.5, 4.4
-    fig, ax = canvas(W, H)
-    items = [("train.sh", "选 GPU · 接受许可\n用工程 .venv 的 Python", PANEL, MUTED),
-             ("train.py", "切到工程根目录\n调用官方入口", PANEL, MUTED),
-             ("run_train_cli", "加载外部任务\n按 --rl_library 分派", SIM_L, SIM),
-             ("RSL-RL 训练后端", "解析配置 · 覆盖 · 日志目录\n环境 · 包装器 · 运行器", SIM_L, SIM),
-             ("runner.learn", "采样 · 计算回报 · 更新\n保存检查点", LEARN_L, LEARN)]
-    w, gap, x, y, h = 2.7, 0.33, 0.3, 1.2, 2.0
-    for i, (t, s_, fc, ec) in enumerate(items):
-        box(ax, x, y, w, h, t, s_, fc, ec, size=12.5)
-        if i < len(items) - 1:
-            arrow(ax, (x + w + 0.03, y + h / 2), (x + w + gap - 0.03, y + h / 2), INK, lw=1.5, ms=12)
-        x += w + gap
-    text(ax, 0.3 + (2 * w + gap) / 2, 0.75, "本工程", 11.5, MUTED, "bold")
-    text(ax, 0.3 + 2 * (w + gap) + (3 * w + 2 * gap) / 2, 0.75, "Isaac Lab 与 RSL-RL", 11.5, SIM, "bold")
-    text(ax, W / 2, H - 0.4, "一条训练命令的调用顺序", 15, INK, "bold")
-    save(fig, "17-01-训练调用链", png_dir)
-
-
 # ---------- 第 18 章：导出网络的边界 ----------
 
 def export_boundary(png_dir):
@@ -138,7 +116,7 @@ def train_curves(png_dir):
     axes[2].set_xlabel("迭代次数", fontsize=11, color=INK)
     axes[2].set_xlim(0, 10000)
     fig.tight_layout()
-    save(fig, "17-02-训练曲线", png_dir)
+    save(fig, "17-01-训练曲线", png_dir)
 
 
 # ---------- 第 19 章：四组对比 ----------
@@ -178,7 +156,7 @@ def main():
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (iteration, call_chain, train_curves, export_boundary, eval_compare):
+    for f in (iteration, train_curves, export_boundary, eval_compare):
         f(args.png)
 
 
