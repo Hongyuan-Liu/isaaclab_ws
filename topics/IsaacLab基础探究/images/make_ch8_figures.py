@@ -33,39 +33,39 @@ def step_box(ax, x, y, w, h, title, sub, fc, ec, num=None):
 # ---------- 构造顺序 ----------
 
 def construction(png_dir):
-    """编号与正文第 2 节的表一致（第 1 步建计数缓冲，图中省略）。"""
+    """编号与正文第 2 节的讲解顺序一致。"""
     W, H = 15.5, 4.9
     fig, ax = canvas(W, H)
     w, h, gap = 1.95, 1.15, 0.28
     y1, y2 = 2.85, 0.75
     x = 0.3
-    for n, (t, s_) in enumerate([("仿真上下文", "sim"), ("场景", "scene"), ("事件管理器", "prestartup")], start=2):
+    for n, (t, s_) in enumerate([("仿真上下文", "sim"), ("场景", "scene"), ("事件管理器", "prestartup")], start=1):
         step_box(ax, x, y1, w, h, t, s_, PANEL, MUTED, n)
         x += w
-        if n < 4:
+        if n < 3:
             arrow(ax, (x + 0.03, y1 + h / 2), (x + gap - 0.03, y1 + h / 2), MUTED, lw=1.5, ms=12)
             x += gap
     # sim.reset 分隔线
     xr = x + 0.6
     ax.plot([xr, xr], [0.35, 4.3], color=TASK, lw=2.2, ls="--", zorder=1)
     rbox(ax, xr - 0.8, 4.15, 1.6, 0.5, TASK, r=0.12, z=4)
-    text(ax, xr, 4.4, "5  sim.reset()", 11.5, "white", "bold")
-    text(ax, xr, 0.15, "物理开始运行，句柄可用", 10.5, TASK)
+    text(ax, xr, 4.4, "4  sim.reset()", 11.5, "white", "bold")
+    text(ax, xr, 0.15, "物理开始运行，对象连上物理引擎", 10.5, TASK)
     arrow(ax, (x + 0.03, y1 + h / 2), (xr + 0.55, y1 + h / 2), MUTED, lw=1.5, ms=12)
     x = xr + 0.6
     after1 = [("命令管理器", "commands"), ("录制 · 动作 · 观测", "三个管理器"), ("终止 · 奖励 · 课程", "三个管理器")]
-    for n, (t, s_) in enumerate(after1, start=6):
+    for n, (t, s_) in enumerate(after1, start=5):
         step_box(ax, x, y1, w, h, t, s_, SIM_L, SIM, n)
         x += w
-        if n < 8:
+        if n < 7:
             arrow(ax, (x + 0.03, y1 + h / 2), (x + gap - 0.03, y1 + h / 2), SIM, lw=1.5, ms=12)
             x += gap
     xa = x - w
     arrow(ax, (xa + w / 2, y1 - 0.03), (xa + w / 2, y2 + h + 0.03), SIM, lw=1.5, ms=12)
-    step_box(ax, xa, y2, w, h, "观测、动作空间", "按维度生成", SIM_L, SIM, 9)
+    step_box(ax, xa, y2, w, h, "观测、动作空间", "按维度生成", SIM_L, SIM, 8)
     xb = xa - gap - w
     arrow(ax, (xa - 0.03, y2 + h / 2), (xb + w + 0.03, y2 + h / 2), SIM, lw=1.5, ms=12)
-    step_box(ax, xb, y2, w, h, "startup 事件", "只执行一次", LEARN_L, LEARN, 10)
+    step_box(ax, xb, y2, w, h, "startup 事件", "只执行一次", LEARN_L, LEARN, 9)
     text(ax, 0.3, 1.75, "构造前：配置对象已解析，命令行覆盖已写入", 11, MUTED, ha="left")
     text(ax, 0.3, 1.2, "构造后：调用一次 env.reset()，所有环境开始第一个回合", 11, MUTED, ha="left")
     save(fig, "8-01-构造顺序", png_dir)
