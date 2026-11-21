@@ -49,7 +49,9 @@ with launch_simulation(env_cfg, args_cli):            # ③ 启动仿真程序
 
 ## 2. 构造：场景和管理器按什么顺序创建
 
-`ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给第 6 章用过的 `InteractiveScene`，其余七个字段各交给一个管理器。构造分三段，以 `sim.reset()` 为界：
+这里的构造，指 1.1 节第④步 `gym.make` 调用 `ManagerBasedRLEnv(cfg=env_cfg)` 创建环境对象的过程，也就是这个类的 `__init__` 方法。整个运行只构造一次，之后的每个环境步、每次重置都不再经过这里。
+
+构造时，`ManagerBasedRLEnv` 把配置的各个字段分别交给对应的执行者：场景交给第 6 章用过的 `InteractiveScene`，其余七个字段各交给一个管理器。构造分三段，以 `sim.reset()` 为界：
 
 ![环境对象的构造顺序：管理器要等物理开始运行后才能创建](images/8-01-构造顺序.svg)
 
@@ -148,13 +150,13 @@ def step(self, action):
 
 | 配置字段 | 执行者 | 什么时候执行 | 本例的项 |
 | --- | --- | --- | --- |
-| `scene` | `InteractiveScene` | 构造时创建；每个物理步写入、读回；重置时清空缓冲 | 地图、G1、高度扫描、接触传感器、灯光 |
+| `scene` | `InteractiveScene` | 环境构造时创建；每个物理步写入、读回；重置时清空缓冲 | 地图、G1、高度扫描、接触传感器、灯光 |
 | `commands` | 命令管理器 | 每个环境步的第 7 阶段按计时重采样；重置时立即重采样 | `base_velocity` |
 | `actions` | 动作管理器 | 每个环境步的第 1 阶段换算一次；每个物理步写入一次 | `joint_position`，29 维 |
 | `observations` | 观测管理器 | 每个环境步的第 9 阶段；`env.reset()` 结束时 | `policy`、`critic` 两组 |
 | `rewards` | 奖励管理器 | 每个环境步的第 5 阶段 | 19 项 |
 | `terminations` | 终止管理器 | 每个环境步的第 4 阶段 | `timeout`、`low_height`、`tilt` |
-| `events` | 事件管理器 | `startup`：构造末尾一次；`reset`：每次重置；`interval`：每个环境步的第 8 阶段按计时 启动时 2 项（摩擦、躯干质量）；重置时 3 项（外力、机身状态、关节状态）；定时 1 项（推扰） |
+| `events` | 事件管理器 | `startup`：环境构造的最后一步，只执行一次；`reset`：每次重置；`interval`：每个环境步的第 8 阶段按计时 | 启动时 2 项（摩擦、躯干质量）；重置时 3 项（外力、机身状态、关节状态）；定时 1 项（推扰） |
 | `curriculum` | 课程管理器 | 每次重置的第一步，只对被重置的环境 | `terrain`、`velocity` |
 
 有了这张表，修改任务配置时就能判断改动何时起作用。例如把一个事件的 `mode` 从 `startup` 改成 `reset`，它就从“整个运行只执行一次”变成“每个回合开始都执行”；调大命令的 `resampling_time_range`，影响的是第 7 阶段多久换一次目标，而不是环境步本身的节奏。
