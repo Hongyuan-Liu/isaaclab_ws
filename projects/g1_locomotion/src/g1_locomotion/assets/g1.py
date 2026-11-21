@@ -52,8 +52,7 @@ G1_CFG = ArticulationCfg(
         # 各刚体的物理属性：重力、阻尼和速度限制。
         rigid_props=PhysxRigidBodyCfg(
             disable_gravity=False,           # 控制是否禁用重力：False受重力影响，True不受重力影响。
-            # 程序施加的外力，在当前物理步用完后，要不要继续保留到下一步：False不保留，True保留。
-            retain_accelerations=False,
+            retain_accelerations=False,      # 程序施加的外力，在当前物理步用完后，要不要继续保留到下一步：False不保留，True保留。
             linear_damping=0.0,              # 减缓连杆平移的阻力系数，1/s；0表示不增加这项阻力。
             angular_damping=0.0,             # 减缓连杆转动的阻力系数，1/s；0表示不增加这项阻力。
             max_linear_velocity=1000.0,      # 连杆平移速度的上限，m/s。

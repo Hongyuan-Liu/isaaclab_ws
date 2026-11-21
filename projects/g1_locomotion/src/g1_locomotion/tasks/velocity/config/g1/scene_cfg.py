@@ -32,16 +32,16 @@ class FlatSceneCfg(InteractiveSceneCfg):
 
     # 1. 配置所有环境共用的地图及其材质。
     terrain = TerrainImporterCfg(
-        prim_path="/World/ground",          # 地图在USD场景中的路径。
-        terrain_type="generator",           # 使用上方生成器铺地图，而非一个无限平面。
+        prim_path="/World/ground",                  # 地图在USD场景中的路径。
+        terrain_type="generator",                   # 使用上方生成器铺地图，而非一个无限平面。
         terrain_generator=FLAT_TERRAIN_CFG,
-        max_init_terrain_level=8,           # 初始最高等级为8，即环境可落在第0至8行。
-        collision_group=-1,                 # 全局碰撞对象，允许所有环境与地图接触。
+        max_init_terrain_level=8,                   # 初始最高等级为8，即环境可落在第0至8行。
+        collision_group=-1,                         # 全局碰撞对象，允许所有环境与地图接触。
         physics_material=RigidBodyMaterialCfg(
-            static_friction=1.0,                  # 地面静摩擦系数，无单位。
-            dynamic_friction=1.0,                 # 地面动摩擦系数，无单位。
-            friction_combine_mode="multiply",     # 摩擦系数组合方式：与机器人侧系数相乘。
-            restitution_combine_mode="multiply",  # 碰撞恢复系数组合方式：双方系数相乘。
+            static_friction=1.0,                    # 地面静摩擦系数，无单位。
+            dynamic_friction=1.0,                   # 地面动摩擦系数，无单位。
+            friction_combine_mode="multiply",       # 摩擦系数组合方式：与机器人侧系数相乘。
+            restitution_combine_mode="multiply",    # 碰撞恢复系数组合方式：双方系数相乘。
         ),
         # 显示材质设为灰色；只改外观，不改变物理摩擦和反弹。
         visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.25, 0.25, 0.25)),
