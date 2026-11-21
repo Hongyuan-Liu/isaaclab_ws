@@ -388,7 +388,7 @@ def cover18(png_dir):
     fig, ax = frame(18, "策略演示与导出", "加载检查点运行，导出可在仿真外使用的网络",
                     [("play", SIM), ("TorchScript", TASK), ("ONNX", LEARN)])
     rbox(ax, 9.2, 2.0, 2.6, 2.0, CARD, "#3a5a88", lw=1.4, r=0.14, z=3)
-    raw_text(ax, 10.5, 3.25, "model_300.pt", 12, "white", "bold", family=MONO, z=5)
+    raw_text(ax, 10.5, 3.25, "model_9998.pt", 12, "white", "bold", family=MONO, z=5)
     text(ax, 10.5, 2.65, "检查点", 12, SOFT, z=5)
     arrow(ax, (11.95, 3.0), (12.75, 3.0), color=GOLD, lw=2.5, ms=20)
     for i, (n, c) in enumerate([("policy.pt", TASK), ("policy.onnx", LEARN)]):
@@ -402,7 +402,7 @@ def cover18(png_dir):
 def cover19(png_dir):
     fig, ax = frame(19, "评估：G1 是否学会了速度跟踪", "用可比的数据回答“学会没有”",
                     [("相同回合配额", SIM), ("三种模式", TASK), ("速度误差 · 失败比例", LEARN)])
-    vals = [(1.22, "默认 PD"), (1.30, "初始网络"), (20.0, "第 300 次迭代")]
+    vals = [(1.22, "默认 PD"), (1.30, "初始网络"), (20.0, "第 9998 次迭代")]
     for i, (v, n) in enumerate(vals):
         x = 9.8 + i * 1.9
         c = SIM if i == 2 else "#4d6f9e"

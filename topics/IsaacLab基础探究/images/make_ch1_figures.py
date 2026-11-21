@@ -8,7 +8,9 @@
 """
 
 import argparse
+import atexit
 import math
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -25,6 +27,7 @@ import g1_render  # noqa: E402  本目录的 G1 模型渲染
 # 系统的 Noto Sans CJK 是字体集（.ttc），matplotlib 只会取第一款（日文字形）。
 # 这里把简体中文那一款单独提取出来再注册。
 _FONT_DIR = Path(tempfile.mkdtemp(prefix="ch1_fonts_"))
+atexit.register(shutil.rmtree, _FONT_DIR, ignore_errors=True)  # 进程结束时删掉临时字体
 for _style in ("Regular", "Bold"):
     for _face in TTCollection(f"/usr/share/fonts/opentype/noto/NotoSansCJK-{_style}.ttc").fonts:
         if _face["name"].getDebugName(1) == "Noto Sans CJK SC":

@@ -44,7 +44,7 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python projects/g1_locomotion/sc
 
 - 本机有 8×RTX 3090。跑 GPU 任务前先 `nvidia-smi` 看负载，记录实际用的设备，保留用户选 GPU 的习惯。
 - 服务器没有桌面：`--viz kit` 要远程桌面；SSH 下用 `--viz viser` 加本地 SSH 隧道（端口见工程 README）；正式训练用 `--viz none`。追加在脚本末尾的参数会覆盖同名默认值；`--checkpoint` 填绝对路径或 `latest`。
-- 工作区根目录的 `logs/` 存放教程引用的评估输出样例（如 `eval_ch17_*.json`），同样不入 Git。
+- 工作区根目录的 `logs/` 存放教程引用的评估输出样例（如 `eval_ch19_*.json`），同样不入 Git。
 - 专项评估：`scripts/evaluate.py --mode {pd,untrained,trained} [--checkpoint …] --output …`（统计在 `evaluation_stats.py`，每个环境回合配额相同，比较默认 PD、初始网络和训练后网络）；离线核对模型用 `scripts/check_model.py`。短训练只能证明管线能跑，固定基座检查也不能证明浮动基座能站稳。
 
 ## 架构主线

@@ -4,11 +4,13 @@
     source projects/g1_locomotion/.venv/bin/activate
     python topics/IsaacLab基础探究/images/make_ch16_19_figures.py [--png 预览目录]
 
-第 19 章的柱状图数据取自本机 logs/eval_ch17_*_20261119.json（evaluate.py 的输出）。
+第 17 章的训练曲线取自本机 logs/train_*_20261120.console.log（两次训练的终端输出）；
+第 19 章的柱状图数据取自本机 logs/eval_ch19_*.json（evaluate.py 的输出）。
 """
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -88,33 +90,86 @@ def export_boundary(png_dir):
     save(fig, "18-01-导出边界", png_dir)
 
 
-# ---------- 第 19 章：三种模式对比 ----------
+# ---------- 第 17 章：两次训练的日志曲线 ----------
+
+TRAIN_LOGS = ("logs/train_ch17_20261120.console.log", "logs/train_resume_20261120.console.log")
+CURVE_KEYS = {"Mean episode length": "len", "Curriculum/velocity": "cur",
+              "Metrics/base_velocity/error_vel_xy": "err"}
+
+
+def read_train_log(path):
+    """按迭代读出终端日志里的几项；返回 [{"it": 迭代号, 项: 值}, …]。"""
+    rows, cur = [], None
+    for line in (ROOT / path).read_text(errors="ignore").splitlines():
+        m = re.search(r"Learning iteration (\d+)/", line)
+        if m:
+            cur = {"it": int(m.group(1))}
+            rows.append(cur)
+            continue
+        if cur is not None:
+            name, _, val = line.strip().rpartition(":")
+            if name in CURVE_KEYS:
+                cur[CURVE_KEYS[name]] = float(val)
+    return rows
+
+
+def train_curves(png_dir):
+    runs = [read_train_log(p) for p in TRAIN_LOGS]
+    panels = [("len", "Mean episode length（环境步，上限 1000）", 1100),
+              ("cur", "Curriculum/velocity（前进速度上界，m/s）", 1.15),
+              ("err", "Metrics/base_velocity/error_vel_xy（m/s）", 0.36)]
+    fig, axes = plt.subplots(3, 1, figsize=(12, 8.2), sharex=True)
+    fig.patch.set_facecolor(BG)
+    for ax, (k, title, top) in zip(axes, panels):
+        for rows, c in zip(runs, (SIM, LEARN)):
+            ax.plot([r["it"] for r in rows], [r[k] for r in rows], color=c, lw=1.6)
+        ax.set_ylim(0, top)
+        ax.set_title(title, fontsize=12, color=INK, loc="left")
+        ax.axvline(2999, color=MUTED, lw=1, ls="--")
+        ax.axvline(4291, color=GOLD, lw=1, ls=":")
+        ax.tick_params(labelsize=9.5, colors=MUTED)
+        ax.grid(axis="y", color=LINE, lw=0.6)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    axes[0].text(1500, 120, "第一次训练：0—2999", fontsize=11, color=SIM, ha="center")
+    axes[0].text(6500, 120, "续训：2999—9998", fontsize=11, color=LEARN, ha="center")
+    axes[1].text(2940, 0.62, "续训开始，范围回到 0.1", fontsize=10, color=MUTED, ha="right")
+    axes[1].text(4350, 0.55, "第 4291 次扩到上限 1.0", fontsize=10, color=INK, ha="left")
+    axes[2].set_xlabel("迭代次数", fontsize=11, color=INK)
+    axes[2].set_xlim(0, 10000)
+    fig.tight_layout()
+    save(fig, "17-02-训练曲线", png_dir)
+
+
+# ---------- 第 19 章：四组对比 ----------
 
 def eval_compare(png_dir):
-    modes = [("pd", "默认姿态 PD"), ("untrained", "初始网络"), ("trained300", "第 300 次迭代")]
+    modes = [("pd", "默认姿态 PD"), ("untrained", "初始网络"),
+             ("trained", "第 2999 次迭代"), ("trained_9998", "第 9998 次迭代")]
     data = {}
     for key, _ in modes:
-        data[key] = json.loads((ROOT / f"logs/eval_ch17_{key}_20261119.json").read_text())
+        data[key] = json.loads((ROOT / f"logs/eval_ch19_{key}.json").read_text())
     metrics = [("mean_episode_duration_s", "平均回合时长 (s)"), ("failure_fraction", "失败比例"),
                ("mean_episode_linear_error_m_s", "水平速度误差 (m/s)"), ("mean_episode_tilt_rad", "机体倾角 (rad)")]
-    colors = [LINE, MUTED, SIM]
-    fig, axes = plt.subplots(1, 4, figsize=(14, 3.8))
+    colors = [LINE, MUTED, GOLD, SIM]
+    n = len(modes)
+    fig, axes = plt.subplots(1, 4, figsize=(15, 4.0))
     fig.patch.set_facecolor(BG)
     for ax, (k, title) in zip(axes, metrics):
         vals = [data[m][k] for m, _ in modes]
-        bars = ax.bar(range(3), vals, color=colors, width=0.62)
+        bars = ax.bar(range(n), vals, color=colors, width=0.66)
         for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=10.5, color=INK)
+            ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=10, color=INK)
         ax.set_title(title, fontsize=12, color=INK)
-        ax.set_xticks(range(3))
-        ax.set_xticklabels([n for _, n in modes], fontsize=9.5, color=INK)
+        ax.set_xticks(range(n))
+        ax.set_xticklabels([name.replace("次迭代", "次\n迭代") for _, name in modes], fontsize=9.5, color=INK)
         ax.tick_params(axis="y", labelsize=9, colors=MUTED)
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
         ax.set_ylim(0, max(vals) * 1.25 if max(vals) > 0 else 1)
     fig.suptitle("命令前进 0.5 m/s，每组 4 个环境 × 5 个完整回合", fontsize=13, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    save(fig, "19-01-三种模式对比", png_dir)
+    save(fig, "19-01-四组对比", png_dir)
 
 
 def main():
@@ -123,7 +178,7 @@ def main():
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (iteration, call_chain, export_boundary, eval_compare):
+    for f in (iteration, call_chain, train_curves, export_boundary, eval_compare):
         f(args.png)
 
 
