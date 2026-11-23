@@ -14,7 +14,7 @@ Isaac Lab 是 NVIDIA 开源的机器人学习框架。官方文档对它的定�
 
 | 方向 | Isaac Lab 提供什么 | 源码位置 |
 | --- | --- | --- |
-| 强化学习 | 统一的训练与策略演示命令，可接入 RSL-RL、RL-Games、skrl、Stable-Baselines3、TorchRL 五个学习库 | `IsaacLab/source/isaaclab_rl/` |
+| 强化学习 | 统一的训练与策略演示命令，可接入 RSL-RL、RL-Games、skrl、Stable-Baselines3、TorchRL、RLinf 六个学习库 | `IsaacLab/source/isaaclab_rl/` |
 | 模仿学习 | 用遥操作采集人的示范；用 Isaac Lab Mimic 从少量示范生成更多轨迹；用 robomimic 训练模仿学习策略 | `IsaacLab/source/isaaclab_teleop/`、`IsaacLab/source/isaaclab_mimic/`、`IsaacLab/scripts/imitation_learning/` |
 | 内置任务 | 经典控制（如 Cartpole）、机械臂与灵巧手操作、足式运动、导航等 | `IsaacLab/source/isaaclab_tasks/` |
 
