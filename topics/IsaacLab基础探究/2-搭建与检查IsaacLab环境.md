@@ -98,7 +98,7 @@ cd ..
 
 环境建好后，有两种运行方式，用的是同一个 `.venv`。
 
-激活环境，之后在这个终端里直接写 `isaaclab …`、`python …`。从工作区根目录激活，后面的命令也都从工作区根目录执行：
+激活环境：
 
 ```bash
 source IsaacLab/.venv/bin/activate
