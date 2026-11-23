@@ -4,6 +4,8 @@
 
 在一台 Ubuntu 服务器上用 uv 搭好 Isaac Lab 的运行环境，检查它能正常工作，并说明以后怎样补装别的依赖。
 
+第 1、2 节确认机器配置和要装的软件版本，第 3 节分四步安装，第 4 节分三层检查环境，第 5、6 节说明以后怎样补装依赖、这个环境用来做什么。
+
 ## 1. 服务器配置
 
 | 项目 | 配置 |
@@ -71,7 +73,7 @@ uv sync --locked --extra all --extra isaacsim --extra video
 cd ..
 ```
 
-`uv sync` 读取 `IsaacLab/` 里自带的 `pyproject.toml` 和 `uv.lock`，在 `IsaacLab/.venv` 里创建虚拟环境，并安装 Isaac Lab 源码（可编辑方式）和依赖。
+`uv sync` 读取 `IsaacLab/` 里自带的 `pyproject.toml` 和 `uv.lock`，在 `IsaacLab/.venv` 里创建虚拟环境，并安装 Isaac Lab 源码（可编辑方式：环境直接使用 `IsaacLab/` 里的源码，改了源码不用重新安装）和依赖。
 
 `IsaacLab/pyproject.toml` 把依赖分成两类：
 
@@ -83,7 +85,7 @@ cd ..
 | 选项 | 装什么 |
 | --- | --- |
 | `--extra all` | 官方准备的常用组合：训练库 skrl、Stable-Baselines3、rl_games、RSL-RL，查看器 Viser 和 Rerun，以及不依赖 Isaac Sim 的 PhysX 和 RTX 渲染（`ovphysx`、`ovrtx`） |
-| `--extra isaacsim` | Isaac Sim 6.2.0.0。不装它就没有 Isaac Sim 的 PhysX，只能用默认的 Newton 物理后端 |
+| `--extra isaacsim` | Isaac Sim 6.2.0.0。不装它，就不能用 Isaac Sim 里的 PhysX，只能改用 Newton 或 `ovphysx` 后端；本教程的任务用 Isaac Sim 的 PhysX，所以要装 |
 | `--extra video` | 录视频用的 moviepy |
 
 ![默认依赖总会安装，可选依赖要用 --extra 点名；all 是常用组合，不含 isaacsim 和 video](images/2-01-依赖分类.svg)
@@ -98,14 +100,16 @@ cd ..
 
 环境建好后，有两种运行方式，用的是同一个 `.venv`。
 
-激活环境：
+第一种是激活环境：
 
 ```bash
 source IsaacLab/.venv/bin/activate
 isaaclab list_envs
 ```
 
-每次新开终端，都要重新激活一次。不激活时，也可以在 `IsaacLab/` 目录里给每条命令加上 `uv run`，例如 `uv run isaaclab list_envs`。
+每次新开终端，都要重新激活一次。
+
+第二种不激活，在 `IsaacLab/` 目录里给每条命令加上 `uv run`，例如 `uv run isaaclab list_envs`。
 
 Isaac Sim 第一次启动要求接受 NVIDIA Omniverse 许可协议；在脚本或 SSH 等无法交互确认的场合，运行时设置环境变量 `OMNI_KIT_ACCEPT_EULA=yes`。
 
