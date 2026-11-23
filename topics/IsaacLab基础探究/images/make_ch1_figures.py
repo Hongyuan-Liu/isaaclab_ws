@@ -1,4 +1,4 @@
-"""生成第 1 章《认识 Isaac Lab 3.0》的封面和示意图。
+"""生成第 1 章《认识 Isaac Lab》的封面和示意图。
 
 用法（工作区根目录）：
     source projects/g1_locomotion/.venv/bin/activate
@@ -146,7 +146,7 @@ def cover(png_dir):
                             azim=-40, px=int(330 * s), alpha=a)
     # 文字
     text(ax, 0.9, 4.55, "第 1 章", 18, "#9fb4d4", ha="left")
-    text(ax, 0.9, 3.65, "认识 Isaac Lab 3.0", 46, "white", "bold", ha="left")
+    text(ax, 0.9, 3.65, "认识 Isaac Lab", 46, "white", "bold", ha="left")
     text(ax, 0.9, 2.75, "仿真、任务与学习怎样分工", 22, "#dfe8f5", ha="left")
     tags = [("仿真  PhysX", SIM), ("任务  Manager-based", TASK), ("学习  RSL-RL PPO", LEARN)]
     x = 0.9
