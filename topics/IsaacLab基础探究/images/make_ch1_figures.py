@@ -249,38 +249,48 @@ def workflows(png_dir):
 # ---------- 图 3：一个环境步 ----------
 
 def env_step(png_dir):
-    W, H = 15, 5.6
+    """观测、动作、关节目标都在时刻 t 完成；只有物理推进让仿真时间前进 0.02 s。"""
+    W, H = 15, 5.0
     fig, ax = canvas(W, H)
-    # 时间轴
-    ax.plot([0.6, W - 0.6], [0.8, 0.8], color=LINE, lw=3, zorder=1)
-    text(ax, 0.6, 0.42, "t", 13, MUTED)
-    text(ax, W - 0.6, 0.42, "t + 0.02 s", 13, MUTED)
     nodes = [
-        (1.55, "观测", "任务 → 学习", TASK, TASK_L),
-        (4.15, "动作", "学习 → 任务", LEARN, LEARN_L),
-        (6.75, "关节目标", "任务 → 仿真", TASK, TASK_L),
-        (9.45, "物理推进", "仿真内部", SIM, SIM_L),
-        (12.6, "奖励 · 结束 · 新观测", "任务 → 学习", TASK, TASK_L),
+        ("观测", "任务 → 学习", TASK, TASK_L, 1.9),
+        ("动作", "学习 → 任务", LEARN, LEARN_L, 1.9),
+        ("关节目标", "任务 → 仿真", TASK, TASK_L, 1.9),
+        ("物理推进", "仿真内部", SIM, SIM_L, 2.4),
+        ("奖励 · 结束 · 新观测", "任务 → 学习", TASK, TASK_L, 3.1),
     ]
-    widths = [2.0, 2.0, 2.0, 2.4, 3.3]
-    for (x, t, s, c, cl), w in zip(nodes, widths):
-        rbox(ax, x - w / 2, 2.0, w, 1.5, cl, c, lw=2)
-        text(ax, x, 2.95, t, 16, c, "bold")
-        text(ax, x, 2.45, s, 11.5, MUTED)
-        ax.plot([x, x], [0.8, 2.0], color=LINE, lw=1.2, ls=":", zorder=1)
-    for i in range(len(nodes) - 1):
-        xa = nodes[i][0] + widths[i] / 2
-        xb = nodes[i + 1][0] - widths[i + 1] / 2
-        arrow(ax, (xa + 0.05, 2.75), (xb - 0.05, 2.75), INK, 1.8, ms=13)
+    x0, x1, y, h = 0.6, W - 0.6, 2.0, 1.5
+    gap = (x1 - x0 - sum(n[4] for n in nodes)) / (len(nodes) - 1)
+    xs, x = [], x0
+    for t, s_, c, cl, w in nodes:
+        rbox(ax, x, y, w, h, cl, c, lw=2)
+        text(ax, x + w / 2, y + 1.05, t, 16, c, "bold")
+        text(ax, x + w / 2, y + 0.62, s_, 11.5, MUTED)
+        xs.append((x, x + w))
+        x += w + gap
+    for (_, ra), (lb, _) in zip(xs, xs[1:]):
+        arrow(ax, (ra + 0.05, y + h / 2), (lb - 0.05, y + h / 2), INK, 1.8, ms=13)
     # 物理步细分
+    px0, px1 = xs[3]
     for k in range(4):
-        ax.add_patch(Circle((8.55 + k * 0.6, 1.3), 0.13, fc=SIM, ec="none", zorder=3))
-    text(ax, 9.45, 1.0, "若干个物理步", 10.5, SIM)
+        ax.add_patch(Circle((px0 + 0.55 + k * 0.43, y + 0.25), 0.1, fc=SIM, ec="none", zorder=3))
+    # 时刻标注
+    yb = 1.6
+
+    def bracket(xa, xb, s_, color):
+        ax.plot([xa, xa, xb, xb], [yb + 0.15, yb, yb, yb + 0.15], color=color, lw=1.4, zorder=2)
+        text(ax, (xa + xb) / 2, yb - 0.35, s_, 12, color)
+
+    bracket(xs[0][0], xs[2][1], "时刻 t：这三步不推进仿真时间", MUTED)
+    arrow(ax, (px0, yb), (px1, yb), SIM, 1.8, ms=12, style="<|-|>")
+    text(ax, px0, yb - 0.35, "t", 12, SIM)
+    text(ax, px1, yb - 0.35, "t + 0.02 s", 12, SIM)
+    text(ax, (px0 + px1) / 2, yb + 0.18, "若干个物理步", 10.5, SIM)
+    bracket(xs[4][0], xs[4][1], "时刻 t + 0.02 s", MUTED)
+    text(ax, W / 2, 0.55, "以上是一个环境步：策略决策一次，仿真时间只在物理推进时前进", 12.5, INK)
     # 命令
-    rbox(ax, 0.6, 4.2, W - 1.2, 0.9, PANEL, LINE, lw=1.2)
-    text(ax, W / 2, 4.65, "命令（目标速度）由任务按自己的时间表生成：写进观测，奖励拿它和实际速度比较，策略改变不了它",
-         12.5, INK)
-    text(ax, 4.15, 1.3, "一个环境步：策略决策一次", 11, MUTED)
+    rbox(ax, 0.6, 3.95, W - 1.2, 0.7, PANEL, LINE, lw=1.2)
+    text(ax, W / 2, 4.3, "命令（目标速度）由任务定时重新生成：写进观测，奖励拿它和实际速度比较，策略改变不了它", 13.5, INK)
     save(fig, "1-03-一个环境步", png_dir)
 
 
