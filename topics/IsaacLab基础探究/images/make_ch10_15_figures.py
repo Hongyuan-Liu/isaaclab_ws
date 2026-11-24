@@ -51,14 +51,14 @@ def command_timeline(png_dir):
             if lab:
                 text(ax, (X(a) + X(b)) / 2, y + 0.38, lab, 9.5, MUTED)
         for t in res:
-            ax.add_patch(Circle((X(t), y), 0.13, fc=TASK, ec="white", lw=1.2, zorder=4))
+            ax.add_patch(Circle((X(t), y), 0.13, fc=TASK, ec=BG, lw=1.2, zorder=4))
         for t in fails:
             text(ax, X(t) - 0.05, y - 0.48, "倒下", 9.5, LEARN)
     # C 在 10 s 那次被抽中为站立
     rbox(ax, X(10), 1.5 - 0.22, X(20) - X(10), 0.44, LEARN_L, LEARN, lw=1, r=0.08, z=2)
     text(ax, (X(10) + X(20)) / 2, 1.5, "站立命令（全 0）", 10, LEARN)
     axis_ticks(ax, x0, x1, 0, 30, 0.75, 5)
-    ax.add_patch(Circle((2.6, H - 0.4), 0.13, fc=TASK, ec="white", zorder=4))
+    ax.add_patch(Circle((2.6, H - 0.4), 0.13, fc=TASK, ec=BG, zorder=4))
     text(ax, 2.85, H - 0.4, "重采样：重置时立即一次，此后每隔 10 s 一次；各环境独立计时", 11.5, INK, ha="left")
     save(fig, "10-01-命令时间线", png_dir)
 
@@ -163,7 +163,7 @@ def gait_phase(png_dir):
         text(ax, x0 - 0.3, y, name, 12.5, INK, ha="right")
         ax.add_patch(Rectangle((X(0), y - 0.25), X(T) - X(0), 0.5, fc=PANEL, ec=LINE, lw=1, zorder=1))
         for a, b in stance(off):
-            ax.add_patch(Rectangle((X(a), y - 0.25), X(b) - X(a), 0.5, fc=c, ec="white", lw=1, zorder=2))
+            ax.add_patch(Rectangle((X(a), y - 0.25), X(b) - X(a), 0.5, fc=c, ec=BG, lw=1, zorder=2))
             text(ax, (X(a) + X(b)) / 2, y, "着地", 10.5, "white", "bold", z=6)
     for a in (0.0, 0.4, 0.8, 1.2):
         ax.add_patch(Rectangle((X(a), 1.55), X(a + 0.04) - X(a), 1.65, fc=GOLD, alpha=0.35, ec="none", zorder=3))
@@ -185,13 +185,13 @@ def event_timing(png_dir):
     text(ax, 1.5, 1.75, "material\ntorso_mass", 10, MUTED, linespacing=1.4)
     ax.add_patch(Rectangle((X(0), 1.75), X(T) - X(0), 0.5, fc=PANEL, ec=LINE, lw=1, zorder=1))
     text(ax, (X(0) + X(T)) / 2, 2.0, "一个完整回合 20 s", 11, MUTED)
-    ax.add_patch(Circle((X(0), 2.0), 0.16, fc=SIM, ec="white", zorder=4))
+    ax.add_patch(Circle((X(0), 2.0), 0.16, fc=SIM, ec=BG, zorder=4))
     text(ax, X(0), 2.75, "重置事件", 10.5, SIM, "bold")
     text(ax, X(0), 2.45, "初态", 9.5, SIM)
     for t in (5, 10, 15):
         arrow(ax, (X(t), 3.0), (X(t), 2.3), TASK, lw=2, ms=14)
         text(ax, X(t), 3.25, "推扰", 10.5, TASK, "bold")
-    ax.add_patch(Circle((X(20), 2.0), 0.16, fc=INK, ec="white", zorder=4))
+    ax.add_patch(Circle((X(20), 2.0), 0.16, fc=INK, ec=BG, zorder=4))
     text(ax, X(20), 2.75, "超时 → 重置", 10.5, INK, "bold")
     text(ax, X(20), 2.45, "不推", 9.5, MUTED)
     axis_ticks(ax, x0, x1, 0, 20, 1.2, 5)

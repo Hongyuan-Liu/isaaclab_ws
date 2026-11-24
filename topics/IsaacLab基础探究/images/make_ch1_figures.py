@@ -44,13 +44,19 @@ OUT = Path(__file__).resolve().parent
 INK = "#1d2733"
 MUTED = "#5b6878"
 LINE = "#c9d2de"
-BG = "#ffffff"
-PANEL = "#f4f6fa"
+BG = "#e9ecf0"  # 柔和浅灰，避免纯白刺眼
+PANEL = "#dfe4ea"
 SIM, SIM_L = "#2a9d8f", "#e2f3f0"
 TASK, TASK_L = "#e76f51", "#fdeae3"
 LEARN, LEARN_L = "#6a4c93", "#ede7f5"
 NAVY = "#14213d"
 GOLD = "#f4a261"
+
+# 坐标图的绘图区、图例底色与画布一致，不出现纯白块。
+plt.rcParams["axes.facecolor"] = BG
+plt.rcParams["legend.facecolor"] = BG
+plt.rcParams["savefig.facecolor"] = BG
+plt.rcParams["figure.facecolor"] = BG
 
 
 # ---------- 绘图工具 ----------
