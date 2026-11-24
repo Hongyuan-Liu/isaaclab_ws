@@ -41,22 +41,27 @@ plt.rcParams["axes.unicode_minus"] = False
 
 OUT = Path(__file__).resolve().parent
 
-INK = "#1d2733"
-MUTED = "#5b6878"
-LINE = "#c9d2de"
-BG = "#e9ecf0"  # 柔和浅灰，避免纯白刺眼
-PANEL = "#dfe4ea"
-SIM, SIM_L = "#2a9d8f", "#e2f3f0"
-TASK, TASK_L = "#e76f51", "#fdeae3"
-LEARN, LEARN_L = "#6a4c93", "#ede7f5"
+# 正文插图用深色底，文字用浅色，在深色阅读主题下不刺眼；封面另有自己的深蓝配色。
+INK = "#e3e8ef"
+MUTED = "#97a3b4"
+LINE = "#3f4a5a"
+BG = "#1c222b"
+PANEL = "#262e3a"
+SIM, SIM_L = "#2a9d8f", "#1d3836"
+TASK, TASK_L = "#e76f51", "#3d2820"
+LEARN, LEARN_L = "#8c6bbf", "#2e2740"
 NAVY = "#14213d"
-GOLD = "#f4a261"
+GOLD, GOLD_L = "#f4a261", "#3a2f1f"
+FALL_L = "#40241d"  # 摔倒格子的底色
 
-# 坐标图的绘图区、图例底色与画布一致，不出现纯白块。
-plt.rcParams["axes.facecolor"] = BG
-plt.rcParams["legend.facecolor"] = BG
-plt.rcParams["savefig.facecolor"] = BG
-plt.rcParams["figure.facecolor"] = BG
+# 坐标图的绘图区、图例、刻度和文字也跟深色底统一。
+for _k in ("axes.facecolor", "legend.facecolor", "savefig.facecolor", "figure.facecolor"):
+    plt.rcParams[_k] = BG
+for _k in ("text.color", "axes.labelcolor", "legend.labelcolor"):
+    plt.rcParams[_k] = INK
+for _k in ("xtick.color", "ytick.color"):
+    plt.rcParams[_k] = MUTED
+plt.rcParams["axes.edgecolor"] = LINE
 
 
 # ---------- 绘图工具 ----------
@@ -228,7 +233,7 @@ def workflows(png_dir):
         rbox(ax, x0 + 0.3, yy - 0.24, w - 0.6, 0.48, PANEL, LINE, lw=1)
         text(ax, x0 + 0.5, yy, m, 12, INK, ha="left", family="DejaVu Sans Mono")
         text(ax, x0 + w - 0.5, yy, d, 12, MUTED, ha="right")
-    rbox(ax, x0 + 0.3, 1.8, w - 0.6, 0.62, "#fff8e8", GOLD, lw=1.2)
+    rbox(ax, x0 + 0.3, 1.8, w - 0.6, 0.62, GOLD_L, GOLD, lw=1.2)
     text(ax, x0 + w / 2, 2.11, "DirectRLEnvCfg：仿真、场景，以及方法里用到的参数", 11.5, INK)
 
     # Manager-based
@@ -349,7 +354,7 @@ def parallel(png_dir):
             text(ax, x + 0.15, 2.55, "…", 26, MUTED)
             x += 0.65
         c = TASK if fallen else LINE
-        rbox(ax, x, 1.0, cw, ch, PANEL if not fallen else "#fff1ec", c, lw=1.8 if fallen else 1.2)
+        rbox(ax, x, 1.0, cw, ch, PANEL if not fallen else FALL_L, c, lw=1.8 if fallen else 1.2)
         text(ax, x + cw / 2, 3.7, f"环境 {i}", 12.5, INK, "bold")
         ax.plot([x + 0.25, x + cw - 0.25], [1.95, 1.95], color=LINE, lw=1.2, zorder=3)
         if fallen:

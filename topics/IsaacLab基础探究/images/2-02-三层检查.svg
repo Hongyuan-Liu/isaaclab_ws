@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-24T04:13:15.867867</dc:date>
+    <dc:date>2026-11-24T05:36:44.479943</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -26,7 +26,7 @@ L 1080 331.2
 L 1080 0 
 L 0 0 
 z
-" style="fill: #e9ecf0"/>
+" style="fill: #1c222b"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
@@ -40,7 +40,7 @@ Q 28.8 82.8 28.8 91.44
 L 28.8 282.96 
 Q 28.8 291.6 37.44 291.6 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #e2f3f0; stroke: #2a9d8f; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #1d3836; stroke: #2a9d8f; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 52.56 198 
@@ -53,7 +53,7 @@ Q 46.8 158.4 46.8 164.16
 L 46.8 192.24 
 Q 46.8 198 52.56 198 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #e9ecf0; stroke: #2a9d8f; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #1c222b; stroke: #2a9d8f; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 383.04 252 
@@ -66,7 +66,7 @@ Q 374.4 43.2 374.4 51.84
 L 374.4 243.36 
 Q 374.4 252 383.04 252 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #fdeae3; stroke: #e76f51; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #3d2820; stroke: #e76f51; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 398.16 158.4 
@@ -79,7 +79,7 @@ Q 392.4 118.8 392.4 124.56
 L 392.4 152.64 
 Q 392.4 158.4 398.16 158.4 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #e9ecf0; stroke: #e76f51; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #1c222b; stroke: #e76f51; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 728.64 212.4 
@@ -92,7 +92,7 @@ Q 720 3.6 720 12.24
 L 720 203.76 
 Q 720 212.4 728.64 212.4 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #ede7f5; stroke: #6a4c93; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #2e2740; stroke: #8c6bbf; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 743.76 118.8 
@@ -105,7 +105,7 @@ Q 738 79.2 738 84.96
 L 738 113.04 
 Q 738 118.8 743.76 118.8 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #e9ecf0; stroke: #6a4c93; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #1c222b; stroke: #8c6bbf; stroke-linejoin: miter"/>
    </g>
    <g id="patch_8">
     <path d="M 64.8 133.2 
@@ -118,17 +118,17 @@ Q 46.8 97.2 46.8 115.2
 L 46.8 115.2 
 Q 46.8 133.2 64.8 133.2 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #2a9d8f; stroke: #2a9d8f; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #2a9d8f; stroke: #2a9d8f; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="patch_9">
     <path d="M 357.84 176.4 
 Q 365.4 156.6 372.321913 138.471181 
-" clip-path="url(#p6670e8a1ed)" style="fill: none; stroke: #5b6878; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: none; stroke: #97a3b4; stroke-width: 1.6; stroke-linecap: round"/>
     <path d="M 368.367621 142.099345 
 L 372.321913 138.471181 
 L 372.851869 143.811513 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #5b6878; stroke: #5b6878; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #97a3b4; stroke: #97a3b4; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="patch_10">
     <path d="M 410.4 93.6 
@@ -141,17 +141,17 @@ Q 392.4 57.6 392.4 75.6
 L 392.4 75.6 
 Q 392.4 93.6 410.4 93.6 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #e76f51; stroke: #e76f51; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #e76f51; stroke: #e76f51; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="patch_11">
     <path d="M 703.44 136.8 
 Q 711 117 717.921913 98.871181 
-" clip-path="url(#p6670e8a1ed)" style="fill: none; stroke: #5b6878; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: none; stroke: #97a3b4; stroke-width: 1.6; stroke-linecap: round"/>
     <path d="M 713.967621 102.499345 
 L 717.921913 98.871181 
 L 718.451869 104.211513 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #5b6878; stroke: #5b6878; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #97a3b4; stroke: #97a3b4; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="patch_12">
     <path d="M 756 54 
@@ -164,7 +164,7 @@ Q 738 18 738 36
 L 738 36 
 Q 738 54 756 54 
 z
-" clip-path="url(#p6670e8a1ed)" style="fill: #6a4c93; stroke: #6a4c93; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#pfd38ec14eb)" style="fill: #8c6bbf; stroke: #8c6bbf; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <!-- 1 -->
@@ -487,7 +487,7 @@ z
    </g>
    <g id="text_3">
     <!-- uv pip list | grep isaacsim -->
-    <g style="fill: #1d2733" transform="translate(103.198359 181.111562) scale(0.11 -0.11)">
+    <g style="fill: #e3e8ef" transform="translate(103.198359 181.111562) scale(0.11 -0.11)">
      <defs>
       <path id="DejaVuSansMono-75" d="M 609 1325 
 L 609 3494 
@@ -835,7 +835,7 @@ z
    </g>
    <g id="text_4">
     <!-- 包已装入（有桌面时可再运行 isaacsim） -->
-    <g style="fill: #1d2733" transform="translate(92.104687 247.917812) scale(0.11 -0.11)">
+    <g style="fill: #e3e8ef" transform="translate(92.104687 247.917812) scale(0.11 -0.11)">
      <defs>
       <path id="NotoSansCJKsc-Regular-5305" d="M 1939 5408 
 C 1562 4531 928 3706 224 3187 
@@ -1759,7 +1759,7 @@ z
    </g>
    <g id="text_7">
     <!-- isaaclab list_envs -->
-    <g style="fill: #1d2733" transform="translate(478.598906 141.511562) scale(0.11 -0.11)">
+    <g style="fill: #e3e8ef" transform="translate(478.598906 141.511562) scale(0.11 -0.11)">
      <defs>
       <path id="DejaVuSansMono-62" d="M 2869 1747 
 Q 2869 2416 2656 2756 
@@ -1836,7 +1836,7 @@ z
    </g>
    <g id="text_8">
     <!-- 各包已装好，任务注册正常；不启动仿真 -->
-    <g style="fill: #1d2733" transform="translate(439.2 208.317813) scale(0.11 -0.11)">
+    <g style="fill: #e3e8ef" transform="translate(439.2 208.317813) scale(0.11 -0.11)">
      <defs>
       <path id="NotoSansCJKsc-Regular-5404" d="M 1299 1779 
 L 1299 -538 
@@ -2471,7 +2471,7 @@ z
    </g>
    <g id="text_10">
     <!-- 能否训练 -->
-    <g style="fill: #6a4c93" transform="translate(788.4 40.226523) scale(0.145 -0.145)">
+    <g style="fill: #8c6bbf" transform="translate(788.4 40.226523) scale(0.145 -0.145)">
      <defs>
       <path id="NotoSansCJKsc-Bold-80fd" d="M 2240 2496 
 L 2240 2157 
@@ -2673,7 +2673,7 @@ z
    </g>
    <g id="text_11">
     <!-- isaaclab train … - -max_iterations 3 -->
-    <g style="fill: #1d2733" transform="translate(794.473984 102.117812) scale(0.11 -0.11)">
+    <g style="fill: #e3e8ef" transform="translate(794.473984 102.117812) scale(0.11 -0.11)">
      <defs>
       <path id="NotoSansCJKsc-Regular-6c" d="M 1203 -83 
 C 1363 -83 1459 -58 1542 -32 
@@ -2899,7 +2899,7 @@ z
    </g>
    <g id="text_12">
     <!-- 启动仿真、构造环境、采样和更新都能运行 -->
-    <g style="fill: #1d2733" transform="translate(779.3 168.717812) scale(0.11 -0.11)">
+    <g style="fill: #e3e8ef" transform="translate(779.3 168.717812) scale(0.11 -0.11)">
      <defs>
       <path id="NotoSansCJKsc-Regular-3001" d="M 1747 -358 
 L 2182 13 
@@ -3583,7 +3583,7 @@ z
    </g>
    <g id="text_13">
     <!-- 由浅到深：前一项不通过，就不用往下做 -->
-    <g style="fill: #5b6878" transform="translate(844.2 312.859531) scale(0.115 -0.115)">
+    <g style="fill: #97a3b4" transform="translate(844.2 312.859531) scale(0.115 -0.115)">
      <defs>
       <path id="NotoSansCJKsc-Regular-7531" d="M 1210 1786 
 L 2938 1786 
@@ -4317,7 +4317,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p6670e8a1ed">
+  <clipPath id="pfd38ec14eb">
    <rect x="0" y="0" width="1080" height="331.2"/>
   </clipPath>
  </defs>

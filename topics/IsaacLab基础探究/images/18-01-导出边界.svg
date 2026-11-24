@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-24T04:13:29.213418</dc:date>
+    <dc:date>2026-11-24T05:34:33.374024</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -26,7 +26,7 @@ L 1116 316.8
 L 1116 0 
 L 0 0 
 z
-" style="fill: #e9ecf0"/>
+" style="fill: #1c222b"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
@@ -41,7 +41,7 @@ L 392.4 243.36
 Q 392.4 252 401.04 252 
 L 401.04 252 
 z
-" clip-path="url(#paa51c7b7a0)" style="fill: none; stroke-dasharray: 4.81,2.08; stroke-dashoffset: 0; stroke: #2a9d8f; stroke-width: 1.3; stroke-linejoin: miter"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: none; stroke-dasharray: 4.81,2.08; stroke-dashoffset: 0; stroke: #2a9d8f; stroke-width: 1.3; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 28.8 230.4 
@@ -54,7 +54,7 @@ Q 21.6 86.4 21.6 93.6
 L 21.6 223.2 
 Q 21.6 230.4 28.8 230.4 
 z
-" clip-path="url(#paa51c7b7a0)" style="fill: #fdeae3; stroke: #e76f51; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: #3d2820; stroke: #e76f51; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 410.4 230.4 
@@ -67,7 +67,7 @@ Q 403.2 86.4 403.2 93.6
 L 403.2 223.2 
 Q 403.2 230.4 410.4 230.4 
 z
-" clip-path="url(#paa51c7b7a0)" style="fill: #e2f3f0; stroke: #2a9d8f; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: #1d3836; stroke: #2a9d8f; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 792 230.4 
@@ -80,31 +80,31 @@ Q 784.8 86.4 784.8 93.6
 L 784.8 223.2 
 Q 784.8 230.4 792 230.4 
 z
-" clip-path="url(#paa51c7b7a0)" style="fill: #fdeae3; stroke: #e76f51; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: #3d2820; stroke: #e76f51; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 334.8 158.4 
 Q 367.2 158.4 397.811146 158.4 
-" clip-path="url(#paa51c7b7a0)" style="fill: none; stroke: #1d2733; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: none; stroke: #e3e8ef; stroke-width: 1.6; stroke-linecap: round"/>
     <path d="M 392.611146 155.8 
 L 397.811146 158.4 
 L 392.611146 161 
 z
-" clip-path="url(#paa51c7b7a0)" style="fill: #1d2733; stroke: #1d2733; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: #e3e8ef; stroke: #e3e8ef; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="patch_7">
     <path d="M 716.4 158.4 
 Q 748.8 158.4 779.411146 158.4 
-" clip-path="url(#paa51c7b7a0)" style="fill: none; stroke: #1d2733; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: none; stroke: #e3e8ef; stroke-width: 1.6; stroke-linecap: round"/>
     <path d="M 774.211146 155.8 
 L 779.411146 158.4 
 L 774.211146 161 
 z
-" clip-path="url(#paa51c7b7a0)" style="fill: #1d2733; stroke: #1d2733; stroke-width: 1.6; stroke-linecap: round"/>
+" clip-path="url(#p06f9bcf40b)" style="fill: #e3e8ef; stroke: #e3e8ef; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="text_1">
     <!-- 观测处理 -->
-    <g style="fill: #1d2733" transform="translate(150.4 139.149297) scale(0.13 -0.13)">
+    <g style="fill: #e3e8ef" transform="translate(150.4 139.149297) scale(0.13 -0.13)">
      <defs>
       <path id="NotoSansCJKsc-Bold-89c2" d="M 2880 5152 
 L 2880 1741 
@@ -328,7 +328,7 @@ z
    </g>
    <g id="text_2">
     <!-- 各项读取、缩放 -->
-    <g style="fill: #5b6878" transform="translate(139.65 183.123375) scale(0.105 -0.105)">
+    <g style="fill: #97a3b4" transform="translate(139.65 183.123375) scale(0.105 -0.105)">
      <defs>
       <path id="NotoSansCJKsc-Regular-5404" d="M 1299 1779 
 L 1299 -538 
@@ -702,7 +702,7 @@ z
      <use xlink:href="#NotoSansCJKsc-Regular-653e" transform="translate(599.999908 0)"/>
     </g>
     <!-- 5 帧历史按项拼接 → 480 维 -->
-    <g style="fill: #5b6878" transform="translate(112.789687 197.228813) scale(0.105 -0.105)">
+    <g style="fill: #97a3b4" transform="translate(112.789687 197.228813) scale(0.105 -0.105)">
      <defs>
       <path id="NotoSansCJKsc-Regular-35" d="M 1677 -83 
 C 2464 -83 3213 499 3213 1523 
@@ -1226,7 +1226,7 @@ z
    </g>
    <g id="text_3">
     <!-- 导出的网络 -->
-    <g style="fill: #1d2733" transform="translate(525.5 139.149297) scale(0.13 -0.13)">
+    <g style="fill: #e3e8ef" transform="translate(525.5 139.149297) scale(0.13 -0.13)">
      <defs>
       <path id="NotoSansCJKsc-Bold-5bfc" d="M 1210 992 
 C 1619 691 2112 243 2310 -64 
@@ -1471,7 +1471,7 @@ z
    </g>
    <g id="text_4">
     <!-- policy.pt / policy.onnx -->
-    <g style="fill: #5b6878" transform="translate(503.668242 183.016734) scale(0.105 -0.105)">
+    <g style="fill: #97a3b4" transform="translate(503.668242 183.016734) scale(0.105 -0.105)">
      <defs>
       <path id="NotoSansCJKsc-Regular-70" d="M 589 -1466 
 L 1178 -1466 
@@ -1658,7 +1658,7 @@ z
      <use xlink:href="#NotoSansCJKsc-Regular-78" transform="translate(985.099762 0)"/>
     </g>
     <!-- (1, 480) → (1, 29) 均值 -->
-    <g style="fill: #5b6878" transform="translate(505.956094 197.335453) scale(0.105 -0.105)">
+    <g style="fill: #97a3b4" transform="translate(505.956094 197.335453) scale(0.105 -0.105)">
      <defs>
       <path id="NotoSansCJKsc-Regular-28" d="M 1530 -1254 
 L 1888 -1094 
@@ -1866,7 +1866,7 @@ z
    </g>
    <g id="text_5">
     <!-- 动作换算 -->
-    <g style="fill: #1d2733" transform="translate(913.6 139.149297) scale(0.13 -0.13)">
+    <g style="fill: #e3e8ef" transform="translate(913.6 139.149297) scale(0.13 -0.13)">
      <defs>
       <path id="NotoSansCJKsc-Bold-52a8" d="M 518 4941 
 L 518 4269 
@@ -2108,7 +2108,7 @@ z
    </g>
    <g id="text_6">
     <!-- 默认角 + 0.25 × 动作 -->
-    <g style="fill: #5b6878" transform="translate(890.280352 183.123375) scale(0.105 -0.105)">
+    <g style="fill: #97a3b4" transform="translate(890.280352 183.123375) scale(0.105 -0.105)">
      <defs>
       <path id="NotoSansCJKsc-Regular-9ed8" d="M 4864 4864 
 C 5126 4544 5440 4096 5574 3821 
@@ -2424,7 +2424,7 @@ z
      <use xlink:href="#NotoSansCJKsc-Regular-4f5c" transform="translate(839.399826 0)"/>
     </g>
     <!-- 交给 PD，每 0.02 s 一次 -->
-    <g style="fill: #5b6878" transform="translate(883.802344 197.228813) scale(0.105 -0.105)">
+    <g style="fill: #97a3b4" transform="translate(883.802344 197.228813) scale(0.105 -0.105)">
      <defs>
       <path id="NotoSansCJKsc-Regular-4ea4" d="M 2035 3821 
 C 1651 3334 1018 2829 448 2509 
@@ -3350,7 +3350,7 @@ z
    </g>
    <g id="text_10">
     <!-- 导出的只是策略网络本身 -->
-    <g style="fill: #1d2733" transform="translate(475.5 33.172266) scale(0.15 -0.15)">
+    <g style="fill: #e3e8ef" transform="translate(475.5 33.172266) scale(0.15 -0.15)">
      <defs>
       <path id="NotoSansCJKsc-Bold-662f" d="M 1709 3853 
 L 4646 3853 
@@ -3641,7 +3641,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="paa51c7b7a0">
+  <clipPath id="p06f9bcf40b">
    <rect x="0" y="0" width="1116" height="316.8"/>
   </clipPath>
  </defs>

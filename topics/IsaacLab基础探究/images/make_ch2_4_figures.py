@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from make_ch1_figures import (  # noqa: E402
-    GOLD, INK, LEARN, LEARN_L, LINE, MUTED, PANEL, SIM, SIM_L, TASK, TASK_L, BG,
+    GOLD, GOLD_L, INK, LEARN, LEARN_L, LINE, MUTED, PANEL, SIM, SIM_L, TASK, TASK_L, BG,
     arrow, canvas, rbox, save,
 )
 from make_ch1_figures import text as _text  # noqa: E402
@@ -76,7 +76,7 @@ def deps(png_dir):
     for s in ["wandb", "torchrl", "mimic", "teleop", "importers"]:
         xs += chip(ax, xs, 2.05, s, BG, LINE, MUTED, size=10.5, h=0.4) + 0.12
     # 命令
-    rbox(ax, 0.4, 0.3, W - 0.8, 0.75, "#fff8e8", GOLD, lw=1.2)
+    rbox(ax, 0.4, 0.3, W - 0.8, 0.75, GOLD_L, GOLD, lw=1.2)
     text(ax, W / 2, 0.67, "uv sync --locked --extra all --extra isaacsim --extra video", 14, INK, family=MONO)
     save(fig, "2-01-依赖分类", png_dir)
 
@@ -193,7 +193,7 @@ def internal_external(png_dir):
 def hardlink(png_dir):
     W, H = 15, 5.2
     fig, ax = canvas(W, H)
-    rbox(ax, 5.2, 3.3, 4.6, 1.4, GOLD + "33", GOLD, lw=2)
+    rbox(ax, 5.2, 3.3, 4.6, 1.4, GOLD_L, GOLD, lw=2)
     text(ax, 7.5, 4.25, "uv 全局缓存", 15, INK, "bold")
     text(ax, 7.5, 3.7, "~/.cache/uv", 12, MUTED, family=MONO)
     for x0, name, sub in ((0.4, "IsaacLab/.venv", "第 2 章的源码环境"), (9.9, "projects/g1_locomotion/.venv", "工程自己的环境")):

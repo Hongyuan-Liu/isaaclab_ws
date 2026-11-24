@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-24T04:13:16.318607</dc:date>
+    <dc:date>2026-11-24T05:36:44.910105</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -26,7 +26,7 @@ L 1080 460.8
 L 1080 0 
 L 0 0 
 z
-" style="fill: #e9ecf0"/>
+" style="fill: #1c222b"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
@@ -40,7 +40,7 @@ Q 28.8 39.6 28.8 48.24
 L 28.8 426.96 
 Q 28.8 435.6 37.44 435.6 
 z
-" clip-path="url(#pb2cf722e9b)" style="fill: #dfe4ea; stroke: #c9d2de; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#pe3d4f91cdf)" style="fill: #262e3a; stroke: #3f4a5a; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 563.04 435.6 
@@ -53,11 +53,11 @@ Q 554.4 39.6 554.4 48.24
 L 554.4 426.96 
 Q 554.4 435.6 563.04 435.6 
 z
-" clip-path="url(#pb2cf722e9b)" style="fill: #fdeae3; stroke: #e76f51; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#pe3d4f91cdf)" style="fill: #3d2820; stroke: #e76f51; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <!-- 内部任务 -->
-    <g style="fill: #1d2733" transform="translate(243.2 73.355234) scale(0.17 -0.17)">
+    <g style="fill: #e3e8ef" transform="translate(243.2 73.355234) scale(0.17 -0.17)">
      <defs>
       <path id="NotoSansCJKsc-Bold-5185" d="M 570 4371 
 L 570 -589 
@@ -240,7 +240,7 @@ z
    </g>
    <g id="text_2">
     <!-- isaaclab_ws/ -->
-    <g style="fill: #1d2733" transform="translate(54 121.843906) scale(0.115 -0.115)">
+    <g style="fill: #e3e8ef" transform="translate(54 121.843906) scale(0.115 -0.115)">
      <defs>
       <path id="DejaVuSansMono-69" d="M 800 3500 
 L 2272 3500 
@@ -437,7 +437,7 @@ z
    </g>
    <g id="text_3">
     <!-- IsaacLab/ -->
-    <g style="fill: #1d2733" transform="translate(81.36 155.123828) scale(0.115 -0.115)">
+    <g style="fill: #e3e8ef" transform="translate(81.36 155.123828) scale(0.115 -0.115)">
      <defs>
       <path id="DejaVuSansMono-49" d="M 628 4666 
 L 3219 4666 
@@ -1247,7 +1247,7 @@ z
    </g>
    <g id="text_8">
     <!-- source/isaaclab_tasks/ -->
-    <g style="fill: #1d2733" transform="translate(108.72 254.323906) scale(0.115 -0.115)">
+    <g style="fill: #e3e8ef" transform="translate(108.72 254.323906) scale(0.115 -0.115)">
      <defs>
       <path id="DejaVuSansMono-75" d="M 609 1325 
 L 609 3494 
@@ -1310,7 +1310,7 @@ z
    </g>
    <g id="text_9">
     <!-- isaaclab_tasks/ -->
-    <g style="fill: #1d2733" transform="translate(136.08 287.443906) scale(0.115 -0.115)">
+    <g style="fill: #e3e8ef" transform="translate(136.08 287.443906) scale(0.115 -0.115)">
      <use xlink:href="#DejaVuSansMono-69"/>
      <use xlink:href="#DejaVuSansMono-73" transform="translate(60.205078 0)"/>
      <use xlink:href="#DejaVuSansMono-61" transform="translate(120.410156 0)"/>
@@ -1614,7 +1614,7 @@ z
    </g>
    <g id="text_12">
     <!-- 子包被自动导入，任务随之注册 -->
-    <g style="fill: #1d2733" transform="translate(193.2 367.00125) scale(0.12 -0.12)">
+    <g style="fill: #e3e8ef" transform="translate(193.2 367.00125) scale(0.12 -0.12)">
      <defs>
       <path id="NotoSansCJKsc-Regular-5b50" d="M 2976 3456 
 L 2976 2528 
@@ -2206,7 +2206,7 @@ z
    </g>
    <g id="text_13">
     <!-- 适合贡献回 Isaac Lab -->
-    <g style="fill: #1d2733" transform="translate(219.786563 401.56125) scale(0.12 -0.12)">
+    <g style="fill: #e3e8ef" transform="translate(219.786563 401.56125) scale(0.12 -0.12)">
      <defs>
       <path id="NotoSansCJKsc-Regular-9002" d="M 397 4883 
 C 742 4570 1152 4122 1338 3827 
@@ -2775,7 +2775,7 @@ z
    </g>
    <g id="text_15">
     <!-- isaaclab_ws/ -->
-    <g style="fill: #1d2733" transform="translate(579.6 121.843906) scale(0.115 -0.115)">
+    <g style="fill: #e3e8ef" transform="translate(579.6 121.843906) scale(0.115 -0.115)">
      <use xlink:href="#DejaVuSansMono-69"/>
      <use xlink:href="#DejaVuSansMono-73" transform="translate(60.205078 0)"/>
      <use xlink:href="#DejaVuSansMono-61" transform="translate(120.410156 0)"/>
@@ -2792,7 +2792,7 @@ z
    </g>
    <g id="text_16">
     <!-- IsaacLab/ -->
-    <g style="fill: #5b6878" transform="translate(606.96 155.123828) scale(0.115 -0.115)">
+    <g style="fill: #97a3b4" transform="translate(606.96 155.123828) scale(0.115 -0.115)">
      <use xlink:href="#DejaVuSansMono-49"/>
      <use xlink:href="#DejaVuSansMono-73" transform="translate(60.205078 0)"/>
      <use xlink:href="#DejaVuSansMono-61" transform="translate(120.410156 0)"/>
@@ -2806,7 +2806,7 @@ z
    </g>
    <g id="text_17">
     <!-- ← 保持官方原样 -->
-    <g style="fill: #5b6878" transform="translate(849.6 155.037813) scale(0.11 -0.11)">
+    <g style="fill: #97a3b4" transform="translate(849.6 155.037813) scale(0.11 -0.11)">
      <defs>
       <path id="NotoSansCJKsc-Regular-4fdd" d="M 2893 4646 
 L 5274 4646 
@@ -3108,7 +3108,7 @@ z
    </g>
    <g id="text_18">
     <!-- projects/g1_locomotion/ -->
-    <g style="fill: #1d2733" transform="translate(606.96 188.083906) scale(0.115 -0.115)">
+    <g style="fill: #e3e8ef" transform="translate(606.96 188.083906) scale(0.115 -0.115)">
      <defs>
       <path id="DejaVuSansMono-67" d="M 2681 1778 
 Q 2681 2425 2470 2761 
@@ -3347,7 +3347,7 @@ z
    </g>
    <g id="text_25">
     <!-- 插件入口登记，Isaac Lab 按入口导入 -->
-    <g style="fill: #1d2733" transform="translate(703.386563 367.00125) scale(0.12 -0.12)">
+    <g style="fill: #e3e8ef" transform="translate(703.386563 367.00125) scale(0.12 -0.12)">
      <defs>
       <path id="NotoSansCJKsc-Regular-63d2" d="M 4685 1555 
 L 4685 1146 
@@ -3626,7 +3626,7 @@ z
    </g>
    <g id="text_26">
     <!-- 官方推荐：自己的应用和实验 -->
-    <g style="fill: #1d2733" transform="translate(724.8 401.56125) scale(0.12 -0.12)">
+    <g style="fill: #e3e8ef" transform="translate(724.8 401.56125) scale(0.12 -0.12)">
      <defs>
       <path id="NotoSansCJKsc-Regular-63a8" d="M 4102 5165 
 C 4282 4877 4467 4486 4557 4230 
@@ -3992,7 +3992,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pb2cf722e9b">
+  <clipPath id="pe3d4f91cdf">
    <rect x="0" y="0" width="1080" height="460.8"/>
   </clipPath>
  </defs>
