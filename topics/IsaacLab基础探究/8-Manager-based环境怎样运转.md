@@ -153,12 +153,12 @@ def step(self, action):
 | 配置字段 | 执行者 | 什么时候执行 | 本例的项 |
 | --- | --- | --- | --- |
 | `scene` | `InteractiveScene` | 环境构造时创建；每个物理步写入、读回；重置时清空缓冲 | 地图、G1、高度扫描、接触传感器、灯光 |
-| `commands` | 命令管理器 | 每个环境步的第 7 阶段按计时重采样；重置时立即重采样 | `base_velocity` |
-| `actions` | 动作管理器 | 每个环境步的第 1 阶段换算一次；每个物理步写入一次 | `joint_position`，29 维 |
-| `observations` | 观测管理器 | 每个环境步的第 9 阶段；`env.reset()` 结束时 | `policy`、`critic` 两组 |
-| `rewards` | 奖励管理器 | 每个环境步的第 5 阶段 | 19 项 |
-| `terminations` | 终止管理器 | 每个环境步的第 4 阶段 | `timeout`、`low_height`、`tilt` |
-| `events` | 事件管理器 | `startup`：环境构造的最后一步，只执行一次；`reset`：每次重置；`interval`：每个环境步的第 8 阶段按计时 | 启动时 2 项（摩擦、躯干质量）；重置时 3 项（外力、机身状态、关节状态）；定时 1 项（推扰） |
+| `commands` | 命令管理器 | 每个环境步的第 7 阶段（更新命令）按计时重采样；重置时立即重采样 | `base_velocity` |
+| `actions` | 动作管理器 | 每个环境步的第 1 阶段（处理动作）换算一次；每个物理步写入一次 | `joint_position`，29 维 |
+| `observations` | 观测管理器 | 每个环境步的第 9 阶段（计算观测）；`env.reset()` 结束时 | `policy`、`critic` 两组 |
+| `rewards` | 奖励管理器 | 每个环境步的第 5 阶段（计算奖励） | 19 项 |
+| `terminations` | 终止管理器 | 每个环境步的第 4 阶段（判断终止） | `timeout`、`low_height`、`tilt` |
+| `events` | 事件管理器 | `startup`：环境构造的最后一步，只执行一次；`reset`：每次重置；`interval`：每个环境步的第 8 阶段（定时事件）按计时 | 启动时 2 项（摩擦、躯干质量）；重置时 3 项（外力、机身状态、关节状态）；定时 1 项（推扰） |
 | `curriculum` | 课程管理器 | 每次重置的第一步，只对被重置的环境 | `terrain`、`velocity` |
 
 有了这张表，修改任务配置时就能判断改动何时起作用。例如把一个事件的 `mode` 从 `startup` 改成 `reset`，它就从“整个运行只执行一次”变成“每个回合开始都执行”；又如调大第 7 阶段讲的 `resampling_time_range`，改变的是多久换一次目标，而不是环境步本身的节奏。
