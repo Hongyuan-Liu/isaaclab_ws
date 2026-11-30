@@ -13,8 +13,15 @@ import yaml
 
 from isaaclab.app import add_launcher_args, launch_simulation
 from isaaclab.utils import instantiate, to_dict
+
+from isaaclab_rl.rsl_rl import (
+    RslRlVecEnvWrapper,
+    check_rsl_rl_version,
+    create_rsl_rl_runner,
+    handle_deprecated_rsl_rl_cfg,
+)
+
 from isaaclab_tasks.utils import resolve_task_config
-from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper, check_rsl_rl_version, create_rsl_rl_runner, handle_deprecated_rsl_rl_cfg
 
 import g1_locomotion.tasks  # noqa: F401
 
@@ -110,7 +117,8 @@ CourseConfigLoader.add_constructor('tag:yaml.org,2002:python/object/apply:builti
 def normalize(value):
     """递归整理待比较配置：移除解析生成的索引字段，并统一本工程包名前缀。"""
     if isinstance(value, dict):
-        return {key: normalize(item) for key, item in value.items() if key not in {'joint_ids', 'body_ids', 'fixed_tendon_ids', 'object_collection_ids'}}
+        ignored = {'joint_ids', 'body_ids', 'fixed_tendon_ids', 'object_collection_ids'}
+        return {key: normalize(item) for key, item in value.items() if key not in ignored}
     if isinstance(value, (list, tuple)):
         return [normalize(item) for item in value]
     if isinstance(value, str):
@@ -201,7 +209,8 @@ def main():
                 for _ in range(max_steps):
                     robot = env.scene['robot']
                     target = env.command_manager.get_command('base_velocity')
-                    linear_error = torch.linalg.vector_norm(robot.data.root_lin_vel_b.torch[:, :2] - target[:, :2], dim=1)
+                    vel_diff = robot.data.root_lin_vel_b.torch[:, :2] - target[:, :2]
+                    linear_error = torch.linalg.vector_norm(vel_diff, dim=1)
                     yaw_error = (robot.data.root_ang_vel_b.torch[:, 2] - target[:, 2]).abs()
                     # 姿态RMS：全关节相对默认姿态的均方根误差[rad]。
                     posture_error = robot.data.joint_pos.torch - robot.data.default_joint_pos.torch

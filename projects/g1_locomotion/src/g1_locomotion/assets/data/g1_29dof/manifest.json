@@ -1,5 +1,4 @@
 {
-  "source_local_path": "/home/liuhongyuan/workspace/unitree_rl/unitree_rl_lab/unitree_model/G1/29dof/usd/g1_29dof_rev_1_0",
   "source_repository": "https://huggingface.co/datasets/unitreerobotics/unitree_model",
   "source_commit": "323e350252b9c3aee9c40acbfdad84f6ce46a5ac",
   "source_asset_status": "",

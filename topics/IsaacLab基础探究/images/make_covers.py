@@ -400,17 +400,18 @@ def cover18(png_dir):
 
 
 def cover19(png_dir):
-    fig, ax = frame(19, "评估：G1 是否学会了速度跟踪", "用可比的数据回答“学会没有”",
-                    [("相同回合配额", SIM), ("三种模式", TASK), ("速度误差 · 失败比例", LEARN)])
-    vals = [(1.22, "默认 PD"), (1.30, "初始网络"), (20.0, "第 9998 次迭代")]
+    fig, ax = frame(19, "评估：怎样判断 G1 策略好不好用", "定量压测、跨引擎 Sim2Sim 与真机验证",
+                    [("定量评测", SIM), ("Sim2Sim", TASK), ("Sim2Real", LEARN)])
+    vals = [(0.50, "2999 轮"), (0.50, "4000 轮"), (0.10, "4500 轮"), (0.06, "9998 轮")]
     for i, (v, n) in enumerate(vals):
-        x = 9.8 + i * 1.9
-        c = SIM if i == 2 else "#4d6f9e"
-        rbox(ax, x, 0.9, 1.2, v * 0.2, c, r=0.06, z=3)
-        text(ax, x + 0.6, 0.9 + v * 0.2 + 0.25, f"{v:g} s", 13, PALE, "bold")
-        text(ax, x + 0.6, 0.55, n, 12, SOFT)
-    ax.plot([9.5, 15.4], [0.9, 0.9], color=SOFT, lw=1)
-    text(ax, 9.5, 5.55, "平均回合时长：命令前进 0.5 m/s，各 20 个完整回合", 12, SOFT, ha="left")
+        x = 9.4 + i * 1.5
+        c = SIM if v <= 0.10 else "#4d6f9e"
+        h = max(0.32, v * 7.2)
+        rbox(ax, x, 0.9, 1.05, h, c, r=0.06, z=3)
+        text(ax, x + 0.525, 0.9 + h + 0.25, f"{v:.2f}", 13, PALE, "bold")
+        text(ax, x + 0.525, 0.55, n, 12, SOFT)
+    ax.plot([9.2, 15.3], [0.9, 0.9], color=SOFT, lw=1)
+    text(ax, 9.2, 5.45, "水平速度误差 (m/s)：命令前进 0.5 m/s，越低越好", 12, SOFT, ha="left")
     save(fig, "19-00-封面", png_dir)
 
 

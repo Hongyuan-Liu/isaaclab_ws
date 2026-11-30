@@ -119,44 +119,13 @@ def train_curves(png_dir):
     save(fig, "17-01-训练曲线", png_dir)
 
 
-# ---------- 第 19 章：四组对比 ----------
-
-def eval_compare(png_dir):
-    modes = [("pd", "默认姿态 PD"), ("untrained", "初始网络"),
-             ("trained", "第 2999 次迭代"), ("trained_9998", "第 9998 次迭代")]
-    data = {}
-    for key, _ in modes:
-        data[key] = json.loads((ROOT / f"logs/eval_ch19_{key}.json").read_text())
-    metrics = [("mean_episode_duration_s", "平均回合时长 (s)"), ("failure_fraction", "失败比例"),
-               ("mean_episode_linear_error_m_s", "水平速度误差 (m/s)"), ("mean_episode_tilt_rad", "机体倾角 (rad)")]
-    colors = [LINE, MUTED, GOLD, SIM]
-    n = len(modes)
-    fig, axes = plt.subplots(1, 4, figsize=(15, 4.0))
-    fig.patch.set_facecolor(BG)
-    for ax, (k, title) in zip(axes, metrics):
-        vals = [data[m][k] for m, _ in modes]
-        bars = ax.bar(range(n), vals, color=colors, width=0.66)
-        for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=10, color=INK)
-        ax.set_title(title, fontsize=12, color=INK)
-        ax.set_xticks(range(n))
-        ax.set_xticklabels([name.replace("次迭代", "次\n迭代") for _, name in modes], fontsize=9.5, color=INK)
-        ax.tick_params(axis="y", labelsize=9, colors=MUTED)
-        for sp in ("top", "right"):
-            ax.spines[sp].set_visible(False)
-        ax.set_ylim(0, max(vals) * 1.25 if max(vals) > 0 else 1)
-    fig.suptitle("命令前进 0.5 m/s，每组 4 个环境 × 5 个完整回合", fontsize=13, color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
-    save(fig, "19-01-四组对比", png_dir)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--png", default="", help="同时导出 PNG 预览到此目录")
     args = ap.parse_args()
     if args.png:
         Path(args.png).mkdir(parents=True, exist_ok=True)
-    for f in (iteration, train_curves, export_boundary, eval_compare):
+    for f in (iteration, train_curves, export_boundary):
         f(args.png)
 
 

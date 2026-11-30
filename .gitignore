@@ -5,6 +5,8 @@
 /.codex/
 /.agents/
 /.aws/
+/.superpowers/
+/docs/superpowers/
 .vscode/
 .venv/
 venv/
