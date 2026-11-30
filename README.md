@@ -105,7 +105,7 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 \
 16. [PPO 与 RSL-RL 配置](topics/IsaacLab基础探究/16-PPO与RSL-RL配置.md)
 17. [训练链路：从命令到 learn](topics/IsaacLab基础探究/17-训练链路从命令到learn.md)
 18. [策略演示与导出](topics/IsaacLab基础探究/18-策略演示与导出.md)
-19. [评估：怎样判断 G1 策略好不好用](topics/IsaacLab基础探究/19-评估G1是否学会了速度跟踪.md)
+19. [评估：怎样判断 G1 策略好不好用](topics/IsaacLab基础探究/19-评估怎样判断G1策略好不好用.md)
 
 ### 附录
 

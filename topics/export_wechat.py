@@ -214,6 +214,10 @@ def main() -> None:
         rendered, skipped = render_pngs(png_dir, dpi=args.dpi, force=args.force_images)
 
     md_files = sorted(TOPIC_DIR.glob("*.md"))
+    expected_md_names = {f.name for f in md_files}
+    for stale_md in out_dir.glob("*.md"):
+        if stale_md.name not in expected_md_names:
+            stale_md.unlink()
     for md_file in md_files:
         converted = rewrite_markdown(
             md_file.read_text(encoding="utf-8"),
