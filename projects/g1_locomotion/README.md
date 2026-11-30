@@ -1,6 +1,6 @@
 # G1 Locomotion
 
-基于Isaac Lab v3.0.0、Isaac Sim 6.2/PhysX和RSL-RL的G1 29DOF平地速度跟踪工程，采用Manager-based工作流，训练行为以本地宇树实现为基准。
+基于Isaac Lab v3.0.0、Isaac Sim 6.2/PhysX和RSL-RL的G1 29DOF平地速度跟踪工程，采用Manager-based工作流，训练行为以宇树官方`unitree_rl_lab`实现为基准。
 
 - [工程职责与运行](docs/工程职责与运行.md)：资产、任务配置和官方训练入口如何配合。
 - [任务设计与宇树对照](docs/任务设计与宇树对照.md)：任务细节、功能范围和验证结果。
@@ -20,10 +20,10 @@ source projects/g1_locomotion/.venv/bin/activate
 
 [scripts/train.sh](scripts/train.sh)和[scripts/play.sh](scripts/play.sh)保存常用命令，分别调用官方`run_train_cli`和`run_play_cli`。脚本直接使用本工程`.venv`里的Python，不需要先激活环境，也不安装依赖；在命令末尾追加官方参数，可覆盖同名选项。
 
-两脚本默认使用物理GPU7，对应进程内的`cuda:0`，并设置`OMNI_KIT_ACCEPT_EULA=yes`，表示接受NVIDIA软件许可、允许无交互启动。也可显式选择GPU，进程内仍使用`cuda:0`：
+两脚本默认使用物理GPU 0，对应进程内的`cuda:0`，并设置`OMNI_KIT_ACCEPT_EULA=yes`，表示接受NVIDIA软件许可、允许无交互启动。多卡环境下也可显式选择其他GPU，进程内仍使用`cuda:0`：
 
 ```bash
-CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh
+CUDA_VISIBLE_DEVICES=1 bash projects/g1_locomotion/scripts/play.sh
 ```
 
 ## 资产检查
@@ -35,7 +35,7 @@ CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh
 python projects/g1_locomotion/scripts/inspect_usd.py
 
 # 固定基座，改变左膝目标角度，检查模型加载、PD响应与状态读取。
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 \
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 \
 python projects/g1_locomotion/scripts/inspect_robot.py \
   --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
 ```
@@ -82,10 +82,10 @@ bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --
 bash projects/g1_locomotion/scripts/train.sh --checkpoint latest --max_iterations 100 --run_name continued
 ```
 
-也可指定检查点绝对路径。下面使用已有的流程验证权重，正式使用时替换为自己的文件：
+也可指定检查点绝对路径，将下面路径替换为自己训练生成的检查点文件：
 
 ```bash
-CHECKPOINT=/home/liuhongyuan/workspace/isaaclab_ws/projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-10_07-25-54_lean_structure/model_2.pt
+CHECKPOINT=/path/to/isaaclab_ws/projects/g1_locomotion/logs/rsl_rl/g1_velocity/<时间戳>/model_<N>.pt
 bash projects/g1_locomotion/scripts/train.sh --checkpoint "$CHECKPOINT" --num_envs 32 --max_iterations 100 --run_name continued
 ```
 
@@ -146,10 +146,10 @@ bash projects/g1_locomotion/scripts/play.sh --viz viser --num_envs 1 --real-time
 bash projects/g1_locomotion/scripts/train.sh --viz viser --num_envs 32 --max_iterations 100
 ```
 
-再在**本地电脑的终端**建立SSH隧道，并保持该终端开启：
+再在**本地电脑的终端**建立SSH隧道，并保持该终端开启（替换为你的实际SSH端口、用户名和服务器地址）：
 
 ```bash
-ssh -N -L 8080:127.0.0.1:8080 -p 24022 liuhongyuan@120.224.26.55
+ssh -N -L 8080:127.0.0.1:8080 -p <SSH端口> <用户名>@<服务器地址>
 ```
 
 浏览器打开[http://127.0.0.1:8080](http://127.0.0.1:8080)。端口占用时，在服务器命令末尾追加`env.sim.visualizer_cfgs.port=8081`，隧道改为`-L 8081:127.0.0.1:8081`，浏览器也改用8081。
@@ -238,4 +238,4 @@ bash projects/g1_locomotion/scripts/train.sh --help
 bash projects/g1_locomotion/scripts/play.sh --help
 ```
 
-目前已验证短训练、续训与Viser策略演示，尚未完成稳定行走能力验收；Kit远程桌面显示和MP4录制仍需在具备相应条件后实际验证。
+已完成训练、续训、Viser策略演示、策略导出与固定条件定量评估验证；Kit远程桌面显示和MP4录制需在具备相应图形环境时按需验证。

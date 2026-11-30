@@ -1,8 +1,8 @@
 """评估统计CPU回归：等回合配额、配额后不计分、接口顺序比较。不运行物理或学习。"""
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 # evaluate.py 在 scripts/ 下，不是包成员；按文件路径加载（仅导入不启动仿真）。
 _PATH = Path(__file__).resolve().parents[1] / "scripts" / "evaluate.py"

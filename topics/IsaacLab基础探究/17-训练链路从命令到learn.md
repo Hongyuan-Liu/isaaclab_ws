@@ -11,7 +11,7 @@
 先用 32 个并行环境跑 3 次迭代（运行名 `smoke`），确认整条训练链路能跑通：
 
 ```bash
-CUDA_VISIBLE_DEVICES=7 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke
+CUDA_VISIBLE_DEVICES=0 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke
 ```
 
 终端依次打印日志目录、环境构造信息和 3 段训练日志，看到 `Training time: …` 即正常结束；输出落在 `projects/g1_locomotion/logs/rsl_rl/g1_velocity/<时间戳>_smoke/`（含检查点 `model_0.pt`、`model_2.pt`）。这次运行只证明管线通了，3 次迭代学不会走路。
@@ -33,7 +33,7 @@ train.sh          本例：选 GPU、接受许可、填默认参数、用工程�
 ```bash
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
-export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-7}"
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 export OMNI_KIT_ACCEPT_EULA=yes
 
 exec "${PROJECT_DIR}/.venv/bin/python" "${SCRIPT_DIR}/train.py" \
@@ -50,7 +50,7 @@ exec "${PROJECT_DIR}/.venv/bin/python" "${SCRIPT_DIR}/train.py" \
 
 | 做什么 | 说明 |
 | --- | --- |
-| 选 GPU | 没设置 `CUDA_VISIBLE_DEVICES` 时默认用物理 7 号卡。进程里只看得见这一张卡，所以它的编号是 `cuda:0`，`--device cuda:0` 就是它；换卡时在命令前写 `CUDA_VISIBLE_DEVICES=6` |
+| 选 GPU | 没设置 `CUDA_VISIBLE_DEVICES` 时默认用物理 0 号卡。进程里只看得见这一张卡，所以它的编号是 `cuda:0`，`--device cuda:0` 就是它；多卡机器换卡时在命令前写 `CUDA_VISIBLE_DEVICES=<卡号>` |
 | 接受许可 | `OMNI_KIT_ACCEPT_EULA=yes` 表示接受 NVIDIA 软件许可，否则首次启动会停下来等待确认 |
 | 用工程的 Python 运行 `train.py` | 直接用 `projects/g1_locomotion/.venv/bin/python`，所以不需要先激活环境，在任何目录下启动都一样 |
 
@@ -139,7 +139,7 @@ projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-19_12-42-19_smoke/
 正式训练使用默认的 4096 个环境。完整 50000 次迭代在单张 RTX 3090 上要跑数天，本机先训 3000 次：
 
 ```bash
-CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/train.sh --max_iterations 3000 --run_name ch17
+CUDA_VISIBLE_DEVICES=0 bash projects/g1_locomotion/scripts/train.sh --max_iterations 3000 --run_name ch17
 ```
 
 运行目录是 `logs/rsl_rl/g1_velocity/2026-11-20_01-57-20_ch17/`，耗时约 3.7 h。在 TensorBoard 里查看几个关键指标的变化：
@@ -190,7 +190,7 @@ CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/train.sh --max_iterat
 本机接着第 7 节的 `model_2999.pt` 再训 7000 次：
 
 ```bash
-CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/train.sh --max_iterations 7000 --run_name resume \
+CUDA_VISIBLE_DEVICES=0 bash projects/g1_locomotion/scripts/train.sh --max_iterations 7000 --run_name resume \
   --checkpoint /…/projects/g1_locomotion/logs/rsl_rl/g1_velocity/2026-11-20_01-57-20_ch17/model_2999.pt
 ```
 

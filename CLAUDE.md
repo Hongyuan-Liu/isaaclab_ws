@@ -2,13 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教程（基础、资产与场景、环境机制、任务、训练与评估各篇加附录 A1、A2；章节号与范围以该组 README 为准），`projects/g1_locomotion/` 是配套的 G1 29DOF 平地速度跟踪工程。`docs/superpowers/specs/` 存放教程的总体设计。新增或修改教程前，先读 [topics/专题编写规范.md](topics/专题编写规范.md) 和 [topics/IsaacLab基础探究/README.md](topics/IsaacLab基础探究/README.md)；新的稳定写作要求补进规范，不堆在本文件。
+Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教程（基础、资产与场景、环境机制、任务、训练与评估各篇加附录 A1、A2；章节号与范围以该组 README 为准），`projects/g1_locomotion/` 是配套的 G1 29DOF 平地速度跟踪工程。新增或修改教程前，先读 [topics/专题编写规范.md](topics/专题编写规范.md) 和 [topics/IsaacLab基础探究/README.md](topics/IsaacLab基础探究/README.md)；新的稳定写作要求补进规范，不堆在本文件。
 
 ## 硬约束
 
-- 环境按官方推荐的做法：**一个工程一个 uv 环境**。本工程的环境是 `projects/g1_locomotion/.venv`，由该目录里的 `uv sync` 按工程自己的 `pyproject.toml` 和 `uv.lock` 创建；依赖 `isaaclab-dev[isaacsim,rsl-rl,viser,video]` 通过 `[tool.uv.sources]` 的相对路径 `../../IsaacLab` 指向子模块（版本即 Isaac Lab 锁定的：Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。命令先 `source projects/g1_locomotion/.venv/bin/activate`，或在工程目录里用 `uv run`；`train.sh`/`play.sh` 直接用工程 `.venv/bin/python`，无需激活。加依赖用 `uv add`（写进 `pyproject.toml`），不要用 `uv pip install`，它不写文件，下次 `uv sync` 会被清掉。uv 缓存（`~/.cache/uv`）要和工程在同一文件系统，这样环境才是硬链接、几乎不占额外磁盘（在 `/tmp` 等别的文件系统上会整份复制 25 GB）。`.venv` 里没有 `pip`。旧的 Conda 环境 `isaaclab-3.0` 仍在，但已不再使用；工作区根目录原来的共用 `.venv` 已弃用。
+- 环境按官方推荐的做法：**一个工程一个 uv 环境**。本工程的环境是 `projects/g1_locomotion/.venv`，由该目录里的 `uv sync` 按工程自己的 `pyproject.toml` 和 `uv.lock` 创建；依赖 `isaaclab-dev[isaacsim,rsl-rl,viser,video]` 通过 `[tool.uv.sources]` 的相对路径 `../../IsaacLab` 指向子模块（版本即 Isaac Lab 锁定的：Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。命令先 `source projects/g1_locomotion/.venv/bin/activate`，或在工程目录里用 `uv run`；`train.sh`/`play.sh` 直接用工程 `.venv/bin/python`，无需激活。加依赖用 `uv add`（写进 `pyproject.toml`），不要用 `uv pip install`，它不写文件，下次 `uv sync` 会被清掉。uv 缓存（`~/.cache/uv`）要和工程在同一文件系统，这样环境才是硬链接、几乎不占额外磁盘（在 `/tmp` 等别的文件系统上会整份复制 25 GB）。`.venv` 里没有 `pip`。
 - `IsaacLab/` 是唯一 Git 子模块，固定官方 `v3.0.0`（e3f7d9ff）；API 和命令以本地源码为准，不擅自升级。同步用 `git submodule update --init --recursive`，不用 `--remote`。
-- 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以本地宇树实现为功能基准（旧工作区 `/home/liuhongyuan/workspace/unitree_rl/unitree_rl_lab/`，只读参照），不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
+- 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以宇树 `unitree_rl_lab` 实现为功能基准，不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
 - 教程集中放在 `topics/IsaacLab基础探究/`，组内不为每篇建子目录；工程统一放 `projects/`，不复制 G1 工程或为每篇教程建工程（Cartpole 只是教程里的生成器示例，不保留工程）。
 - 训练日志、权重、视频、导出网络都被 `.gitignore` 排除，不提交；迁移检查点时连同相邻的 `params/` 和 `run.json` 一起传。远程为 Gitee `origin/main`。
 
@@ -29,20 +29,20 @@ python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phas
 isaaclab list_envs
 isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 --num_envs 4
 
-# 训练与演示。shell 入口默认 CUDA_VISIBLE_DEVICES=7（进程内是 cuda:0）并设 OMNI_KIT_ACCEPT_EULA=yes
+# 训练与演示。shell 入口默认 CUDA_VISIBLE_DEVICES=0（进程内是 cuda:0）并设 OMNI_KIT_ACCEPT_EULA=yes；多卡服务器按 nvidia-smi 指定空闲卡
 bash projects/g1_locomotion/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke  # 短跑查流程
 bash projects/g1_locomotion/scripts/train.sh                                                   # 正式训练：4096 副本、50000 轮、--viz none
 bash projects/g1_locomotion/scripts/train.sh --checkpoint latest --max_iterations 100          # 续训（不需要 --resume）
 bash projects/g1_locomotion/scripts/play.sh                                                    # 最新检查点、4 副本、Viser
-CUDA_VISIBLE_DEVICES=6 bash projects/g1_locomotion/scripts/play.sh                             # 换 GPU
+CUDA_VISIBLE_DEVICES=1 bash projects/g1_locomotion/scripts/play.sh                             # 多卡换 GPU
 
 # 资产检查：inspect_usd 不启动仿真；inspect_robot 用固定基座测左膝 PD 响应
 python projects/g1_locomotion/scripts/inspect_usd.py
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 python projects/g1_locomotion/scripts/inspect_robot.py \
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 python projects/g1_locomotion/scripts/inspect_robot.py \
   --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
 ```
 
-- 本机有 8×RTX 3090。跑 GPU 任务前先 `nvidia-smi` 看负载，记录实际用的设备，保留用户选 GPU 的习惯。
+- 多卡机器跑 GPU 任务前先 `nvidia-smi` 看负载，记录实际用的设备，保留用户选 GPU 的习惯。
 - 服务器没有桌面：`--viz kit` 要远程桌面；SSH 下用 `--viz viser` 加本地 SSH 隧道（端口见工程 README）；正式训练用 `--viz none`。追加在脚本末尾的参数会覆盖同名默认值；`--checkpoint` 填绝对路径或 `latest`。
 - 工作区根目录的 `logs/` 存放教程引用的评估输出样例（如 `eval_ch19_*.json`），同样不入 Git。
 - 专项评估：`scripts/evaluate.py --checkpoint … --output …`（每个环境回合配额相同，用于在固定条件下定量评估和横向比较不同训练检查点）。短训练只能证明管线能跑，固定基座检查也不能证明浮动基座能站稳。

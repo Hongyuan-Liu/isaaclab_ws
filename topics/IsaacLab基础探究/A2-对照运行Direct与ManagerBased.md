@@ -24,16 +24,16 @@ isaaclab list_envs --keyword Isaac-Cartpole
 isaaclab zero_agent --help
 ```
 
-然后分别运行。两条命令均使用物理GPU7、2个环境、120个环境步，无查看器，并显式选择本课程的Isaac Sim/PhysX：
+然后分别运行。两条命令均使用物理 GPU 0（多卡机器可替换为其他空闲卡编号）、2 个环境、120 个环境步，无查看器，并显式选择本课程的 Isaac Sim/PhysX：
 
 ```bash
-CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
+CUDA_VISIBLE_DEVICES=0 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
   --task Isaac-Cartpole --num_envs 2 --max_steps 120 \
   --device cuda:0 --viz none physics=isaacsim_physx
 ```
 
 ```bash
-CUDA_VISIBLE_DEVICES=7 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
+CUDA_VISIBLE_DEVICES=0 OMNI_KIT_ACCEPT_EULA=yes isaaclab zero_agent \
   --task Isaac-Cartpole-Direct --num_envs 2 --max_steps 120 \
   --device cuda:0 --viz none physics=isaacsim_physx
 ```

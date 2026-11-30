@@ -152,14 +152,14 @@ isaaclab list_envs
 用官方自带的最简单任务 Cartpole（小车摆杆）跑一次很短的训练：
 
 ```bash
-OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=7 \
+OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 \
 isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --num_envs 32 --max_iterations 3 --viz none
 ```
 
 | 部分 | 含义 |
 | --- | --- |
 | `OMNI_KIT_ACCEPT_EULA=yes` | 接受 Isaac Sim 许可协议（见第 3 节第 4 步） |
-| `CUDA_VISIBLE_DEVICES=7` | 只让这次运行看到第 7 号 GPU；先用 `nvidia-smi` 选一张空闲的卡 |
+| `CUDA_VISIBLE_DEVICES=0` | 只让这次运行看到第 0 号 GPU；多卡服务器先用 `nvidia-smi` 选一张空闲的卡 |
 | `train` | 训练强化学习策略 |
 | `--rl_library rsl_rl` | 选择训练库 RSL-RL。`train` 必须指定它 |
 | `--task Isaac-Cartpole` | 任务 ID，可在 4.2 的任务表里查到 |
