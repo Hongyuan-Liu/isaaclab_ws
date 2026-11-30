@@ -1,4 +1,4 @@
-"""专项评估：在相同速度任务与条件下比较PD、初始化网络和训练后网络。"""
+"""固定条件策略评估：按每环境等额完整回合统计检查点的速度误差、姿态与失败比例。"""
 from __future__ import annotations
 
 import argparse
@@ -17,9 +17,78 @@ from isaaclab_tasks.utils import resolve_task_config
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper, check_rsl_rl_version, create_rsl_rl_runner, handle_deprecated_rsl_rl_cfg
 
 import g1_locomotion.tasks  # noqa: F401
-from evaluation_stats import EpisodeQuota, assert_same_interface
 
 TASK_IDS = {'velocity': 'G1Locomotion-Velocity-Flat-G1'}
+
+
+class EpisodeQuota:
+    """每个环境独立完成指定回合数；完成后继续仿真但不再计分。"""
+
+    def __init__(self, num_envs, quota, step_dt):
+        if num_envs < 1 or quota < 1 or step_dt <= 0:
+            raise ValueError('num_envs, quota and step_dt must be positive')
+        self.quota = quota
+        self.step_dt = step_dt
+        self.episodes = [[] for _ in range(num_envs)]
+        # 每行依次累计线速度误差、偏航误差、关节姿态RMS、机体倾角和步数。
+        self.running = [[0.0, 0.0, 0.0, 0.0, 0] for _ in range(num_envs)]
+
+    @property
+    def complete(self):
+        return all(len(batch) == self.quota for batch in self.episodes)
+
+    def update(self, linear_error, yaw_error, posture_rms, tilt, done, failed):
+        for i, episodes in enumerate(self.episodes):
+            if len(episodes) == self.quota:
+                continue
+            running = self.running[i]
+            for column, value in enumerate((linear_error[i], yaw_error[i], posture_rms[i], tilt[i])):
+                running[column] += float(value)
+            running[4] += 1
+            if bool(done[i]):
+                means = tuple(running[column] / running[4] for column in range(4))
+                episodes.append((*means, running[4] * self.step_dt, bool(failed[i])))
+                self.running[i] = [0.0, 0.0, 0.0, 0.0, 0]
+
+    def summary(self):
+        """误差指标先在各回合内按步取平均，再对全部完整回合等权取平均；不按回合长短加权。"""
+        if not self.complete:
+            raise ValueError('Incomplete episode quotas; partial episodes cannot be compared')
+        episodes = [episode for batch in self.episodes for episode in batch]
+        return {
+            'episodes_per_env': [len(batch) for batch in self.episodes],
+            'mean_episode_linear_error_m_s': sum(e[0] for e in episodes) / len(episodes),
+            'mean_episode_yaw_error_rad_s': sum(e[1] for e in episodes) / len(episodes),
+            'mean_episode_posture_rms_rad': sum(e[2] for e in episodes) / len(episodes),
+            'mean_episode_tilt_rad': sum(e[3] for e in episodes) / len(episodes),
+            'mean_episode_duration_s': sum(e[4] for e in episodes) / len(episodes),
+            'failure_fraction': sum(e[5] for e in episodes) / len(episodes),
+        }
+
+
+def assert_same_interface(expected, actual):
+    """核对expected中的字段，并额外检查动作项和组内观测项的声明顺序。
+
+    不检查expected未列出的顶层额外字段；调用方负责提供需要比较的配置。
+    """
+    differences = [key for key in expected if actual.get(key) != expected[key]]
+    # dict相等不比较插入顺序，动作拼接与观测拼接却按声明顺序执行。
+    # 仅显式比较功能项顺序；params等普通参数字典仍按键值比较。
+    if not differences:
+        for group_name, group in expected.get('observations', {}).items():
+            if not isinstance(group, dict):
+                continue
+            names = [name for name, value in group.items() if isinstance(value, dict) and 'func' in value]
+            other = actual['observations'][group_name]
+            other_names = [name for name, value in other.items() if isinstance(value, dict) and 'func' in value]
+            if names != other_names:
+                differences.append(f'observations.{group_name}.term_order')
+        action_names = [name for name, value in expected.get('actions', {}).items() if isinstance(value, dict)]
+        other_action_names = [name for name, value in actual.get('actions', {}).items() if isinstance(value, dict)]
+        if action_names != other_action_names:
+            differences.append('actions.term_order')
+    if differences:
+        raise ValueError('Incompatible checkpoint interface: ' + ', '.join(differences))
 
 
 class CourseConfigLoader(yaml.SafeLoader):
@@ -75,8 +144,7 @@ def interface(env_cfg, agent_cfg):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task', choices=list(TASK_IDS), default='velocity')
-    parser.add_argument('--mode', choices=['pd', 'untrained', 'trained'], required=True)
-    parser.add_argument('--checkpoint', type=Path)
+    parser.add_argument('--checkpoint', type=Path, required=True, help='待评估检查点的路径（建议绝对路径）')
     parser.add_argument('--num_envs', type=int, default=4)
     parser.add_argument('--episodes', type=int, default=5)
     parser.add_argument('--seed', type=int, default=42)
@@ -86,17 +154,14 @@ def main():
     add_launcher_args(parser)
     args = parser.parse_args()
     sys.argv = [sys.argv[0]]  # 专项参数已消费，Hydra不再解析这些选项。
-    if args.mode == 'trained' and args.checkpoint is None:
-        parser.error('--mode trained requires --checkpoint (absolute path recommended)')
     if args.num_envs < 1 or args.episodes < 1 or args.episode_length_s <= 0:
         parser.error('num_envs, episodes and episode_length_s must be positive')
     cfg, agent = resolve_task_config(TASK_IDS[args.task], 'rsl_rl_cfg_entry_point')
     agent = handle_deprecated_rsl_rl_cfg(agent, check_rsl_rl_version())
     current_interface = interface(to_dict(cfg), to_dict(agent))
-    if args.mode == 'trained':
-        saved_env = yaml.load((args.checkpoint.parent / 'params/env.yaml').read_text(), Loader=CourseConfigLoader)
-        saved_agent = yaml.load((args.checkpoint.parent / 'params/agent.yaml').read_text(), Loader=CourseConfigLoader)
-        assert_same_interface(interface(saved_env, saved_agent), current_interface)
+    saved_env = yaml.load((args.checkpoint.parent / 'params/env.yaml').read_text(), Loader=CourseConfigLoader)
+    saved_agent = yaml.load((args.checkpoint.parent / 'params/agent.yaml').read_text(), Loader=CourseConfigLoader)
+    assert_same_interface(interface(saved_env, saved_agent), current_interface)
     # 只修改本次评估使用的配置对象：关闭课程、材质/质量随机化、推扰和观测噪声，固定命令与初态。
     cfg.seed = agent.seed = args.seed
     cfg.scene.num_envs = args.num_envs
@@ -124,11 +189,10 @@ def main():
             wrapped = RslRlVecEnvWrapper(env, clip_actions=agent.clip_actions)
             agent.device = env.device
             torch.manual_seed(args.seed)
-            runner = create_rsl_rl_runner(wrapped, agent)  # 三组均构造，随机初始化过程一致。
-            if args.mode == 'trained':
-                runner.load(str(args.checkpoint), map_location=env.device)
+            runner = create_rsl_rl_runner(wrapped, agent)
+            runner.load(str(args.checkpoint), map_location=env.device)
             policy = runner.get_inference_policy(device=env.device)
-            # 构造包装器和算法后，用相同种子重新初始化环境，统一三组的评估起点。
+            # 构造包装器和算法后，用相同种子重新初始化环境，统一评估起点。
             env.reset(seed=args.seed)
             obs = wrapped.get_observations()
             quota = EpisodeQuota(env.num_envs, args.episodes, env.step_dt)
@@ -144,8 +208,7 @@ def main():
                     posture_rms = torch.sqrt(torch.mean(torch.square(posture_error), dim=1))
                     # 机体倾角：机体Z轴与世界竖直向上的夹角(rad)，直立为0。
                     tilt = torch.acos(torch.clamp(-robot.data.projected_gravity_b.torch[:, 2], -1.0, 1.0))
-                    # PD基线输入全零，动作项加上默认角度后得到默认姿态目标；其余模式由网络产生动作。
-                    actions = torch.zeros((env.num_envs, wrapped.num_actions), device=env.device) if args.mode == 'pd' else policy(obs)
+                    actions = policy(obs)
                     obs, _, dones, _ = wrapped.step(actions)
                     # 指标取自本步推进前；done/失败标志取自本步结果，避免读取自动重置后的状态。
                     quota.update(linear_error.cpu().tolist(), yaw_error.cpu().tolist(),
@@ -154,7 +217,7 @@ def main():
                     policy.reset(dones)
                     if quota.complete:
                         break
-            report = dict(quota.summary(), task=args.task, mode=args.mode, seed=args.seed, command=args.command,
+            report = dict(quota.summary(), task=args.task, seed=args.seed, command=args.command,
                           num_envs=args.num_envs, episode_length_s=args.episode_length_s,
                           checkpoint=str(args.checkpoint), interface=current_interface,
                           model_identity_scope='current files against manifests; no training-time hash snapshot',

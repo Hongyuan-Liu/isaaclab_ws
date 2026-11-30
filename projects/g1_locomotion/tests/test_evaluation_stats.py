@@ -4,9 +4,9 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-# evaluation_stats.py 在 scripts/ 下，不是包成员；按文件路径加载。
-_PATH = Path(__file__).resolve().parents[1] / "scripts" / "evaluation_stats.py"
-_spec = importlib.util.spec_from_file_location("g1_evaluation_stats", _PATH)
+# evaluate.py 在 scripts/ 下，不是包成员；按文件路径加载（仅导入不启动仿真）。
+_PATH = Path(__file__).resolve().parents[1] / "scripts" / "evaluate.py"
+_spec = importlib.util.spec_from_file_location("g1_evaluate", _PATH)
 module = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(module)
 EpisodeQuota = module.EpisodeQuota
