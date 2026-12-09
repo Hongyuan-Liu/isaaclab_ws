@@ -25,6 +25,9 @@ python -m unittest discover -s projects/g1_locomotion/tests
 python -m unittest discover -s projects/g1_locomotion/tests -p test_core.py      # 单个文件
 python -m unittest discover -s projects/g1_locomotion/tests -k test_contact_phase # 按名称匹配用例
 
+# 代码检查
+ruff check projects/g1_locomotion && ruff format --check projects/g1_locomotion
+
 # 任务发现与零动作检查（官方 CLI）
 isaaclab list_envs
 isaaclab zero_agent --task G1Locomotion-Velocity-Flat-G1 --num_envs 4
@@ -58,7 +61,6 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 python projects/g1_locomotion/sc
 一项职责对应一个文件，由 `tasks/velocity/config/g1/env_cfg.py` 中的 `G1VelocityEnvCfg` 显式组合：
 
 - `assets/g1.py`：G1 29DOF 资产配置（`JOINT_NAMES`、`FEET_NAMES` 等由测试锁定）；USD 模型及来源记录在包内 `assets/data/`，作为普通 Git 二进制文件保存，不用 LFS。
-- `tasks/velocity/config/g1/`：`scene_cfg`、`commands_cfg`、`actions_cfg`、`observations_cfg`、`rewards_cfg`、`terminations_cfg`、`events_cfg`、`curriculum_cfg` 各一个文件；PPO 配置在 `agents/rsl_rl_ppo_cfg.py`。
 - `tasks/velocity/mdp/`：只放必要的自定义任务函数（`rewards.py`、`curricula.py`），能用官方 MDP 实现就用官方的。
 - `env_cfg.py` 还设定仿真节奏：`sim.dt=0.005`、`decimation=4`（每个环境步 0.02 s）。`play_mode()` 按宇树基准缩小地图并放开命令上限。PPO 每轮每个副本采样 24 个环境步。
 
@@ -72,9 +74,9 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 python projects/g1_locomotion/sc
 
 ## 教程与代码要点
 
-- 章节顺序：目标 → 概念与职责 → 实现思路 → 接口与代码 → 运行与结果 → 练习。读者按首次接触 Isaac Lab 设定，命令第一次出现前先解释入口来源和用法。
-- 重要接口讲清：功能、来源（官方/第三方/本例辅助）、输入的单位/坐标系/形状、默认含义、输出与副作用、调用时机，以及本例为何这样选；区分事实、示例选择、假设和未验证的结论。
+教程专用的写作要求在 `topics/CLAUDE.md`（处理 `topics/` 下文件时加载）。
+
 - 每个专题只有一套场景和物理流程；可视化是这套流程的可选功能，不用选项分发出另一套重复的初始化和物理循环。
 - 导入统一放在文件头部；优先用官方配置和默认实现；不为几行显示设置新增后端文件、子类或加载机制。机器人模型优先用本地官方支持、来源可查的现成资产，不自编几何、质量或惯性作主线模型。
-- 教程命令以工作区根目录为准，命令默认已激活本例工程的环境，不额外写 `source …/activate` 或 `cd`。目录调整时同步更新导航、链接和命令。
+- `projects/g1_locomotion` 已按标签 `v1.0` 封存为专题一配套工程；新专题在 `projects/` 下另建独立工程。
 - 先写教程与实现，再做与改动规模相称的最小验证，把结论补回文档；对比实验要有明确的问题、控制条件和结论。可视化改动要验证开、关两种情况，测试结束后停掉本次启动的服务。
