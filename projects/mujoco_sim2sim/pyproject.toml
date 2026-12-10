@@ -1,0 +1,46 @@
+[build-system]
+requires = ["uv_build>=0.12.6,<0.13"]
+build-backend = "uv_build"
+
+[project]
+name = "mujoco_sim2sim"
+version = "0.1.0"
+description = "Run and verify robot_learning policies in MuJoCo (sim2sim)."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "liuhongyuan" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mujoco~=4.1",
+    "onnxruntime",
+    "numpy",
+    "pyyaml",
+    "viser",
+    "imageio[ffmpeg]",
+]
+
+[project.scripts]
+mujoco-sim2sim = "mujoco_sim2sim.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.11"]
+
+[tool.uv.build-backend]
+module-name = "mujoco_sim2sim"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mujoco_sim2sim"]
+known-local-folder = ["helpers"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401", "F403"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
