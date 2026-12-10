@@ -118,11 +118,17 @@ def check_against_snapshot(deploy: dict, env_snapshot: dict) -> None:
             deploy["height_scan"]["ray_xy"][1][0] - deploy["height_scan"]["ray_xy"][0][0],
             scanner["pattern_cfg"]["resolution"],
         ),
+        "scan size": (_extent(deploy["height_scan"]["ray_xy"]), [float(v) for v in scanner["pattern_cfg"]["size"]]),
         "scan offset_z": (deploy["height_scan"]["offset_z"], list(scanner["offset"]["pos"])[2]),
     }
     mismatched = {k: v for k, v in expected.items() if not _same(*v)}
     if mismatched:
         raise ValueError(f"部署配置与训练快照不一致：{mismatched}")
+
+
+def _extent(rays: list[list[float]]) -> list[float]:
+    xs, ys = zip(*rays, strict=True)
+    return [round(max(xs) - min(xs), 6), round(max(ys) - min(ys), 6)]
 
 
 def _same(a, b) -> bool:

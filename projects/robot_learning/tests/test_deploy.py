@@ -57,6 +57,12 @@ class DeployTests(unittest.TestCase):
     def test_snapshot_match_passes(self):
         check_against_snapshot(self.deploy, class_to_dict(G1RoughEnvCfg()))
 
+    def test_snapshot_scan_size_mismatch_raises(self):
+        snapshot = class_to_dict(G1RoughEnvCfg())
+        snapshot["scene"]["height_scanner"]["pattern_cfg"]["size"] = [2.0, 1.0]
+        with self.assertRaisesRegex(ValueError, "scan size"):
+            check_against_snapshot(self.deploy, snapshot)
+
     def test_snapshot_mismatch_raises(self):
         snapshot = class_to_dict(G1RoughEnvCfg())
         snapshot["observations"]["policy"]["history_length"] = 3
