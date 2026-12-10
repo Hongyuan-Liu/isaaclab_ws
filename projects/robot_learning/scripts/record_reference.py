@@ -13,9 +13,9 @@ from pathlib import Path
 import gymnasium as gym
 import numpy as np
 import torch
+import trimesh
 
 from isaaclab.app import add_launcher_args, launch_simulation
-from isaaclab.terrains import TerrainGenerator
 
 from isaaclab_rl.rsl_rl import (
     RslRlVecEnvWrapper,
@@ -47,6 +47,15 @@ def course_env_cfg(difficulty: float, device: str) -> G1RoughEnvCfg:
     command.rel_standing_envs = 0.0
     command.ranges.lin_vel_x, command.ranges.lin_vel_y, command.ranges.ang_vel_z = ((c, c) for c in COMMAND)
     return cfg
+
+
+def scanned_terrain_mesh(scanner) -> trimesh.Trimesh:
+    """高度扫描器求交用的地形网格（世界坐标），即 Isaac 侧扫描实际看到的几何。
+
+    不能用同一配置重新生成：random_rough 等高度场地形取自全局 numpy 随机数，生成器的 seed 管不到。
+    """
+    wp_mesh = type(scanner).meshes[(scanner.cfg.mesh_prim_paths[0], scanner.device)]
+    return trimesh.Trimesh(wp_mesh.points.numpy(), wp_mesh.indices.numpy().reshape(-1, 3), process=False)
 
 
 def xyzw_to_wxyz(q: torch.Tensor) -> torch.Tensor:
@@ -91,7 +100,7 @@ def main() -> None:
         ]
 
         generator_cfg = env_cfg.scene.terrain.terrain_generator
-        course = rasterize(TerrainGenerator(generator_cfg).terrain_mesh, device=base.device)
+        course = rasterize(scanned_terrain_mesh(base.scene["height_scanner"]), device=base.device)
         np.savez_compressed(
             out_dir / "course.npz",
             **course,
