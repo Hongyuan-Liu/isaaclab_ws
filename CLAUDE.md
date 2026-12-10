@@ -2,13 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教程（基础、资产与场景、环境机制、任务、训练与评估各篇加附录 A1、A2；章节号与范围以该组 README 为准），`projects/g1_locomotion/` 是配套的 G1 29DOF 平地速度跟踪工程。新增或修改教程前，先读 [topics/专题编写规范.md](topics/专题编写规范.md) 和 [topics/IsaacLab基础探究/README.md](topics/IsaacLab基础探究/README.md)；新的稳定写作要求补进规范，不堆在本文件。
+Isaac Lab 3.0 中文教程工作区：`topics/IsaacLab基础探究/` 存放教程（基础、资产与场景、环境机制、任务、训练与评估各篇加附录 A1、A2；章节号与范围以该组 README 为准），`projects/g1_locomotion/` 是配套的 G1 29DOF 平地速度跟踪工程（`v1.0` 封存的样板）。`projects/robot_learning/` 训练 G1 粗糙地形速度跟踪（地形高度扫描），`projects/mujoco_sim2sim/` 在 MuJoCo 4.x 中验证它导出的策略；两者源码独立，不依赖 `g1_locomotion`，各自文档在工程的 `docs/`。新增或修改教程前，先读 [topics/专题编写规范.md](topics/专题编写规范.md) 和 [topics/IsaacLab基础探究/README.md](topics/IsaacLab基础探究/README.md)；新的稳定写作要求补进规范，不堆在本文件。
 
 ## 硬约束
 
 - 环境按官方推荐的做法：**一个工程一个 uv 环境**。本工程的环境是 `projects/g1_locomotion/.venv`，由该目录里的 `uv sync` 按工程自己的 `pyproject.toml` 和 `uv.lock` 创建；依赖 `isaaclab-dev[isaacsim,rsl-rl,viser,video]` 通过 `[tool.uv.sources]` 的相对路径 `../../IsaacLab` 指向子模块（版本即 Isaac Lab 锁定的：Python 3.12、Isaac Sim 6.2.0.0、PyTorch 2.11/cu130、RSL-RL 5.5.1）。命令先 `source projects/g1_locomotion/.venv/bin/activate`，或在工程目录里用 `uv run`；`train.sh`/`play.sh` 直接用工程 `.venv/bin/python`，无需激活。加依赖用 `uv add`（写进 `pyproject.toml`），不要用 `uv pip install`，它不写文件，下次 `uv sync` 会被清掉。uv 缓存（`~/.cache/uv`）要和工程在同一文件系统，这样环境才是硬链接、几乎不占额外磁盘（在 `/tmp` 等别的文件系统上会整份复制 25 GB）。`.venv` 里没有 `pip`。
 - `IsaacLab/` 是唯一 Git 子模块，固定官方 `v3.0.0`（e3f7d9ff）；API 和命令以本地源码为准，不擅自升级。同步用 `git submodule update --init --recursive`，不用 `--remote`。
-- 速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以宇树 `unitree_rl_lab` 实现为功能基准，不擅自改算法语义；优化限于架构与职责划分。当前只有速度任务，站立等新任务等用户要求再加。
+- `robot_learning` 环境同上做法（`projects/robot_learning/.venv`，依赖同 `g1_locomotion`）；`mujoco_sim2sim` 用独立环境（`mujoco~=4.1`、`onnxruntime` 等，不装 Isaac Lab 和 torch：Isaac Lab 锁定 `mujoco~=3.12`，不能共用）。
+- `g1_locomotion` 的速度任务 `G1Locomotion-Velocity-Flat-G1` 的奖励、重置、课程、控制及 train/play 行为以宇树 `unitree_rl_lab` 实现为功能基准，不擅自改算法语义；优化限于架构与职责划分；该约束只针对 `g1_locomotion`。新任务等用户要求再加：同一机器人的新任务、新方法放进 `robot_learning`。
 - 教程集中放在 `topics/IsaacLab基础探究/`，组内不为每篇建子目录；工程统一放 `projects/`，不复制 G1 工程或为每篇教程建工程（Cartpole 只是教程里的生成器示例，不保留工程）。
 - 训练日志、权重、视频、导出网络都被 `.gitignore` 排除，不提交；迁移检查点时连同相邻的 `params/` 和 `run.json` 一起传。远程为 Gitee `origin/main`。
 
@@ -43,6 +44,20 @@ CUDA_VISIBLE_DEVICES=1 bash projects/g1_locomotion/scripts/play.sh              
 python projects/g1_locomotion/scripts/inspect_usd.py
 OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 python projects/g1_locomotion/scripts/inspect_robot.py \
   --num_envs 1 --steps 240 --fixed-base --device cuda:0 --viz none
+```
+
+粗糙地形与 sim2sim（详见 `projects/robot_learning/docs/训练与演示.md`、`projects/mujoco_sim2sim/docs/sim2sim原理与使用.md`）：
+
+```bash
+uv sync --project projects/robot_learning && uv sync --project projects/mujoco_sim2sim
+projects/robot_learning/.venv/bin/python -m unittest discover -s projects/robot_learning/tests
+projects/mujoco_sim2sim/.venv/bin/python -m unittest discover -s projects/mujoco_sim2sim/tests
+bash projects/robot_learning/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke  # 4096 副本、15000 轮为默认
+bash projects/robot_learning/scripts/play.sh --viz kit --video --video_length 500               # 录像需 kit；play 导出 policy.onnx
+projects/robot_learning/.venv/bin/python projects/robot_learning/scripts/export_deploy.py --checkpoint <run>/model_N.pt
+projects/robot_learning/.venv/bin/python projects/robot_learning/scripts/record_reference.py --checkpoint <run>/model_N.pt --viz none
+projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim check --exported <run>/exported               # 与 Isaac 逐项对照
+projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim run --exported <run>/exported [--tile N] [--mode record|viser|viewer]
 ```
 
 - 多卡机器跑 GPU 任务前先 `nvidia-smi` 看负载，记录实际用的设备，保留用户选 GPU 的习惯。
