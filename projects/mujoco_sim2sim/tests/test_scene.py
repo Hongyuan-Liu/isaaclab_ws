@@ -66,3 +66,25 @@ class SceneTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CourseTileTests(unittest.TestCase):
+    def test_tile_crop_keeps_heights_in_place(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "course.npz"
+            heights = np.zeros((161, 31), dtype=np.float32)  # y 0..16 m，两块地形原点 y=4、y=12
+            heights[120, 20] = 0.3  # x = 2.0、y = 12.0
+            np.savez(
+                path,
+                heights=heights,
+                origin_xy=np.array([0.0, 0.0]),
+                resolution=0.1,
+                tile_origins=np.array([[1.5, 4.0, 0.0], [1.5, 12.0, 0.0]]),
+                tile_names=np.array(["a", "b"]),
+                difficulty=0.5,
+            )
+            model = build_model(DEPLOY, Course(path, tile=1))
+            self.assertAlmostEqual(ray_height(model, 2.0, 12.0), 0.3, places=4)
+            hfield_rows = model.hfield_nrow[0]
+            self.assertLess(hfield_rows, 161)  # 只保留第 1 块附近
+            self.assertEqual(ray_height(model, 2.0, 2.0), 10.0 - (-1.0))  # 第 0 块已裁掉：未命中

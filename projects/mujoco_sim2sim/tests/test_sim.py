@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from mujoco_sim2sim.policy import OnnxPolicy
-from mujoco_sim2sim.scene import Flat, build_model
+from mujoco_sim2sim.scene import Flat, Step, build_model
 from mujoco_sim2sim.sim import Sim2Sim
 
 from helpers import DATA, DEPLOY
@@ -36,6 +36,17 @@ class SimTests(unittest.TestCase):
         t0 = sim.time
         sim.step(np.zeros(3))
         self.assertAlmostEqual(sim.time - t0, DEPLOY.sim_dt * DEPLOY.decimation)
+
+    def test_ground_height_reads_terrain_not_robot(self):
+        sim = Sim2Sim(DEPLOY, build_model(DEPLOY, Step(0.1, "left")), OnnxPolicy(DATA / "tiny_policy.onnx", 1415))
+        sim.reset(np.zeros(3))
+        self.assertAlmostEqual(sim.ground_height(0.0, 0.5), 0.1, places=6)
+        self.assertAlmostEqual(sim.ground_height(0.0, 0.0 - 0.3), 0.0, places=6)  # 机器人正下方也读到地面
+
+    def test_ground_height_before_first_reset(self):
+        # 出生点高度在 reset 之前查询，此时还没做过前向运动学。
+        sim = Sim2Sim(DEPLOY, build_model(DEPLOY, Step(0.1, "left")), OnnxPolicy(DATA / "tiny_policy.onnx", 1415))
+        self.assertAlmostEqual(sim.ground_height(0.0, 0.5), 0.1, places=6)
 
     def test_lying_robot_is_fallen(self):
         sim = make_sim()

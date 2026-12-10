@@ -15,6 +15,7 @@ from mujoco_sim2sim.scan import DOWN, HeightScanner
 SPAWN_HEIGHT = 0.8  # 基座初始高度，同训练端 init_state.pos
 FALL_HEIGHT = 0.4
 FALL_TILT = 0.8  # rad，同训练端 tilt 终止条件
+RAY_START_Z = 100.0
 
 
 class Sim2Sim:
@@ -22,6 +23,7 @@ class Sim2Sim:
         self.deploy = deploy
         self.model = model
         self.data = mujoco.MjData(model)
+        mujoco.mj_forward(model, self.data)  # 算出地形几何体位姿，出生前就能查地面高度
         self.policy = policy
         self.scanner = HeightScanner(model, deploy.scan)
         self.obs = ObservationBuilder(deploy)
@@ -57,13 +59,25 @@ class Sim2Sim:
             mujoco.mj_step(self.model, self.data)
         self.last_action = action
 
-    def ground_below_base(self) -> float:
-        base = self.data.qpos[:3].copy()
+    def ground_height(self, x: float, y: float) -> float:
+        """(x, y) 处地形表面高度：从高处竖直向下只对地形几何体求交；未命中为 −inf。"""
         geomid = np.zeros(1, dtype=np.int32)
-        dist = mujoco.mj_ray(self.model, self.data, base, DOWN, self.groups, 1, -1, geomid)
-        return base[2] - dist if dist >= 0 else -np.inf
+        start = np.array([x, y, RAY_START_Z])
+        dist = mujoco.mj_ray(self.model, self.data, start, DOWN, self.groups, 1, -1, geomid)
+        return RAY_START_Z - dist if dist >= 0 else -np.inf
+
+    def base_height(self) -> float:
+        """基座离脚下地面的高度。"""
+        return float(self.data.qpos[2] - self.ground_height(*self.data.qpos[:2]))
+
+    def base_velocity(self) -> np.ndarray:
+        """基座系 (vx, vy, wz)，与速度命令同一坐标系。"""
+        rot = np.zeros(9)
+        mujoco.mju_quat2Mat(rot, self.data.qpos[3:7])
+        vx, vy, _ = rot.reshape(3, 3).T @ self.data.qvel[:3]
+        return np.array([vx, vy, self.data.qvel[5]])
 
     @property
     def fallen(self) -> bool:
         tilt = np.arccos(np.clip(-projected_gravity(self.data)[2], -1.0, 1.0))
-        return bool(self.data.qpos[2] - self.ground_below_base() < FALL_HEIGHT or tilt > FALL_TILT)
+        return self.base_height() < FALL_HEIGHT or bool(tilt > FALL_TILT)

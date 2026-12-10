@@ -24,7 +24,10 @@ class Flat:
 
 @dataclass(frozen=True)
 class Course:
+    """robot_learning 导出的试验场。tile 为 None 时加载整条（对照检查用）；给出序号时只保留该地形块附近。"""
+
     npz_path: Path
+    tile: int | None = None
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,7 @@ def build_model(deploy: DeployConfig, terrain: Terrain) -> mujoco.MjModel:
 def add_terrain(spec: mujoco.MjSpec, terrain: Terrain) -> None:
     world = spec.worldbody
     if isinstance(terrain, Course):
-        add_hfield(spec, np.load(terrain.npz_path))
+        add_hfield(spec, *crop(np.load(terrain.npz_path), terrain.tile))
         return
     size = terrain.half_size if isinstance(terrain, Flat) else 50.0
     world.add_geom(type=mujoco.mjtGeom.mjGEOM_PLANE, size=[size, size, 0.05], group=TERRAIN_GROUP, rgba=GROUND_RGBA)
@@ -69,12 +72,26 @@ def add_terrain(spec: mujoco.MjSpec, terrain: Terrain) -> None:
         )
 
 
-def add_hfield(spec: mujoco.MjSpec, course) -> None:
-    """heights[行=y, 列=x] 映射到 MuJoCo 高度场：行沿 y 增大，列沿 x 增大，数据归一化到 0–1。"""
+def crop(course, tile: int | None) -> tuple[np.ndarray, np.ndarray, float]:
+    """返回 (heights, origin_xy, resolution)。地形块沿 y 排成一行，按块原点 ±(半个间距 + 1 m) 裁剪行。
+
+    高度场的渲染耗时与采样点数成正比，整条试验场每帧约 0.1 s；只加载一块约快 5 倍。
+    """
     heights = np.asarray(course["heights"], dtype=np.float64)
+    res, origin = float(course["resolution"]), np.asarray(course["origin_xy"], dtype=np.float64)
+    origins = np.asarray(course["tile_origins"])
+    if tile is None or len(origins) < 2:
+        return heights, origin, res
+    half = (origins[1, 1] - origins[0, 1]) / 2 + 1.0
+    lo = max(0, int(np.floor((origins[tile, 1] - half - origin[1]) / res)))
+    hi = min(len(heights), int(np.ceil((origins[tile, 1] + half - origin[1]) / res)) + 1)
+    return heights[lo:hi], origin + [0.0, lo * res], res
+
+
+def add_hfield(spec: mujoco.MjSpec, heights: np.ndarray, origin_xy: np.ndarray, res: float) -> None:
+    """heights[行=y, 列=x] 映射到 MuJoCo 高度场：行沿 y 增大，列沿 x 增大，数据归一化到 0–1。"""
     rows, cols = heights.shape
-    res = float(course["resolution"])
-    x0, y0 = course["origin_xy"]
+    x0, y0 = origin_xy
     z_min, z_max = heights.min(), heights.max()
     span = max(z_max - z_min, 1e-6)
     half_x, half_y = (cols - 1) * res / 2, (rows - 1) * res / 2

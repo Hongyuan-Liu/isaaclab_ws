@@ -1,0 +1,9 @@
+# 录制模式的速度命令时间表：每段持续 duration 秒，vx/vy 单位 m/s（基座系），wz 单位 rad/s。
+# 取值必须在 deploy.yaml 的 command_ranges（训练命令范围）之内。
+# 试验场出生点在地形块 −x 边缘：前进约 7 m 穿过整块（8 m），再原地转向、后退，全程不离开该地形块。
+- {duration: 2, vx: 0.0}
+- {duration: 6, vx: 0.5}
+- {duration: 5, vx: 0.8}
+- {duration: 5, wz: 0.2}
+- {duration: 4, vx: -0.3}
+- {duration: 2, vx: 0.0}
