@@ -2,7 +2,9 @@
 
 基于 **Isaac Lab v3.0.0** 的中文系列教程与配套独立工程工作区，按「专题教程（`topics/`）+ 独立可运行外部工程（`projects/`，各工程独立 `uv` `.venv`）」组织。
 
-当前已收录第一专题 **《Isaac Lab 基础探究：从零上手 G1 平地速度跟踪》** 及其配套工程 [projects/g1_locomotion](projects/g1_locomotion/README.md)（宇树 G1 29 自由度平地速度跟踪，已按版本标签 `v1.0` 封存，后续新专题将在 `projects/` 下另建独立工程）。
+当前已收录第一专题 **《Isaac Lab 基础探究：从零上手 G1 平地速度跟踪》** 及其配套工程 [projects/g1_locomotion](projects/g1_locomotion/README.md)（宇树 G1 29 自由度平地速度跟踪，已按版本标签 `v1.0` 封存）。
+
+另有两个独立工程：[projects/robot_learning](projects/robot_learning/README.md) 训练 G1 粗糙地形速度跟踪（带地形高度扫描），[projects/mujoco_sim2sim](projects/mujoco_sim2sim/README.md) 在 MuJoCo 4.x 中验证它导出的策略。
 
 ## 仓库结构
 
@@ -10,6 +12,8 @@
 isaaclab_ws/
 ├── topics/IsaacLab基础探究/   # 专题一：19 章正文 + 2 篇附录 + 47 张配图（SVG 与生成脚本）
 ├── projects/g1_locomotion/   # 专题一配套：G1 29DOF 平地速度跟踪外部工程（v1.0 封存）
+├── projects/robot_learning/  # 机器人学习工程：G1 粗糙地形速度跟踪（高度扫描、地形课程）
+├── projects/mujoco_sim2sim/  # MuJoCo 4.x sim2sim：对照检查、录制与交互运行
 └── IsaacLab/                 # Git 子模块，固定官方 v3.0.0（e3f7d9ff）
 ```
 
@@ -67,7 +71,7 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 \
   --checkpoint /path/to/model_<N>.pt --device cuda:0 --viz none --output logs/eval.json
 ```
 
-更多工程参数、Viser SSH 隧道和录制说明见 [projects/g1_locomotion/README.md](projects/g1_locomotion/README.md)。
+更多工程参数、Viser SSH 隧道和录制说明见 [projects/g1_locomotion/README.md](projects/g1_locomotion/README.md)。粗糙地形训练与 sim2sim 的命令见 [projects/robot_learning/README.md](projects/robot_learning/README.md) 和 [projects/mujoco_sim2sim/README.md](projects/mujoco_sim2sim/README.md)，各用自己的 `uv` 环境。
 
 ## 专题一：《Isaac Lab 基础探究：从零上手 G1 平地速度跟踪》
 
@@ -114,5 +118,5 @@ OMNI_KIT_ACCEPT_EULA=yes CUDA_VISIBLE_DEVICES=0 \
 
 ## 模型与上游致谢
 
-- 本工程中的宇树 G1 29DOF USD 模型（`projects/g1_locomotion/src/g1_locomotion/assets/data/g1_29dof/`）来自宇树官方 Hugging Face 模型库 `unitreerobotics/unitree_model`，详见 [UPSTREAM_README.md](projects/g1_locomotion/src/g1_locomotion/assets/data/g1_29dof/UPSTREAM_README.md) 与 [来源说明.md](projects/g1_locomotion/src/g1_locomotion/assets/data/g1_29dof/来源说明.md)，使用模型资产请遵守宇树原仓库声明。
+- 本工程中的宇树 G1 29DOF USD 模型（`projects/g1_locomotion/src/g1_locomotion/assets/data/g1_29dof/`）来自宇树官方 Hugging Face 模型库 `unitreerobotics/unitree_model`，详见 [UPSTREAM_README.md](projects/g1_locomotion/src/g1_locomotion/assets/data/g1_29dof/UPSTREAM_README.md) 与 [来源说明.md](projects/g1_locomotion/src/g1_locomotion/assets/data/g1_29dof/来源说明.md)，使用模型资产请遵守宇树原仓库声明。`projects/robot_learning` 使用同一份 USD；`projects/mujoco_sim2sim` 的 MJCF 来自宇树官方 [unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym)，见其 [来源说明.md](projects/mujoco_sim2sim/src/mujoco_sim2sim/robots/g1/来源说明.md)。
 - 任务设计与宇树官方 [unitree_rl_lab](https://github.com/unitreerobotics/unitree_rl_lab) 对齐，框架依赖 NVIDIA 官方 [Isaac Lab v3.0.0](https://github.com/isaac-sim/IsaacLab)。
