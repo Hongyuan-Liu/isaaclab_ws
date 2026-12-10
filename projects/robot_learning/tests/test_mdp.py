@@ -27,7 +27,6 @@ def scan_env(pos_z, hits_z):
     return SimpleNamespace(scene=SimpleNamespace(sensors={"height_scanner": SimpleNamespace(data=data)}))
 
 
-
 class SceneDict(dict):
     """同时支持 scene["robot"] 和 scene.sensors 的伪场景。"""
 
