@@ -1,7 +1,5 @@
 """环境配置：组合场景、观测、奖励、终止，并定义动作、命令、事件、课程和仿真节奏。"""
 
-from isaaclab_visualizers.viser import ViserVisualizerCfg
-
 from isaaclab.envs import ManagerBasedRLEnvCfg, mdp
 from isaaclab.managers import CurriculumTermCfg, EventTermCfg, SceneEntityCfg
 from isaaclab.utils import configclass
@@ -123,7 +121,6 @@ class G1RoughEnvCfg(ManagerBasedRLEnvCfg):
         self.sim.render_interval = self.decimation
         self.sim.physics = PhysxCfg(gpu_max_rigid_patch_count=10 * 2**15)
         self.sim.physics_material = self.scene.terrain.physics_material
-        self.sim.visualizer_cfgs = [ViserVisualizerCfg()]  # 列表形式：官方 --video 只认列表
         self.ui_window_class_type = None
         self.scene.terrain.terrain_generator.curriculum = self.curriculum.terrain is not None
 

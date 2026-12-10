@@ -32,16 +32,17 @@ class HeightScanner:
         self.groups[TERRAIN_GROUP] = 1
         self.geomid = np.zeros(1, dtype=np.int32)
 
-    def hit_heights(self, data: mujoco.MjData) -> np.ndarray:
-        torso = data.xpos[self.body]
+    def ray_xy_world(self, data: mujoco.MjData) -> np.ndarray:
+        """射线落点的世界系水平坐标 (R, 2)：射线网格绕 z 轴转躯干偏航后平移到躯干位置。"""
         yaw = yaw_from_wxyz(data.xquat[self.body])
         c, s = np.cos(yaw), np.sin(yaw)
-        xy = self.scan.ray_xy @ np.array([[c, s], [-s, c]])  # 每行 (x, y) 绕 z 轴旋转 yaw
-        start_z = torso[2] + self.scan.offset_z
-        hits = np.empty(len(xy))
-        for i, (dx, dy) in enumerate(xy):
-            start = np.array([torso[0] + dx, torso[1] + dy, start_z])
-            dist = mujoco.mj_ray(self.model, data, start, DOWN, self.groups, 1, -1, self.geomid)
+        return data.xpos[self.body][:2] + self.scan.ray_xy @ np.array([[c, s], [-s, c]])
+
+    def hit_heights(self, data: mujoco.MjData) -> np.ndarray:
+        start_z = data.xpos[self.body][2] + self.scan.offset_z
+        hits = np.empty(len(self.scan.ray_xy))
+        for i, (x, y) in enumerate(self.ray_xy_world(data)):
+            dist = mujoco.mj_ray(self.model, data, np.array([x, y, start_z]), DOWN, self.groups, 1, -1, self.geomid)
             hits[i] = start_z - dist if dist >= 0 else np.inf
         return hits
 

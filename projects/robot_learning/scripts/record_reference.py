@@ -122,9 +122,11 @@ def main() -> None:
             "torso_quat_wxyz",
             "policy_frame",
             "policy_obs",
+            "just_reset",  # 上一步结束了回合：这一帧 Isaac 的扫描仍是重置前的读数，对照时跳过
         )
         record = {k: [] for k in keys}
         obs = vec_env.get_observations()
+        just_reset = torch.zeros(base.num_envs, dtype=torch.bool, device=base.device)
         with torch.inference_mode():
             for _ in range(args.steps):
                 data = robot.data
@@ -142,10 +144,12 @@ def main() -> None:
                     xyzw_to_wxyz(data.body_quat_w.torch[:, torso]),
                     newest_frame(policy_obs, dims, env_cfg.observations.policy.history_length),
                     policy_obs,
+                    just_reset,
                 )
                 for k, v in zip(keys, values, strict=True):
                     record[k].append(v.cpu().numpy().copy())
-                obs, _, _, _ = vec_env.step(policy(obs))
+                obs, _, dones, _ = vec_env.step(policy(obs))
+                just_reset = dones.bool()
         stacked = {k: np.stack(v) for k, v in record.items()}
         stacked["height_scan"] = stacked["policy_frame"][..., -dims[-1] :]
         np.savez_compressed(out_dir / "reference.npz", **stacked, term_dims=np.array(dims))
