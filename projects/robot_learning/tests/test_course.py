@@ -35,10 +35,12 @@ class CourseTests(unittest.TestCase):
 
     def test_rasterize_rows_are_y(self):
         # 只在 y>1 的一半抬高：上半部分的行应当更高。
-        step = trimesh.util.concatenate([
-            trimesh.creation.box(extents=(1.0, 2.0, 0.1)).apply_translation((0.5, 1.0, 0.05)),
-            trimesh.creation.box(extents=(1.0, 0.8, 0.2)).apply_translation((0.5, 1.6, 0.1)),
-        ])
+        step = trimesh.util.concatenate(
+            [
+                trimesh.creation.box(extents=(1.0, 2.0, 0.1)).apply_translation((0.5, 1.0, 0.05)),
+                trimesh.creation.box(extents=(1.0, 0.8, 0.2)).apply_translation((0.5, 1.6, 0.1)),
+            ]
+        )
         h = rasterize(step, resolution=0.1)["heights"]
         self.assertAlmostEqual(float(h[16, 5]), 0.2, places=5)
         self.assertAlmostEqual(float(h[4, 5]), 0.1, places=5)

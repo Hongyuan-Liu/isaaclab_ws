@@ -4,6 +4,6 @@
 - {duration: 2, vx: 0.0}
 - {duration: 6, vx: 0.5}
 - {duration: 5, vx: 0.8}
-- {duration: 5, wz: 0.2}
+- {duration: 5, wz: 0.1}
 - {duration: 4, vx: -0.3}
 - {duration: 2, vx: 0.0}

@@ -147,10 +147,10 @@ projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim run --exported <run>/exported -
 ```yaml
 - {duration: 2, vx: 0.0}     # 站立 2 s
 - {duration: 6, vx: 0.5}     # 前进 0.5 m/s
-- {duration: 5, wz: 0.2}     # 原地左转 0.2 rad/s
+- {duration: 5, wz: 0.1}     # 原地左转 0.1 rad/s
 ```
 
-单位：vx、vy 为 m/s（基座坐标系，前、左为正），wz 为 rad/s（左转为正）。取值超出 `deploy.yaml` 的 `command_ranges`（训练命令的上限）会直接报错，因为超出训练范围的命令测不出有意义的结果。默认命令表 [commands/default.yaml](../commands/default.yaml) 共 24 s：站立、0.5 m/s 前进、0.8 m/s 前进、原地转向、后退、站立，前进总距离约 7 m，正好穿过一块 8 m 的地形。
+单位：vx、vy 为 m/s（基座坐标系，前、左为正），wz 为 rad/s（左转为正）。取值超出 `deploy.yaml` 的 `command_ranges`（训练中实际采样到的命令范围；wz 只有 ±0.1 rad/s）会直接报错，因为超出训练范围的命令测不出有意义的结果。默认命令表 [commands/default.yaml](../commands/default.yaml) 共 24 s：站立、0.5 m/s 前进、0.8 m/s 前进、原地转向、后退、站立，前进总距离约 7 m，正好穿过一块 8 m 的地形。
 
 ### 5.2 浏览器交互（SSH + Viser）
 

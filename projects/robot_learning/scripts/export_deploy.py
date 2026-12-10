@@ -17,9 +17,10 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, required=True, help="训练 run 中的 model_N.pt")
     run_dir = parser.parse_args().checkpoint.resolve().parent
 
-    deploy = build_deploy_config(G1RoughEnvCfg())
+    env_cfg = G1RoughEnvCfg()
     with open(run_dir / "params" / "env.yaml") as f:
-        check_against_snapshot(deploy, yaml.unsafe_load(f))  # 快照含 Python 元组标签，需 unsafe_load
+        check_against_snapshot(env_cfg, yaml.unsafe_load(f))  # 快照含 Python 元组标签，需 unsafe_load
+    deploy = build_deploy_config(env_cfg)
 
     out = run_dir / "exported" / "deploy.yaml"
     out.parent.mkdir(exist_ok=True)

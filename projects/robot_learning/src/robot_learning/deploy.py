@@ -8,6 +8,7 @@ import re
 
 from isaaclab.managers import ObservationTermCfg
 from isaaclab.sensors.ray_caster.patterns import grid_pattern
+from isaaclab.utils.dict import class_to_dict
 
 from robot_learning.assets.g1 import JOINT_NAMES
 
@@ -74,7 +75,8 @@ def build_deploy_config(env_cfg, task_id: str = "RobotLearning-Velocity-Rough-G1
         for name, term in observation_terms(policy)
     ]
     scan_term = dict(observation_terms(policy))["height_scan"]
-    ranges = env_cfg.commands.base_velocity.limit_ranges
+    # 命令范围取训练能到达的：线速度课程把 vx、vy 放宽到 limit_ranges，偏航不在课程里，始终是初始 ranges。
+    command = env_cfg.commands.base_velocity
     return {
         "task_id": task_id,
         "robot": "g1_29dof",
@@ -98,40 +100,54 @@ def build_deploy_config(env_cfg, task_id: str = "RobotLearning-Velocity-Rough-G1
             "clip": [float(c) for c in scan_term.clip],
         },
         "command_ranges": {
-            "lin_vel_x": list(ranges.lin_vel_x),
-            "lin_vel_y": list(ranges.lin_vel_y),
-            "ang_vel_z": list(ranges.ang_vel_z),
+            "lin_vel_x": list(command.limit_ranges.lin_vel_x),
+            "lin_vel_y": list(command.limit_ranges.lin_vel_y),
+            "ang_vel_z": list(command.ranges.ang_vel_z),
         },
     }
 
 
-def check_against_snapshot(deploy: dict, env_snapshot: dict) -> None:
-    """训练 run 的 params/env.yaml 与当前代码生成的部署配置不一致时报错，防止代码改动后导出错配参数。"""
-    policy = env_snapshot["observations"]["policy"]
-    scanner = env_snapshot["scene"]["height_scanner"]
-    snapshot_terms = [k for k, v in policy.items() if isinstance(v, dict) and "func" in v]
-    expected = {
-        "observation names": ([o["name"] for o in deploy["observations"]], snapshot_terms),
-        "history_length": (deploy["observations"][0]["history_length"], policy["history_length"]),
-        "history_order": (deploy["history_order"], policy["history_order"]),
-        "scan resolution": (
-            deploy["height_scan"]["ray_xy"][1][0] - deploy["height_scan"]["ray_xy"][0][0],
-            scanner["pattern_cfg"]["resolution"],
-        ),
-        "scan size": (_extent(deploy["height_scan"]["ray_xy"]), [float(v) for v in scanner["pattern_cfg"]["size"]]),
-        "scan offset_z": (deploy["height_scan"]["offset_z"], list(scanner["offset"]["pos"])[2]),
-    }
-    mismatched = {k: v for k, v in expected.items() if not _same(*v)}
+# 决定策略输入输出含义的配置子树：训练后其中任何一项改动，都意味着导出的部署参数不再是训练时的。
+DEPLOY_RELEVANT = (
+    "observations.policy",
+    "actions.joint_position",
+    "scene.robot.actuators",
+    "scene.robot.init_state.joint_pos",
+    "scene.robot.joint_ordering",
+    "scene.height_scanner",
+    "commands.base_velocity.ranges",
+    "commands.base_velocity.limit_ranges",
+    "sim.dt",
+    "decimation",
+)
+IGNORED_KEYS = {"noise", "debug_vis", "visualizer_cfg"}  # 只影响训练或显示
+ENV_NAMESPACE = re.compile(r"^/World/envs/env_\[\^/\]\+")  # 快照里 {ENV_REGEX_NS} 已被展开成这个形式
+
+
+def check_against_snapshot(env_cfg, env_snapshot: dict) -> None:
+    """当前任务配置与训练 run 的 params/env.yaml 在 DEPLOY_RELEVANT 子树上逐项比较，不一致时列出路径并报错。"""
+    current = class_to_dict(env_cfg)
+    mismatched = []
+    for path in DEPLOY_RELEVANT:
+        mismatched += _diff(_get(current, path), _get(env_snapshot, path), path)
     if mismatched:
-        raise ValueError(f"部署配置与训练快照不一致：{mismatched}")
+        raise ValueError("部署配置与训练快照不一致（训练后改过配置？）：" + "; ".join(mismatched))
 
 
-def _extent(rays: list[list[float]]) -> list[float]:
-    xs, ys = zip(*rays, strict=True)
-    return [round(max(xs) - min(xs), 6), round(max(ys) - min(ys), 6)]
+def _get(tree: dict, path: str):
+    for key in path.split("."):
+        tree = tree[key]
+    return tree
 
 
-def _same(a, b) -> bool:
-    if isinstance(a, float) or isinstance(b, float):
-        return abs(float(a) - float(b)) < 1e-6
-    return a == b
+def _diff(a, b, path: str) -> list[str]:
+    if isinstance(a, dict) and isinstance(b, dict):
+        keys = (set(a) | set(b)) - IGNORED_KEYS
+        return [d for k in sorted(keys) for d in _diff(a.get(k), b.get(k), f"{path}.{k}")]
+    if isinstance(a, list | tuple) and isinstance(b, list | tuple) and len(a) == len(b):
+        return [d for i, (x, y) in enumerate(zip(a, b, strict=True)) for d in _diff(x, y, f"{path}[{i}]")]
+    if isinstance(a, int | float) and isinstance(b, int | float) and not isinstance(a, bool):
+        return [] if abs(a - b) < 1e-9 else [f"{path}: {b} -> {a}"]
+    if isinstance(b, str):
+        b = ENV_NAMESPACE.sub("{ENV_REGEX_NS}", b)
+    return [] if a == b else [f"{path}: {b} -> {a}"]

@@ -51,23 +51,58 @@ class DeployTests(unittest.TestCase):
         np.testing.assert_allclose(rays[17], [-0.8, -0.4], atol=1e-6)
         self.assertEqual((scan["body"], scan["offset_z"], scan["offset"]), ("torso_link", 20.0, 0.5))
 
-    def test_command_ranges(self):
-        self.assertEqual(self.deploy["command_ranges"]["lin_vel_x"], [-0.5, 1.0])
+    def test_command_ranges_are_what_training_reaches(self):
+        # 线速度课程把 vx、vy 放宽到 limit_ranges；偏航课程不动，始终是初始范围 ±0.1。
+        ranges = self.deploy["command_ranges"]
+        self.assertEqual((ranges["lin_vel_x"], ranges["lin_vel_y"]), ([-0.5, 1.0], [-0.3, 0.3]))
+        self.assertEqual(ranges["ang_vel_z"], [-0.1, 0.1])
+
+    def snapshot(self):
+        return class_to_dict(G1RoughEnvCfg())
+
+    def assert_mismatch(self, snapshot, path):
+        with self.assertRaisesRegex(ValueError, path):
+            check_against_snapshot(G1RoughEnvCfg(), snapshot)
 
     def test_snapshot_match_passes(self):
-        check_against_snapshot(self.deploy, class_to_dict(G1RoughEnvCfg()))
+        check_against_snapshot(G1RoughEnvCfg(), self.snapshot())
 
-    def test_snapshot_scan_size_mismatch_raises(self):
-        snapshot = class_to_dict(G1RoughEnvCfg())
-        snapshot["scene"]["height_scanner"]["pattern_cfg"]["size"] = [2.0, 1.0]
-        with self.assertRaisesRegex(ValueError, "scan size"):
-            check_against_snapshot(self.deploy, snapshot)
+    def test_snapshot_with_expanded_env_namespace_passes(self):
+        # 训练时 Isaac 已把 {ENV_REGEX_NS} 展开写进 params/env.yaml。
+        snapshot = self.snapshot()
+        snapshot["scene"]["height_scanner"]["prim_path"] = "/World/envs/env_[^/]+/Robot/torso_link"
+        check_against_snapshot(G1RoughEnvCfg(), snapshot)
 
-    def test_snapshot_mismatch_raises(self):
-        snapshot = class_to_dict(G1RoughEnvCfg())
-        snapshot["observations"]["policy"]["history_length"] = 3
-        with self.assertRaisesRegex(ValueError, "history_length"):
-            check_against_snapshot(self.deploy, snapshot)
+    def test_snapshot_noise_change_is_ignored(self):
+        snapshot = self.snapshot()
+        snapshot["observations"]["policy"]["height_scan"]["noise"]["n_max"] = 0.2  # 噪声只影响训练
+        check_against_snapshot(G1RoughEnvCfg(), snapshot)
+
+    def test_snapshot_mismatches_raise(self):
+        cases = {
+            "observations.policy.history_length": lambda s: s["observations"]["policy"].update(history_length=3),
+            "observations.policy.joint_vel_rel.scale": lambda s: s["observations"]["policy"]["joint_vel_rel"].update(
+                scale=0.1
+            ),
+            "actions.joint_position.scale": lambda s: s["actions"]["joint_position"].update(scale=0.5),
+            "scene.robot.actuators.hip_roll_knee.stiffness": lambda s: s["scene"]["robot"]["actuators"][
+                "hip_roll_knee"
+            ]["stiffness"].update({".*_knee_joint": 120.0}),
+            "scene.robot.init_state.joint_pos": lambda s: s["scene"]["robot"]["init_state"]["joint_pos"].update(
+                {".*_knee_joint": 0.4}
+            ),
+            "sim.dt": lambda s: s["sim"].update(dt=0.002),
+            "decimation": lambda s: s.update(decimation=10),
+            "scene.height_scanner.pattern_cfg.size": lambda s: s["scene"]["height_scanner"]["pattern_cfg"].update(
+                size=[2.0, 1.0]
+            ),
+            "scene.height_scanner.ray_alignment": lambda s: s["scene"]["height_scanner"].update(ray_alignment="base"),
+        }
+        for path, mutate in cases.items():
+            with self.subTest(path=path):
+                snapshot = self.snapshot()
+                mutate(snapshot)
+                self.assert_mismatch(snapshot, path.replace(".", r"\."))
 
 
 if __name__ == "__main__":
