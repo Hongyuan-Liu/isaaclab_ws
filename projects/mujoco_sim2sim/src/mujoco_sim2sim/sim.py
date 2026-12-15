@@ -1,4 +1,4 @@
-"""Sim2Sim 控制循环：观测 → 策略 → 关节目标 → decimation 个物理步的 PD 力矩。
+"""Sim2Sim 控制循环：观测 → 策略 → 关节目标 → 一个控制周期内逐物理步计算 PD 力矩。
 
 Isaac 侧执行器是 PhysX 隐式 PD，这里在每个物理步显式计算
 τ = clip(kp·(q* − q) − kd·q̇, ±effort_limit) 并写入 MuJoCo 的电机（gear = 1）。
@@ -53,7 +53,7 @@ class Sim2Sim:
         action = self.policy(self.obs(self.state()))
         target = self.deploy.default_joint_pos + self.deploy.action_scale * action
         d = self.deploy
-        for _ in range(d.decimation):
+        for _ in range(round(d.sim_dt * d.decimation / self.model.opt.timestep)):  # 一个控制周期
             q, qd = self.data.qpos[7:], self.data.qvel[6:]
             self.data.ctrl[:] = np.clip(d.kp * (target - q) - d.kd * qd, -d.effort_limit, d.effort_limit)
             mujoco.mj_step(self.model, self.data)

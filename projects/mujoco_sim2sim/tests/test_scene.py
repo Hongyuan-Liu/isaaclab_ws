@@ -46,11 +46,16 @@ def ray_height(model, x, y):
 class SceneTests(unittest.TestCase):
     def test_model_uses_deploy_timing_and_armature(self):
         model = build_model(DEPLOY, Flat())
-        self.assertAlmostEqual(model.opt.timestep, DEPLOY.sim_dt)
+        self.assertAlmostEqual(model.opt.timestep, DEPLOY.sim_dt / 2)  # 硬接触要更小的步长，见 CONTACT_SOLREF
         np.testing.assert_allclose(model.dof_armature[6:], DEPLOY.armature)
         np.testing.assert_allclose(model.dof_damping[6:], 0.0)
         np.testing.assert_allclose(model.dof_frictionloss[6:], 0.0)
         self.assertNotIn("floor", [model.geom(i).name for i in range(model.ngeom)])
+
+    def test_contacts_are_stiff_like_physx(self):
+        model = build_model(DEPLOY, Flat())
+        np.testing.assert_allclose(model.geom_solref, np.tile([0.005, 2.0], (model.ngeom, 1)))
+        self.assertGreaterEqual(model.geom_solref[0, 0], 2 * model.opt.timestep)  # MuJoCo 稳定性要求
 
     def test_course_hfield_matches_npz(self):
         with tempfile.TemporaryDirectory() as tmp:

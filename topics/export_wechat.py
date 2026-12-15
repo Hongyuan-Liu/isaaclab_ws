@@ -142,7 +142,20 @@ def build_gitee_url(repo_url: str, ref: str, rel_repo_path: str, fragment: str) 
     return f"{url}#{fragment}" if fragment else url
 
 
-def rewrite_markdown(text: str, src_file: Path, repo_url: str, ref: str, png_dir: Path, add_footer: bool) -> str:
+COVER_LINE_RE = re.compile(r"^(!\[[^\]]*\]\(images/[^)]+-00-封面\.png\))$", re.MULTILINE)
+H1_LINE_RE = re.compile(r"^(# .+)$", re.MULTILINE)
+
+
+def insert_top_banner(text: str, banner: str) -> str:
+    """将系列与源码提示插入封面图正下方；无封面图（如附录）时插在 H1 标题正下方。"""
+    if COVER_LINE_RE.search(text):
+        return COVER_LINE_RE.sub(lambda m: f"{m.group(1)}\n\n{banner}", text, count=1)
+    if H1_LINE_RE.search(text):
+        return H1_LINE_RE.sub(lambda m: f"{m.group(1)}\n\n{banner}", text, count=1)
+    return f"{banner}\n\n{text}"
+
+
+def rewrite_markdown(text: str, src_file: Path, repo_url: str, ref: str, png_dir: Path, add_banner: bool) -> str:
     missing_pngs: list[str] = []
 
     def replace_link(match: re.Match[str]) -> str:
@@ -173,22 +186,21 @@ def rewrite_markdown(text: str, src_file: Path, repo_url: str, ref: str, png_dir
     if missing_pngs:
         raise FileNotFoundError(f"{src_file.name} 引用了缺失的 PNG：{', '.join(missing_pngs)}")
 
-    if add_footer and src_file.name != "README.md":
+    if add_banner and src_file.name != "README.md":
         base_url = repo_url.rstrip("/")
         if ref == "main":
-            repo_note = f"已开源至 Gitee：`{base_url}`（建议复制链接到浏览器打开）。"
+            repo_note = f"已开源至 Gitee：`{base_url}`（复制链接到浏览器打开）。"
         else:
             tree_url = f"{base_url}/tree/{quote(ref)}"
             repo_note = (
-                f"已开源至 Gitee（对应版本 `{ref}`）：`{tree_url}`"
-                f"（建议复制链接到浏览器打开；克隆仓库后可执行 `git checkout {ref}` 切换到本文对应版本）。"
+                f"已开源至 Gitee（版本 `{ref}`）：`{tree_url}`"
+                f"（复制链接到浏览器打开；克隆后 `git checkout {ref}` 对齐本文代码）。"
             )
-        footer = (
-            "\n\n---\n\n"
-            "> **配套源码与完整系列目录**：本文属于《Isaac Lab 基础探究：从零上手 G1 平地速度跟踪》系列教程，"
-            f"配套可运行工程 `projects/g1_locomotion` 与完整源码{repo_note}\n"
+        banner = (
+            "> **系列与配套源码**：本文属于《Isaac Lab 基础探究：从零上手 G1 平地速度跟踪》系列教程，"
+            f"配套可运行工程 `projects/g1_locomotion` {repo_note}"
         )
-        out = out.rstrip() + footer
+        out = insert_top_banner(out, banner)
 
     return out
 
@@ -201,7 +213,7 @@ def main() -> None:
     parser.add_argument("--dpi", type=int, default=150, help="导出 PNG 的分辨率（默认 150）")
     parser.add_argument("--skip-images", action="store_true", help="跳过图片检查与生成，仅重写 Markdown")
     parser.add_argument("--force-images", action="store_true", help="强制重新生成全部 PNG（忽略已有缓存）")
-    parser.add_argument("--no-footer", action="store_true", help="不在文末追加 Gitee 仓库导流说明")
+    parser.add_argument("--no-banner", action="store_true", help="不在封面图下方插入系列与 Gitee 源码说明")
     args = parser.parse_args()
 
     out_dir: Path = args.output
@@ -225,7 +237,7 @@ def main() -> None:
             repo_url=args.repo_url,
             ref=args.ref,
             png_dir=png_dir,
-            add_footer=not args.no_footer,
+            add_banner=not args.no_banner,
         )
         if "../../projects/" in converted:
             raise ValueError(f"{md_file.name} 仍残留相对源码路径")

@@ -13,7 +13,6 @@ from pathlib import Path
 import gymnasium as gym
 import numpy as np
 import torch
-import trimesh
 
 from isaaclab.app import add_launcher_args, launch_simulation
 
@@ -25,37 +24,11 @@ from isaaclab_rl.rsl_rl import (
 )
 
 import robot_learning.tasks  # noqa: F401 -- 注册任务
-from robot_learning.course import course_terrain_cfg, rasterize
+from robot_learning.course import course_env_cfg, rasterize, scanned_terrain_mesh
 from robot_learning.tasks.velocity.config.g1_rough import TASK_ID
 from robot_learning.tasks.velocity.config.g1_rough.agents.rsl_rl_ppo_cfg import G1RoughPPORunnerCfg
-from robot_learning.tasks.velocity.config.g1_rough.env_cfg import G1RoughEnvCfg
 
 COMMAND = (0.5, 0.0, 0.0)
-
-
-def course_env_cfg(difficulty: float, device: str) -> G1RoughEnvCfg:
-    cfg = G1RoughEnvCfg()
-    cfg.sim.device = device
-    cfg.scene.terrain.terrain_generator = course_terrain_cfg(cfg.scene.terrain.terrain_generator, difficulty)
-    cfg.scene.terrain.max_init_terrain_level = 0
-    cfg.scene.num_envs = cfg.scene.terrain.terrain_generator.num_cols  # 每块地形一个环境
-    cfg.observations.policy.enable_corruption = False
-    cfg.events.push = None
-    cfg.curriculum.terrain = None
-    cfg.curriculum.velocity = None
-    command = cfg.commands.base_velocity
-    command.rel_standing_envs = 0.0
-    command.ranges.lin_vel_x, command.ranges.lin_vel_y, command.ranges.ang_vel_z = ((c, c) for c in COMMAND)
-    return cfg
-
-
-def scanned_terrain_mesh(scanner) -> trimesh.Trimesh:
-    """高度扫描器求交用的地形网格（世界坐标），即 Isaac 侧扫描实际看到的几何。
-
-    不能用同一配置重新生成：random_rough 等高度场地形取自全局 numpy 随机数，生成器的 seed 管不到。
-    """
-    wp_mesh = type(scanner).meshes[(scanner.cfg.mesh_prim_paths[0], scanner.device)]
-    return trimesh.Trimesh(wp_mesh.points.numpy(), wp_mesh.indices.numpy().reshape(-1, 3), process=False)
 
 
 def xyzw_to_wxyz(q: torch.Tensor) -> torch.Tensor:
@@ -83,6 +56,8 @@ def main() -> None:
     out_dir.mkdir(exist_ok=True)
 
     env_cfg = course_env_cfg(args.difficulty, args.device or "cuda:0")
+    command = env_cfg.commands.base_velocity
+    command.ranges.lin_vel_x, command.ranges.lin_vel_y, command.ranges.ang_vel_z = ((c, c) for c in COMMAND)
     with launch_simulation(env_cfg, args):
         env = gym.make(TASK_ID, cfg=env_cfg)
         vec_env = RslRlVecEnvWrapper(env)

@@ -13,6 +13,8 @@ import trimesh
 from isaaclab.terrains import TerrainGeneratorCfg
 from isaaclab.utils.warp import convert_to_warp_mesh, raycast_mesh
 
+from robot_learning.tasks.velocity.config.g1_rough.env_cfg import G1RoughEnvCfg
+
 
 def course_terrain_cfg(base: TerrainGeneratorCfg, difficulty: float, seed: int = 0) -> TerrainGeneratorCfg:
     """1 行 × N 列：N 为子地形种数，比例相同，课程模式下每列恰好一种，顺序同 sub_terrains。"""
@@ -27,6 +29,34 @@ def course_terrain_cfg(base: TerrainGeneratorCfg, difficulty: float, seed: int =
     cfg.seed = seed
     cfg.use_cache = False
     return cfg
+
+
+def course_env_cfg(difficulty: float, device: str) -> G1RoughEnvCfg:
+    """试验场环境：每块地形一个机器人，标称动力学（摩擦 1.0，不做质量随机化），
+    关闭观测噪声、推扰和课程，不站立命令。"""
+    cfg = G1RoughEnvCfg()
+    cfg.sim.device = device
+    cfg.scene.terrain.terrain_generator = course_terrain_cfg(cfg.scene.terrain.terrain_generator, difficulty)
+    cfg.scene.terrain.max_init_terrain_level = 0
+    cfg.scene.num_envs = cfg.scene.terrain.terrain_generator.num_cols
+    cfg.observations.policy.enable_corruption = False
+    cfg.events.material.params["static_friction_range"] = (1.0, 1.0)
+    cfg.events.material.params["dynamic_friction_range"] = (1.0, 1.0)
+    cfg.events.torso_mass = None
+    cfg.events.push = None
+    cfg.curriculum.terrain = None
+    cfg.curriculum.velocity = None
+    cfg.commands.base_velocity.rel_standing_envs = 0.0
+    return cfg
+
+
+def scanned_terrain_mesh(scanner) -> trimesh.Trimesh:
+    """高度扫描器求交用的地形网格（世界坐标），即 Isaac 侧扫描实际看到的几何。
+
+    不能用同一配置重新生成：random_rough 等高度场地形取自全局 numpy 随机数，生成器的 seed 管不到。
+    """
+    wp_mesh = type(scanner).meshes[(scanner.cfg.mesh_prim_paths[0], scanner.device)]
+    return trimesh.Trimesh(wp_mesh.points.numpy(), wp_mesh.indices.numpy().reshape(-1, 3), process=False)
 
 
 def rasterize(mesh: trimesh.Trimesh, resolution: float = 0.02, device: str = "cpu") -> dict:
@@ -47,3 +77,15 @@ def rasterize(mesh: trimesh.Trimesh, resolution: float = 0.02, device: str = "cp
         "origin_xy": np.array([x_min, y_min], dtype=np.float64),
         "resolution": float(resolution),
     }
+
+
+def ground_height(course: dict, xy: np.ndarray) -> np.ndarray:
+    """高度表上 (N, 2) 个水平位置的地面高度，格点之间双线性插值。"""
+    heights = course["heights"]
+    u = (np.asarray(xy) - course["origin_xy"]) / course["resolution"]
+    i0 = np.clip(np.floor(u).astype(int), 0, [heights.shape[1] - 2, heights.shape[0] - 2])
+    fx, fy = (u - i0).T
+    x0, y0 = i0.T
+    h00, h01 = heights[y0, x0], heights[y0, x0 + 1]
+    h10, h11 = heights[y0 + 1, x0], heights[y0 + 1, x0 + 1]
+    return (1 - fy) * ((1 - fx) * h00 + fx * h01) + fy * ((1 - fx) * h10 + fx * h11)

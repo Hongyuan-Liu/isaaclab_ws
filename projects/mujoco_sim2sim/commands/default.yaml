@@ -1,9 +1,24 @@
 # 录制模式的速度命令时间表：每段持续 duration 秒，vx/vy 单位 m/s（基座系），wz 单位 rad/s。
-# 取值必须在 deploy.yaml 的 command_ranges（训练命令范围）之内。
-# 试验场出生点在地形块 −x 边缘：前进约 7 m 穿过整块（8 m），再原地转向、后退，全程不离开该地形块。
-- {duration: 2, vx: 0.0}
-- {duration: 6, vx: 0.5}
-- {duration: 5, vx: 0.8}
-- {duration: 5, wz: 0.1}
-- {duration: 4, vx: -0.3}
-- {duration: 2, vx: 0.0}
+# 取值必须在 deploy.yaml 的 command_ranges（训练中实际采样到的命令范围）之内。
+# 共约 2 分钟。出生点在地形块 −x 边缘内 0.5 m（x ≈ −3.5 m）；每次前进不超过约 6 m、随后后退回来，
+# 全程不离开这块 8 m 的地形。右侧注释是该段结束时机器人大致的 x 位置（相对地形块中心）。
+- {duration: 3, vx: 0.0}     # 站立                      x ≈ −3.5
+- {duration: 8, vx: 0.5}     # 前进 0.5 m/s              x ≈ +0.5
+- {duration: 2, vx: 0.0}     # 站立
+- {duration: 5, wz: 0.1}     # 原地左转
+- {duration: 5, wz: -0.1}    # 原地右转，转回原朝向
+- {duration: 13, vx: -0.3}   # 后退 0.3 m/s              x ≈ −3.4
+- {duration: 2, vx: 0.0}     # 站立
+- {duration: 5, vx: 0.8}     # 前进 0.8 m/s              x ≈ +0.6
+- {duration: 5, vy: 0.2}     # 向左横移
+- {duration: 5, vy: -0.2}    # 向右横移，回到中线
+- {duration: 13, vx: -0.3}   # 后退                      x ≈ −3.3
+- {duration: 2, vx: 0.0}     # 站立
+- {duration: 12, vx: 0.5}    # 前进 0.5 m/s              x ≈ +2.7
+- {duration: 3, vx: 0.0}     # 站立
+- {duration: 5, wz: 0.1}     # 原地左转
+- {duration: 5, wz: -0.1}    # 原地右转
+- {duration: 12, vx: -0.5}   # 后退 0.5 m/s              x ≈ −3.3
+- {duration: 2, vx: 0.0}     # 站立
+- {duration: 10, vx: 0.3}    # 慢速前进 0.3 m/s          x ≈ −0.3
+- {duration: 3, vx: 0.0}     # 站立

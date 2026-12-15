@@ -1,5 +1,7 @@
 """场景：粗糙地形、G1、躯干高度扫描器、接触传感器和灯光。"""
 
+import copy
+
 import isaaclab.sim as sim_utils
 from isaaclab.assets import ArticulationCfg, AssetBaseCfg
 from isaaclab.scene import InteractiveSceneCfg
@@ -11,6 +13,12 @@ from isaaclab_physx.sim.spawners.materials import RigidBodyMaterialCfg
 
 from robot_learning.assets.g1 import G1_CFG
 
+# 官方粗糙地形的六种子地形，比例改为 20 列里 4/3/4/6/2/1 列：粗糙地面是摔倒的大头，从几乎不摔的下台阶、
+# 下坡各让出 1 列给它（见 docs/问题与修复记录.md 第 18 条）。课程模式下按比例分列，不是随机抽样。
+TERRAINS_CFG = copy.deepcopy(ROUGH_TERRAINS_CFG)
+for _name, _p in zip(TERRAINS_CFG.sub_terrains, (0.2, 0.15, 0.2, 0.3, 0.1, 0.05), strict=True):
+    TERRAINS_CFG.sub_terrains[_name].proportion = _p
+
 
 @configclass
 class RoughSceneCfg(InteractiveSceneCfg):
@@ -18,8 +26,8 @@ class RoughSceneCfg(InteractiveSceneCfg):
     terrain = TerrainImporterCfg(
         prim_path="/World/ground",
         terrain_type="generator",
-        terrain_generator=ROUGH_TERRAINS_CFG,
-        max_init_terrain_level=ROUGH_TERRAINS_CFG.num_rows - 1,
+        terrain_generator=TERRAINS_CFG,
+        max_init_terrain_level=TERRAINS_CFG.num_rows - 1,
         collision_group=-1,
         physics_material=RigidBodyMaterialCfg(
             static_friction=1.0,

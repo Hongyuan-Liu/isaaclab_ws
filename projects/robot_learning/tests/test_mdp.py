@@ -6,11 +6,13 @@ from types import SimpleNamespace
 import torch
 
 from isaaclab.managers import SceneEntityCfg
+from isaaclab.utils.math import quat_from_euler_xyz
 
 from robot_learning.tasks.velocity.mdp import (
     ground_height_below,
     illegal_reset_contact,
     safe_height_scan,
+    stance_foot_tilt,
     swing_clearance,
 )
 
@@ -93,6 +95,32 @@ class SwingClearanceTests(unittest.TestCase):
     def test_world_height_without_sensor(self):
         out = swing_clearance(self.env, self.feet, **self.params)
         self.assertLess(out.item(), 1.0)
+
+
+class StanceFootTiltTests(unittest.TestCase):
+    """撑地脚（接触力超过阈值）脚掌不平的惩罚：Σ sin²(倾角)，摆动脚不计。"""
+
+    def env(self, roll_deg, force_z):
+        # 两只脚：左脚横滚 roll_deg[0]，右脚 roll_deg[1]；竖直接触力分别为 force_z。
+        roll = torch.tensor(roll_deg).deg2rad()
+        quat = quat_from_euler_xyz(roll, torch.zeros(2), torch.zeros(2))[None]  # (1, 2, 4)
+        robot = SimpleNamespace(data=SimpleNamespace(body_quat_w=wrap(quat)))
+        history = torch.zeros(1, 3, 2, 3)
+        history[0, 0, :, 2] = torch.tensor(force_z)
+        sensor = SimpleNamespace(data=SimpleNamespace(net_forces_w_history=wrap(history)))
+        return SimpleNamespace(scene=make_scene({"robot": robot}, {"contact_forces": sensor}))
+
+    def setUp(self):
+        self.feet, self.contacts = SceneEntityCfg("robot"), SceneEntityCfg("contact_forces")
+        self.feet.body_ids = self.contacts.body_ids = [0, 1]
+
+    def test_tilted_stance_foot_is_penalized(self):
+        out = stance_foot_tilt(self.env([30.0, 0.0], [300.0, 300.0]), self.contacts, self.feet, threshold=1.0)
+        torch.testing.assert_close(out, torch.tensor([0.25]))  # sin²30° = 0.25，平放的右脚为 0
+
+    def test_swing_foot_is_ignored(self):
+        out = stance_foot_tilt(self.env([30.0, 30.0], [0.0, 0.5]), self.contacts, self.feet, threshold=1.0)
+        torch.testing.assert_close(out, torch.zeros(1))
 
 
 class IllegalResetContactTests(unittest.TestCase):

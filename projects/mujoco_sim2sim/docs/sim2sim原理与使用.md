@@ -34,11 +34,15 @@ MuJoCo 端不导入 Isaac Lab，也不装 PyTorch。它在一个独立的 uv 环
 
 策略只认它训练时见过的输入格式。下面每一项不一致，都会让策略看到"错误的世界"，结果往往不是直接摔倒，而是走歪、乱抖或在特定地形上失控。
 
-**时序**。物理步长 0.005 s，每 4 步推理一次（50 Hz）。MuJoCo 模型的 `timestep` 在组装时设成 `deploy.yaml` 的 `sim_dt`，控制循环按 `decimation` 步进。
+**时序**。Isaac 物理步长 0.005 s，每 4 步推理一次（50 Hz）。MuJoCo 端推理频率相同，物理步取它的一半（0.0025 s，原因见下面的"接触"），控制循环按"控制周期 ÷ 物理步"在每次推理后走 8 步。
+
+**接触**。PhysX 的接触近乎刚性；MuJoCo 的接触是软约束，默认 `solref = (0.02, 1)` 下脚会陷进地面几毫米，在台阶边、方块棱上容易卡住。[scene.py](../src/mujoco_sim2sim/scene.py) 把所有几何体的 `solref` 设为 (0.005, 2)：时间常数 5 ms、过阻尼。MuJoCo 要求时间常数不小于 2 个物理步，所以物理步减半。这一项在同一批 180 次试验上把 MuJoCo 的摔倒从 102 次降到 22 次，与 Isaac 相同，排查过程见 [问题与修复记录](问题与修复记录.md) 第 2 条。
 
 **PD 与执行器**。Isaac 用 PhysX 隐式 PD；MuJoCo 端在每个物理步显式计算 `τ = clip(kp (q* − q) − kd q̇, ±力矩上限)`，写入 MJCF 里的电机（增益为 1 的力矩电机）。目标角 `q* = 默认角 + 0.25 × 动作`，在一次推理后的 4 个物理步内保持不变。kp、kd、力矩上限、电枢惯量都从 `deploy.yaml` 读；MJCF 关节自带的阻尼和摩擦损耗清零，因为 Isaac 资产里没有这两项。
 
 **关节顺序**。训练端用 `joint_ordering` 把关节固定为宇树 SDK 顺序，官方 MJCF 的关节和电机也是这个顺序。`tests/test_robot.py` 检查 MJCF 关节名与 `deploy.yaml` 的 `joint_names` 逐个相同，所以代码里没有任何重排。
+
+**碰撞形状**。机器人靠什么部位接触地面，必须与训练时一样。官方 MJCF 与 Isaac 的 USD 在这里不同：USD 的脚底是一个 15 × 6 × 1.5 cm 的鞋底盒加 5 个 5 mm 小球（四角和脚尖），MJCF 只有四角的 4 个小球；MJCF 还给髋横滚、踝俯仰、肩横滚、肘、腕俯仰这些件加了网格凸包碰撞，USD 里它们没有碰撞。平地上两边都只有脚底四角着地，看不出差别；脚踩在台阶边、方块角或凸起上时，Isaac 里鞋底盒托住了脚，MuJoCo 里脚会继续下沉、翻转，策略在平地上走得好、一上台阶就失稳。[robots/\_\_init\_\_.py](../src/mujoco_sim2sim/robots/__init__.py) 的 `robot_spec` 在读入 MJCF 时按 USD 补上鞋底盒和脚尖小球、关掉多出的碰撞（MJCF 文件本身不改），`tests/test_robot.py` 检查这些形状。`check` 只比较运动学和观测，查不出碰撞形状的差别，所以要靠这一条清单保证。
 
 **四元数约定**。Isaac Lab 3.0 的四元数是 (x, y, z, w)，MuJoCo 是 (w, x, y, z)。`record_reference.py` 写盘前已转成 wxyz，MuJoCo 端全部按 wxyz 处理。
 
@@ -145,12 +149,12 @@ projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim run --exported <run>/exported -
 **命令表**是一个 YAML 列表，每段写持续时间和速度，没写的分量为 0：
 
 ```yaml
-- {duration: 2, vx: 0.0}     # 站立 2 s
-- {duration: 6, vx: 0.5}     # 前进 0.5 m/s
+- {duration: 3, vx: 0.0}     # 站立 3 s
+- {duration: 8, vx: 0.5}     # 前进 0.5 m/s
 - {duration: 5, wz: 0.1}     # 原地左转 0.1 rad/s
 ```
 
-单位：vx、vy 为 m/s（基座坐标系，前、左为正），wz 为 rad/s（左转为正）。取值超出 `deploy.yaml` 的 `command_ranges`（训练中实际采样到的命令范围；wz 只有 ±0.1 rad/s）会直接报错，因为超出训练范围的命令测不出有意义的结果。默认命令表 [commands/default.yaml](../commands/default.yaml) 共 24 s：站立、0.5 m/s 前进、0.8 m/s 前进、原地转向、后退、站立，前进总距离约 7 m，正好穿过一块 8 m 的地形。
+单位：vx、vy 为 m/s（基座坐标系，前、左为正），wz 为 rad/s（左转为正）。取值超出 `deploy.yaml` 的 `command_ranges`（训练中实际采样到的命令范围；wz 只有 ±0.1 rad/s）会直接报错，因为超出训练范围的命令测不出有意义的结果。默认命令表 [commands/default.yaml](../commands/default.yaml) 共 120 s，录出约 2 分钟的视频：站立、0.3/0.5/0.8 m/s 前进、0.3/0.5 m/s 后退、原地左右转、左右横移。机器人只在一块 8 m 的地形上活动，每次前进不超过约 6 m 就后退回来，所以整段不会走出这块地形；`tests/test_commands.py` 检查按命令积分的位置始终在地形块内。Isaac 侧的 `evaluate_course.py` 默认也用这份命令表，两边结果可以逐段对比。
 
 ### 5.2 浏览器交互（SSH + Viser）
 
@@ -174,13 +178,29 @@ projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim run --exported <run>/exported -
 
 在有桌面的机器上（本机或远程桌面里的终端）打开 MuJoCo 自带的交互窗口，可以用鼠标旋转视角。键盘：↑/↓ 把 vx 加减 0.1 m/s，←/→ 把 wz 加减 0.1 rad/s（← 为左转），空格清零，R 复位。没有图形显示时会提示改用 `record` 或 `viser`。
 
-## 6. 读结果
+## 6. 摔倒率：`evaluate`
+
+单次录制只能说明"这一次摔没摔"，比较两个仿真器要看摔倒率。先在 Isaac 里做重复试验，再在 MuJoCo 里原样重放：
+
+```bash
+R=projects/robot_learning/logs/rsl_rl/g1_velocity_rough/<run>
+projects/robot_learning/.venv/bin/python projects/robot_learning/scripts/evaluate_course.py \
+  --checkpoint $R/model_N.pt --viz none          # 默认每块地形 30 次，GPU 上同时跑，约 9 分钟
+projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim evaluate \
+  --exported $R/exported --isaac $R/isaac_course/<时间>   # 多进程，64 核约 3 分钟
+```
+
+Isaac 侧每块地形同时放 `--trials` 个机器人：第 0 个在边缘出生点（与 `run` 相同），其余在它前后 ±0.25 m、左右 ±1 m 内随机，命令表、摩擦、摔倒判据与 `run` 相同。结果写到 `isaac_course/<时间>/`：`trials.csv` 每次试验一行（出生点、摔倒时间与所在命令段、各类命令的跟踪误差），`summary.json` 按地形汇总，`course.npz` 是这次 Isaac 实际用的地形（`random_rough` 每次启动都不同）。
+
+`evaluate` 读这三样东西，用同一地形、同一批出生点在 MuJoCo 里逐个重放，结果写到 `<run>/sim2sim/evaluate_<时间>/`，并打印两边每块地形的摔倒数对照。两边都只在摔倒前统计跟踪误差。
+
+## 7. 读结果
 
 先跑 `check`。它不通过时，`run` 的结果没有意义：策略在一个和训练不同的世界里行动。
 
 `check` 通过后，录制 `flat`、`step` 和六块试验场地形，对比 `summary.json`：
 
 - `flat` 和 `step` 的跟踪误差应当接近，`step` 上 vy、wz 的误差不应明显偏大（偏大说明策略对单侧台阶反应异常）。
-- 各块试验场地形是否摔倒、在哪段命令摔倒，与 Isaac 中同难度地形上的表现比较。两边差别主要来自接触模型（PhysX 与 MuJoCo 的软接触）和执行器实现（隐式与显式 PD），这正是 sim2sim 要暴露的差异。
+- 各块试验场地形是否摔倒、在哪段命令摔倒，与 Isaac 中同难度地形上的表现比较。平地正常、一上台阶或凸起就失稳，先查第 2 节的碰撞形状。其余差别主要来自接触模型和执行器实现，这正是 sim2sim 要暴露的差异；要下结论，先用第 6 节的 `evaluate` 比摔倒率，单次录制只作参考。
 
 短训练得到的策略不会走路，摔倒是正常的；用它只能验证整条链路能跑通。

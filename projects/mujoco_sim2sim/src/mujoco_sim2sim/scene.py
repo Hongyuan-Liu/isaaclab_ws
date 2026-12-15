@@ -11,10 +11,15 @@ import mujoco
 import numpy as np
 
 from mujoco_sim2sim.deploy import DeployConfig
-from mujoco_sim2sim.robots import robot_xml
+from mujoco_sim2sim.robots import robot_spec
 
 TERRAIN_GROUP = 2
 GROUND_RGBA = [0.45, 0.45, 0.45, 1.0]
+# PhysX 的接触近乎刚性，MuJoCo 默认 solref=(0.02, 1) 偏软：脚会陷进地面几毫米，脚尖容易卡在台阶边和方块棱上。
+# 改成时间常数 5 ms、阻尼比 2 的硬接触；MuJoCo 要求时间常数不小于 2 个物理步，所以物理步取部署步长的一半。
+# 依据见 docs/问题与修复记录.md：同一批 180 次试验，摔倒从 102 次降到 22 次。
+CONTACT_SOLREF = (0.005, 2.0)
+SUBSTEPS = 2
 
 
 @dataclass(frozen=True)
@@ -42,16 +47,17 @@ Terrain = Flat | Course | Step
 
 
 def build_model(deploy: DeployConfig, terrain: Terrain) -> mujoco.MjModel:
-    spec = mujoco.MjSpec.from_file(str(robot_xml(deploy.robot)))
-    spec.delete(spec.geom("floor"))
-    spec.option.timestep = deploy.sim_dt
+    spec = robot_spec(deploy.robot)
+    spec.option.timestep = deploy.sim_dt / SUBSTEPS
     for name, armature in zip(deploy.joint_names, deploy.armature, strict=True):
         joint = spec.joint(name)
         joint.armature = armature
         joint.damping = [0.0, 0.0, 0.0]
         joint.frictionloss = 0.0
     add_terrain(spec, terrain)
-    return spec.compile()
+    model = spec.compile()
+    model.geom_solref[:] = CONTACT_SOLREF
+    return model
 
 
 def add_terrain(spec: mujoco.MjSpec, terrain: Terrain) -> None:

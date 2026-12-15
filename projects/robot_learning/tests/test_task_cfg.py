@@ -3,10 +3,12 @@
 import unittest
 
 import gymnasium as gym
+import numpy as np
 
 from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG
 
 import robot_learning.tasks  # noqa: F401 -- 导入触发任务注册
+from robot_learning.assets.g1 import FEET_NAMES
 from robot_learning.tasks.velocity.config.g1_rough import TASK_ID
 from robot_learning.tasks.velocity.config.g1_rough.env_cfg import G1RoughEnvCfg
 
@@ -76,6 +78,11 @@ class TaskCfgTests(unittest.TestCase):
         r = self.cfg.rewards
         self.assertEqual(r.height.params["sensor_cfg"].name, "height_scanner")
         self.assertEqual(r.clearance.params["sensor_cfg"].name, "height_scanner")
+        # 踝触地时离地约 4.4 cm，目标 0.15 m 即摆动时抬脚约 10 cm，跨过 random_rough 的起伏（问题与修复记录第 16 条）。
+        self.assertEqual(r.clearance.params["target_height"], 0.15)
+        # 撑地脚放平（问题与修复记录第 18 条）：只看撑地脚，权重 −2。
+        self.assertEqual(r.stance_foot_flat.weight, -2.0)
+        self.assertEqual(r.stance_foot_flat.params["sensor_cfg"].body_names, FEET_NAMES)
         self.assertEqual((r.feet_air_time.weight, r.feet_air_time.params["threshold"]), (0.5, 0.5))
 
     def test_terminations(self):
@@ -88,6 +95,20 @@ class TaskCfgTests(unittest.TestCase):
         a = self.cfg.actions.joint_position
         self.assertEqual((a.joint_names, a.scale, a.use_default_offset), ([".*"], 0.25, True))
         self.assertEqual((self.cfg.sim.dt, self.cfg.decimation), (0.005, 4))
+
+    def test_startup_randomization_is_friction_and_mass_only(self):
+        # 执行器增益、电枢、质心三项随机化让续训变差（训练与验证报告第 9 节），已去掉。
+        e = self.cfg.events
+        self.assertEqual({k for k in term_names(e) if getattr(e, k).mode == "startup"}, {"material", "torso_mass"})
+
+    def test_training_terrain_has_more_rough(self):
+        # 20 列里粗糙地面从 4 列增加到 6 列，从几乎不摔的下台阶、下坡各让出 1 列（问题与修复记录第 18 条）。
+        gen = self.cfg.scene.terrain.terrain_generator
+        p = np.array([s.proportion for s in gen.sub_terrains.values()])
+        p /= p.sum()
+        cols = [int(np.min(np.where(i / gen.num_cols + 0.001 < np.cumsum(p))[0])) for i in range(gen.num_cols)]
+        self.assertEqual(list(gen.sub_terrains)[3], "random_rough")
+        self.assertEqual([cols.count(k) for k in range(len(p))], [4, 3, 4, 6, 2, 1])
 
     def test_play_mode_shows_scan_and_full_commands(self):
         cfg = G1RoughEnvCfg()

@@ -1,4 +1,4 @@
-"""奖励函数：宇树步态、功率奖励，以及相对地面高度的摆腿离地奖励。
+"""奖励函数：宇树步态、功率奖励，相对地面高度的摆腿离地奖励，以及撑地脚放平的惩罚。
 
 函数返回每个环境的原始分数 (N,)，权重和环境步长由奖励管理器统一乘上。
 """
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from isaaclab.managers import SceneEntityCfg
+from isaaclab.utils.math import quat_apply_inverse
 
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
@@ -77,3 +78,18 @@ def swing_clearance(
     speeds = robot.data.body_lin_vel_w.torch[:, asset_cfg.body_ids, :2].norm(dim=-1)
     error = (heights - target_height).square() * torch.tanh(tanh_mult * speeds)
     return torch.exp(-error.sum(dim=1) / std)
+
+
+def stance_foot_tilt(
+    env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, asset_cfg: SceneEntityCfg, threshold: float
+) -> torch.Tensor:
+    """撑地脚脚掌不平的程度 Σ sin²(倾角)：重力在脚掌坐标系里的水平分量平方和，只计接触力超过阈值的脚。
+
+    G1 的 ankle_roll_link 在默认姿态下与地面平行，所以倾角 0 即脚掌放平。踩在格子边缘、脚掌歪斜时这一项变大。
+    """
+    forces = env.scene.sensors[sensor_cfg.name].data.net_forces_w_history.torch[:, :, sensor_cfg.body_ids]
+    stance = forces.norm(dim=-1).amax(dim=1) > threshold  # (N, 脚)
+    quat = env.scene[asset_cfg.name].data.body_quat_w.torch[:, asset_cfg.body_ids]  # (N, 脚, 4)，xyzw
+    down = torch.tensor([0.0, 0.0, -1.0], device=quat.device).expand(quat.shape[:-1] + (3,))
+    gravity = quat_apply_inverse(quat, down)
+    return (gravity[..., :2].square().sum(dim=-1) * stance).sum(dim=1)

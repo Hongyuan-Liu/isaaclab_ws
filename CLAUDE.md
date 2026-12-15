@@ -53,11 +53,13 @@ uv sync --project projects/robot_learning && uv sync --project projects/mujoco_s
 projects/robot_learning/.venv/bin/python -m unittest discover -s projects/robot_learning/tests
 projects/mujoco_sim2sim/.venv/bin/python -m unittest discover -s projects/mujoco_sim2sim/tests
 bash projects/robot_learning/scripts/train.sh --num_envs 32 --max_iterations 3 --run_name smoke  # 4096 副本、15000 轮为默认
-bash projects/robot_learning/scripts/play.sh --viz kit --video --video_length 500               # 录像需 kit；play 导出 policy.onnx
+bash projects/robot_learning/scripts/play.sh --viz kit --video --video_length 6000 --video_interval 6000  # 录像需 kit（6000 步约 2 分钟）；play 导出 policy.onnx
 projects/robot_learning/.venv/bin/python projects/robot_learning/scripts/export_deploy.py --checkpoint <run>/model_N.pt
 projects/robot_learning/.venv/bin/python projects/robot_learning/scripts/record_reference.py --checkpoint <run>/model_N.pt --viz none
 projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim check --exported <run>/exported               # 与 Isaac 逐项对照
+projects/robot_learning/.venv/bin/python projects/robot_learning/scripts/evaluate_course.py --checkpoint <run>/model_N.pt --viz none  # Isaac 侧重复试验（每块地形 30 次），输出摔倒率
 projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim run --exported <run>/exported [--tile N] [--mode record|viser|viewer]
+projects/mujoco_sim2sim/.venv/bin/mujoco-sim2sim evaluate --exported <run>/exported --isaac <run>/isaac_course/<时间>  # 摔倒率对照（先跑 evaluate_course.py）
 ```
 
 - 多卡机器跑 GPU 任务前先 `nvidia-smi` 看负载，记录实际用的设备，保留用户选 GPU 的习惯。

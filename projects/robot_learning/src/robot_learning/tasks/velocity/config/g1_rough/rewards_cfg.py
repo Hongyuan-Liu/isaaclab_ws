@@ -1,4 +1,4 @@
-"""奖励：宇树平地奖励集，身高与抬脚改为相对地面，新增单脚腾空时间奖励。"""
+"""奖励：宇树平地奖励集，身高与抬脚改为相对地面，新增单脚腾空时间奖励和撑地脚放平惩罚。"""
 
 from isaaclab.envs import mdp
 from isaaclab.managers import RewardTermCfg, SceneEntityCfg
@@ -90,11 +90,17 @@ class RewardsCfg:
         weight=1.0,
         params={
             "asset_cfg": feet_bodies(),
-            "target_height": 0.1,
+            "target_height": 0.15,  # 踝触地时离地约 4.4 cm，0.15 m 即抬脚约 10 cm，跨过粗糙地面的起伏
             "std": 0.05,
             "tanh_mult": 2.0,
             "sensor_cfg": SceneEntityCfg("height_scanner"),
         },
+    )
+    # 撑地脚放平：踩在粗糙地面格子边缘时脚掌歪斜、随后失衡，是粗糙地面上最主要的摔法（问题与修复记录第 17、18 条）。
+    stance_foot_flat = RewardTermCfg(
+        func=task_mdp.stance_foot_tilt,
+        weight=-2.0,
+        params={"sensor_cfg": feet_contacts(), "asset_cfg": feet_bodies(), "threshold": 1.0},
     )
     non_foot_contacts = RewardTermCfg(
         func=mdp.undesired_contacts,

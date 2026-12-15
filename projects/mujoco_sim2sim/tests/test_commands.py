@@ -33,8 +33,17 @@ class CommandTests(unittest.TestCase):
 
     def test_default_file_within_training_ranges(self):
         segs = load_commands(DEFAULT_COMMANDS, RANGES)
-        self.assertEqual(sum(s.duration for s in segs), 24.0)
+        self.assertEqual(sum(s.duration for s in segs), 120.0)  # 录像约 2 分钟
         np.testing.assert_allclose(command_at(segs, 5.0), [0.5, 0, 0])
+
+    def test_default_file_stays_on_one_tile(self):
+        # 出生在 8 m 地形块 −x 边缘内 0.5 m：按命令积分的前后位置不能越出这块地形。
+        x, xs = -3.5, []
+        for s in load_commands(DEFAULT_COMMANDS, RANGES):
+            x += s.vx * s.duration
+            xs.append(x)
+        self.assertGreater(min(xs), -4.0)
+        self.assertLess(max(xs), 4.0)
 
 
 if __name__ == "__main__":
